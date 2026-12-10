@@ -1,6 +1,6 @@
 /* ============================================================
    Three-panel app shell chrome — global rail + three-pane inbox
-   (docs/DESIGN-CHANGE.md §§3–6). Owns ONLY the shell: the rail,
+   (docs/product/changes/DESIGN-CHANGE.md §§3–6). Owns ONLY the shell: the rail,
    the logo placement, the content column, and the inbox
    list+reading grid. Everything inside the panes (rows, cards,
    tables) re-skins from the shared --efd-* tokens and belongs to

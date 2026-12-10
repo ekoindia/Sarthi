@@ -1,7 +1,7 @@
 'use strict';
 
 // Proves the iat/exp hardening in src/server/auth.js (T-AUTH-00,
-// docs/auth-session-contract.md §5): a fresh cookie resolves; an expired, exp-stripped,
+// docs/specs/auth-session-contract.md §5): a fresh cookie resolves; an expired, exp-stripped,
 // or tampered cookie resolves to null (treated identically to "no cookie").
 
 const test = require('node:test');

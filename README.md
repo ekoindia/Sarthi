@@ -1,5 +1,5 @@
 > **Repository `tara1`**: the one repository for everything that runs TARA (app, web, migrations, senders, rack scripts).
-> How we work: [docs/SDLC.md](docs/SDLC.md) · releases and rollback: [docs/RELEASE.md](docs/RELEASE.md) · contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · decisions: [docs/adr/](docs/adr/).
+> How we work: [docs/runbooks/SDLC.md](docs/runbooks/SDLC.md) · releases and rollback: [docs/runbooks/RELEASE.md](docs/runbooks/RELEASE.md) · contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · decisions: [docs/adr/](docs/adr/).
 > Layout: `src/server/<feature>` · `web/src/features/<feature>` · `migrations/` · `senders/` · `ops/` · `docs/` · `legacy/` (reference only).
 
 # Goal-Based Agent Builder
@@ -11,7 +11,7 @@ database, plus a built React (Vite) single-page app served as static assets.
 
 Multi-tenant by construction: every request runs through a signed-cookie session, and
 data access is scoped to the caller's own business — an operator or business_admin never
-sees another business's rows (deny-by-default; see `docs/security-scope-isolation.md`).
+sees another business's rows (deny-by-default; see `docs/architecture/security-scope-isolation.md`).
 
 ## Requirements
 
@@ -56,7 +56,7 @@ These are dev/demo credentials only — not for production use. The seed also ad
 handful of micro-entrepreneurs, products, goals, and achievements under the sample
 business so the UI isn't empty on first launch. The seed is idempotent: re-running
 `npm run setup` against a database that already has a real (non-sample) business is a
-no-op (see `docs/first-run-seed.md`).
+no-op (see `docs/runbooks/first-run-seed.md`).
 
 ## Configuration
 
@@ -122,7 +122,7 @@ cookie and is scoped to the caller's business.
 | Payments/messaging (unversioned seams) | `POST /api/checkout`, `POST /api/refund`, `GET /api/orders`, `POST /api/messages`, `GET /api/outbox` |
 | Health | `GET /api/health` |
 
-See `docs/api-contract.md` for the full designed contract and `docs/api-review.md` for a
+See `docs/specs/api-contract.md` for the full designed contract and `docs/architecture/api-review.md` for a
 verified-against-the-running-server account of what's actually mounted versus documented.
 
 ## Testing
@@ -139,14 +139,14 @@ cd web && npm test        # vitest, run once
 cd web && npm run test:watch
 ```
 
-`npm run build` runs setup, builds the web app, then `scripts/build-check.js`, which
+`npm run build` runs setup, builds the web app, then `tools/build-check.js`, which
 loads every server module and checks it's actually reachable from `src/server/index.js`
 (no orphaned modules).
 
 ## Known limitations
 
 This snapshot has a couple of documented gaps worth knowing about before relying on it
-end-to-end — see `docs/api-review.md` for the full, verified-against-the-live-server
+end-to-end — see `docs/architecture/api-review.md` for the full, verified-against-the-live-server
 account:
 
 - The **Plans** and **Dashboard** UI screens are written against a broader agent-plans /

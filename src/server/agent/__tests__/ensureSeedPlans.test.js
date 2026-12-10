@@ -2,7 +2,7 @@
 
 // Fix #1 (it7-change): a fresh setup + seed + boot must yield real, persisted AgentPlans
 // for the sample business — not an empty GET /api/v1/agent-plans. Drives the real
-// seedSampleData(db) (scripts/lib/seedData.js) then this module's boot hook against a
+// seedSampleData(db) (tools/lib/seedData.js) then this module's boot hook against a
 // freshly migrated temp SQLite db, proving it reuses the real AgentEngine/
 // SqliteAgentDataStore (agent_plan rows persist), stays scoped to the seeded business
 // only, and is idempotent across repeated boots.
@@ -14,7 +14,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const { openDb } = require('../../db');
-const { seedSampleData } = require('../../../../scripts/lib/seedData');
+const { seedSampleData } = require('../../../../tools/lib/seedData');
 const { ensureInitialAgentPlans } = require('../ensureSeedPlans');
 
 function tempDb() {

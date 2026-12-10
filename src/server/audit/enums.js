@@ -5,13 +5,13 @@
 // agree on exactly which values are legal — the same strings the DB CHECK constraints in
 // migrations/0008_user_audit_log.sql already enforce at the engine layer.
 
-// The three mutations captured today (docs/audit-trail-prd.md §0.2, §3.1–§3.3): M1 create
+// The three mutations captured today (docs/product/audit-trail-prd.md §0.2, §3.1–§3.3): M1 create
 // (role assigned), M2 deactivate, M3 reactivate. `role_change`/`remove` are forward-compat
 // values the schema leaves room for but which no mutation path emits yet — a filter naming
-// them is a 422, not a silently empty page (docs/audit-api-contract.md §3).
+// them is a 422, not a silently empty page (docs/specs/audit-api-contract.md §3).
 const AUDIT_ACTIONS = ['create', 'deactivate', 'reactivate'];
 
-// Only the `user` entity is audited today (docs/audit-trail-prd.md §2.2). Present, not
+// Only the `user` entity is audited today (docs/product/audit-trail-prd.md §2.2). Present, not
 // omitted, so a future entity type needs no shape change (§3.4).
 const AUDIT_ENTITY_TYPES = ['user'];
 

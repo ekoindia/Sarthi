@@ -1,15 +1,15 @@
 /**
  * Domain types for the Entity-management surface.
  *
- * Mirrors the logical model in docs/data-model.md §1 and the wire shapes in
- * docs/api-contract.md. Kept local to this feature (no `shared/` package exists
+ * Mirrors the logical model in docs/architecture/data-model.md §1 and the wire shapes in
+ * docs/specs/api-contract.md. Kept local to this feature (no `shared/` package exists
  * yet in this repo) so this UI can be developed and reviewed independently;
  * fields/enums are named identically to the documented contract so swapping in
  * a generated/shared client later is a rename, not a redesign.
  */
 
 // ---------------------------------------------------------------------------
-// Enums (docs/data-model.md §3 — lowercase snake_case wire values)
+// Enums (docs/architecture/data-model.md §3 — lowercase snake_case wire values)
 // ---------------------------------------------------------------------------
 
 export type BusinessStatus = 'active' | 'suspended' | 'archived';
@@ -37,7 +37,7 @@ export type Channel = 'sms' | 'whatsapp' | 'email' | 'call';
 export const CHANNELS: Channel[] = ['sms', 'whatsapp', 'email', 'call'];
 
 // ---------------------------------------------------------------------------
-// Audit fields, present on every entity (docs/data-model.md §0)
+// Audit fields, present on every entity (docs/architecture/data-model.md §0)
 // ---------------------------------------------------------------------------
 
 export interface AuditFields {
@@ -329,7 +329,7 @@ export interface AchievementProductCsp {
 }
 
 // ---------------------------------------------------------------------------
-// Bulk-upload / import-batch mechanics (docs/api-contract.md §6)
+// Bulk-upload / import-batch mechanics (docs/specs/api-contract.md §6)
 // ---------------------------------------------------------------------------
 
 export type ImportEntityType =
@@ -381,7 +381,7 @@ export interface ImportCommitResult {
 }
 
 // ---------------------------------------------------------------------------
-// Paging / list envelope (docs/api-contract.md §0.4)
+// Paging / list envelope (docs/specs/api-contract.md §0.4)
 // ---------------------------------------------------------------------------
 
 export interface Page {

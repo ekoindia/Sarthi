@@ -1,8 +1,8 @@
 'use strict';
 
-// domain/completeness.js — docs/JOB-PIPELINE-CHANGE.md §3.1. A pure function of a
+// domain/completeness.js — docs/product/changes/JOB-PIPELINE-CHANGE.md §3.1. A pure function of a
 // `me_context_snapshot` row plus the owning `micro_entrepreneur` row, over the
-// `RequiredContextField` enum (docs/API-CONTRACT-CHANGE.md §1.3). Called from two places
+// `RequiredContextField` enum (docs/product/changes/API-CONTRACT-CHANGE.md §1.3). Called from two places
 // once wired: at refresh time (result persisted on the snapshot) and at gate time (read
 // from the snapshot the planner already loaded, so a blocked plan costs zero tokens) —
 // both call sites get the identical object back, so the meter, the gate, and the
@@ -17,7 +17,7 @@ function isPresent(value) {
 }
 
 // One field key -> "is it populated" over (snapshot, me). Kept as a single switch so the
-// enum's storage mapping lives in exactly one place (mirrors docs/DATA-MODEL-CHANGE.md §4's
+// enum's storage mapping lives in exactly one place (mirrors docs/product/changes/DATA-MODEL-CHANGE.md §4's
 // "no further reconciliation needed at build time" intent).
 function fieldPresent(field, snapshot, me) {
   switch (field) {
@@ -35,7 +35,7 @@ function fieldPresent(field, snapshot, me) {
       return snapshot && snapshot.prior_progress_reading != null;
     case 'achievement_state':
       // NULL = not yet determined by any refresh (missing). An explicit `[]` ("checked,
-      // zero awards found") counts as present — docs/DATA-MODEL-CHANGE.md §1.
+      // zero awards found") counts as present — docs/product/changes/DATA-MODEL-CHANGE.md §1.
       return !!snapshot && Array.isArray(snapshot.awards);
     case 'channel_preference_or_quiet_hours':
       return isPresent(me && (me.preferred_channel || me.quiet_hours));
@@ -54,7 +54,7 @@ function fieldPresent(field, snapshot, me) {
  * - opts.threshold:          minimum populated count to pass (default 6)
  *
  * `missing` is ordered exactly as `requiredFields` (stable order for the UI's expandable
- * list — docs/API-CONTRACT-CHANGE.md §1.4).
+ * list — docs/product/changes/API-CONTRACT-CHANGE.md §1.4).
  */
 function check(snapshot, me, opts = {}) {
   const requiredFields = opts.requiredFields || DEFAULT_REQUIRED_FIELDS;

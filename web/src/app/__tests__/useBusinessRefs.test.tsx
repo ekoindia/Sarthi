@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { useBusinessRefs } from '../useBusinessRefs';
 import * as businessesApi from '../../features/entities/api/businesses';
 
-// docs/frontend-composition.md §2 — new hook: calls listBusinesses() once and
+// docs/architecture/frontend-composition.md §2 — new hook: calls listBusinesses() once and
 // maps Business -> the slim BusinessRef shape Plans wants; [] while loading/on error.
 
 vi.mock('../../features/entities/api/businesses', () => ({

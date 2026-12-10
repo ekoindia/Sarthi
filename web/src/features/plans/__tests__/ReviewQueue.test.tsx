@@ -9,7 +9,7 @@ import type { AgentPlanSummary } from "../types";
 
 // AC-COV6 (functional-spec §6.7 AC1, default-view half): the review queue must
 // default-filter to unacknowledged plans on first mount, not require an operator
-// to opt in — docs/acceptance-and-coverage.md T-COV-06.
+// to opt in — docs/specs/acceptance-and-coverage.md T-COV-06.
 
 vi.mock("../api", () => ({
   listAgentPlans: vi.fn(),

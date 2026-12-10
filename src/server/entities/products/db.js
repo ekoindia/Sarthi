@@ -5,7 +5,7 @@
 // This app has no root package.json / app-shell yet (each track ships self-contained,
 // same pattern as web/src/features/entities and migrations/tests): rather than assume a
 // shared `config`/`db` module that doesn't exist, this mirrors the runner contract in
-// docs/capabilities/database.md using node's built-in `node:sqlite` (no npm install
+// docs/architecture/capabilities/database.md using node's built-in `node:sqlite` (no npm install
 // required — matches migrations/tests/helpers.js's precedent) instead of better-sqlite3.
 // When the app-shell lands, this should be replaced by requiring the shared db module;
 // until then every entity track's own db.js applies the exact same migrations/ files

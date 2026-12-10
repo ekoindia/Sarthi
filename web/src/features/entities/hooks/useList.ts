@@ -75,7 +75,7 @@ export function useList<T, F extends { cursor?: string }>(
         setData((prev) => [...prev, ...res.data]);
         // Deliberately NOT setTotalCount here: every entity list's `list()`
         // repository fn folds the cursor into its own COUNT(*) query
-        // (docs/api-contract.md §0.4), so a cursor page's total_count means
+        // (docs/specs/api-contract.md §0.4), so a cursor page's total_count means
         // "rows remaining from here," not the grand total — only the
         // cursor-less first page's total_count (set in `load` above) is the
         // real total for these filters.

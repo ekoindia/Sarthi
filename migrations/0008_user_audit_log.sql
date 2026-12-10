@@ -1,19 +1,19 @@
 -- 0008_user_audit_log.sql — append-only audit trail for user/role/permission changes.
--- See docs/audit-log-migration.md (this file's design doc), docs/audit-data-model.md
--- (original schema draft), and docs/audit-trail-prd.md (product requirements). Adds ONE
+-- See docs/architecture/audit-log-migration.md (this file's design doc), docs/architecture/audit-data-model.md
+-- (original schema draft), and docs/product/audit-trail-prd.md (product requirements). Adds ONE
 -- new table; no existing table is touched.
 --
 --   - One row per successful create/deactivate/reactivate on `user`
---     (docs/audit-trail-prd.md §0.2, §3). Capture wiring into
+--     (docs/product/audit-trail-prd.md §0.2, §3). Capture wiring into
 --     entities/users/{adminController,repository}.js is downstream build work, not this
---     file — see docs/audit-trail-architecture.md.
+--     file — see docs/architecture/audit-trail-architecture.md.
 --   - Append-only by construction: the (downstream) repository module for this table
 --     exposes an insert/append function only, and the two triggers below reject any
 --     UPDATE/DELETE attempt at the engine layer regardless of which code path tries it.
 --   - `business_id` carries an FK to business(id) (business is soft-deleted, never
 --     hard-deleted, so this FK can never orphan). `actor_user_id`/`target_entity_id` are
 --     captured by value, no FK to user(id) — same convention as user.created_by/updated_by
---     (docs/data-model-users.md §1.4), so deactivating a user never orphans a reference to
+--     (docs/architecture/data-model-users.md §1.4), so deactivating a user never orphans a reference to
 --     them here.
 
 CREATE TABLE user_audit_log (

@@ -2,8 +2,8 @@
 
 // Unit tests for the users-management (Team) resource controller — Change A. Mirrors
 // entities/businesses/__tests__/controller.test.js's style: pure controller calls over a
-// real (in-memory) migrated DB, no HTTP layer. Maps to docs/security-users-change.md's
-// checklist (T1-T4, R1-R7) and docs/api-authz-users.md §8's AC1-AC4.
+// real (in-memory) migrated DB, no HTTP layer. Maps to docs/architecture/security-users-change.md's
+// checklist (T1-T4, R1-R7) and docs/specs/api-authz-users.md §8's AC1-AC4.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

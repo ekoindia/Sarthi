@@ -1,4 +1,4 @@
-/* Login screen chrome (docs/DESIGN-CHANGE.md §6.1). Reuses the shared
+/* Login screen chrome (docs/product/changes/DESIGN-CHANGE.md §6.1). Reuses the shared
    --efd-* design tokens from entities/design-tokens.css (loaded globally by
    the shell) for palette/ink, but applies the "Apple-calm" finishing pass
    (rounder controls, calmer form-side canvas, softer focus ring) as LOCAL
@@ -29,7 +29,7 @@
   flex-direction: column;
 }
 
-/* Real Eko logo, on a white pill (docs/DESIGN-CHANGE.md §5) at the top of the
+/* Real Eko logo, on a white pill (docs/product/changes/DESIGN-CHANGE.md §5) at the top of the
    gradient aside — replaces the old blank `.mark` placeholder square. */
 .auth-aside .logo-pill {
   align-self: flex-start;
@@ -76,7 +76,7 @@
 }
 
 /* Same logo, smaller, above the "Sign in" heading — same asset, only the
-   size differs (docs/DESIGN-CHANGE.md §5). */
+   size differs (docs/product/changes/DESIGN-CHANGE.md §5). */
 .auth-card .cardmark {
   margin-bottom: 18px;
 }

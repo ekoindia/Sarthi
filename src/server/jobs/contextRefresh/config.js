@@ -3,15 +3,15 @@
 // The ONE place this track (Scheduled Context Refresh Job) reads process.env — Factory
 // config capability: no other file under src/server/jobs/ touches process.env. Every var
 // is optional with a safe default so the job is inert with zero setup (cadence defaults
-// to "off" via the caller-supplied cadence config, §1.2 of docs/JOB-PIPELINE-CHANGE.md).
+// to "off" via the caller-supplied cadence config, §1.2 of docs/product/changes/JOB-PIPELINE-CHANGE.md).
 //
 // Operator-set cadence (`context_refresh.cadence`/`time_of_day`/`day_of_week`) lives in
-// `app_setting` per docs/JOB-PIPELINE-CHANGE.md §1.2 — that store is owned by the
+// `app_setting` per docs/product/changes/JOB-PIPELINE-CHANGE.md §1.2 — that store is owned by the
 // settings track, not this one. This module intentionally does NOT read it; the
 // scheduler (./scheduler.js) instead takes an injected `getCadenceConfig()` so wiring
 // that store in later never requires editing a file in this directory.
 //
-// Env vars this track reads (dev-override only, per docs/JOB-PIPELINE-CHANGE.md §6):
+// Env vars this track reads (dev-override only, per docs/product/changes/JOB-PIPELINE-CHANGE.md §6):
 //   AGENT_CONTEXT_REFRESH_ENABLED             kill-switch for the timer (default: true)
 //   AGENT_CONTEXT_REFRESH_TICK_MS             scheduler poll interval (default: 60000)
 //   AGENT_CONTEXT_REFRESH_BATCH_SIZE          MEs per snapshot batch (default: 200)
@@ -40,7 +40,7 @@ function bool(name, fallback) {
   return v !== 'false' && v !== '0';
 }
 
-// docs/API-CONTRACT-CHANGE.md §1.3 — the 8-field `RequiredContextField` enum, in its
+// docs/product/changes/API-CONTRACT-CHANGE.md §1.3 — the 8-field `RequiredContextField` enum, in its
 // documented stable order (drives the `missing[]` ordering everywhere it's surfaced).
 const DEFAULT_REQUIRED_FIELDS = [
   'contactable_channel',
@@ -53,7 +53,7 @@ const DEFAULT_REQUIRED_FIELDS = [
   'channel_preference_or_quiet_hours',
 ];
 
-// docs/JOB-PIPELINE-CHANGE.md §3.2 — hard-required regardless of the score/threshold.
+// docs/product/changes/JOB-PIPELINE-CHANGE.md §3.2 — hard-required regardless of the score/threshold.
 const DEFAULT_HARD_REQUIRED_FIELDS = ['contactable_channel', 'current_progress_reading'];
 
 const config = {

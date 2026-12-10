@@ -1,7 +1,7 @@
 'use strict';
 
-// First-boot bootstrap for the sample business (docs/first-run-seed.md): entities
-// (business/MEs/products/goals/achievements) are seeded by scripts/setup.js before the
+// First-boot bootstrap for the sample business (docs/runbooks/first-run-seed.md): entities
+// (business/MEs/products/goals/achievements) are seeded by tools/setup.js before the
 // server starts, but nothing had ever exercised the planning loop against them — GET
 // /api/v1/agent-plans and the Dashboard were always empty on a fresh install even though
 // the whole point of the platform is turning Goals into AgentPlans/Nudges. This module
@@ -29,7 +29,7 @@ function today() {
 // Explicitly scoped to the seeded business's own id — this never goes through the HTTP
 // layer's request-supplied business scope (agent/router.js#resolveScopeBusinessId), so it
 // can never read or plan any other tenant's data, and it never needs "business_ids=all"
-// semantics to do its job (docs/security-scope-isolation.md §2: deny-by-default, absent
+// semantics to do its job (docs/architecture/security-scope-isolation.md §2: deny-by-default, absent
 // scope never means "all" — this bootstrap simply never asks for a scope at all, it is
 // handed one explicitly).
 async function ensureInitialAgentPlans(db) {

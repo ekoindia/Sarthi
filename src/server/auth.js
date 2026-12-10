@@ -4,7 +4,7 @@
 // modules assume exists: it resolves the caller and attaches `req.auth`/`req.actor`
 // (the same object) as `{ role, businessId, userId }` before any entity router runs.
 //
-// Per docs/security-review.md Finding 3, the server NEVER defaults to operator/all-
+// Per docs/architecture/security-review.md Finding 3, the server NEVER defaults to operator/all-
 // access: a request with no valid session cookie gets no auth attached, so entity
 // routers return 401. A session is only established by POST /api/login, which mints
 // an HMAC-signed cookie (SESSION_SECRET) that the client cannot forge.
@@ -29,12 +29,12 @@ function sign(payloadStr) {
 function createSession({ role, businessId, userId }) {
   if (!ROLES.includes(role)) throw new Error('invalid role');
   // Every business-scoped role (business_admin, standard_user) must be pinned to a
-  // business at session-mint — only 'operator' is ever exempt from this (docs/data-model-users.md
+  // business at session-mint — only 'operator' is ever exempt from this (docs/architecture/data-model-users.md
   // §1.2's (role, business_id) invariant, mirrored here at the session layer).
   if (role !== 'operator' && !businessId) throw new Error(`${role} requires businessId`);
   // iat/exp bound the token's lifetime SERVER-SIDE. Without them a correctly-signed cookie
   // is valid forever (Max-Age is only a client hint); resolveActor rejects an expired/absent
-  // exp so a leaked cookie stops resolving after the TTL (docs/auth-session-contract.md §5).
+  // exp so a leaked cookie stops resolving after the TTL (docs/specs/auth-session-contract.md §5).
   const iat = Date.now();
   const payload = {
     role,
@@ -46,7 +46,7 @@ function createSession({ role, businessId, userId }) {
   const encoded = b64url(JSON.stringify(payload));
   const token = encoded + '.' + sign(encoded);
   // The cookie payload carries iat/exp, but the ACTOR surface is exactly the three fields
-  // every downstream reader consumes (docs/auth-session-contract.md §6) — never iat/exp.
+  // every downstream reader consumes (docs/specs/auth-session-contract.md §6) — never iat/exp.
   const actor = { role: payload.role, businessId: payload.businessId, userId: payload.userId };
   return { actor, cookie: `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800` };
 }
@@ -97,7 +97,7 @@ function resolveActor(req) {
 // the session (treats the caller as unauthenticated) if the row is missing or
 // `status !== 'active'` — this is what makes a deactivated user's *existing* cookie stop
 // working promptly instead of remaining valid for up to its 7-day TTL
-// (docs/api-authz-users.md §6, docs/security-users-change.md R3). Role/businessId are
+// (docs/specs/api-authz-users.md §6, docs/architecture/security-users-change.md R3). Role/businessId are
 // re-derived from the row too, so a role change also takes effect on the next request
 // rather than only at re-login.
 function attachAuth(req, db) {

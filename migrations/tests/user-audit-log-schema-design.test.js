@@ -1,5 +1,5 @@
 // Independent verification (Tester pass) of 0008_user_audit_log.sql against the design
-// commitments in docs/audit-log-migration.md §3.3 (indexes) and docs/audit-trail-prd.md
+// commitments in docs/architecture/audit-log-migration.md §3.3 (indexes) and docs/product/audit-trail-prd.md
 // AC5 (no credential leakage) / AC11 (atomicity, schema half only — the transactional
 // wiring of mutation+audit write is downstream application code, out of scope here).
 'use strict';

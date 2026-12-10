@@ -6,7 +6,7 @@ import './login.css';
 /**
  * The login screen — deliberately just a User ID and a password (per explicit user
  * request 2026-10-07: RMs are non-technical; no extra links or options). Originally
- * (docs/DESIGN-CHANGE.md §6.1) — same fields, testids, error
+ * (docs/product/changes/DESIGN-CHANGE.md §6.1) — same fields, testids, error
  * copy and submit behaviour as the prior screen (frontend-session-integration.md
  * §3), redesigned with the real Eko logo (unchanged asset) on a white pill in
  * the gradient aside and again above the "Sign in" heading, plus an Apple-calm

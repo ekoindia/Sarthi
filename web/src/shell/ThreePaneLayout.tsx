@@ -15,7 +15,7 @@ export interface ThreePaneLayoutProps {
 }
 
 /**
- * The three-panel inbox layout (docs/DESIGN-CHANGE.md §5/§6.3, asks #1+#2).
+ * The three-panel inbox layout (docs/product/changes/DESIGN-CHANGE.md §5/§6.3, asks #1+#2).
  * Combined with the global rail supplied by `AppFrame`, the full surface is
  * `[rail] [list] [reading]`. This primitive owns only panels 2+3 so the plans
  * feature can fill them without duplicating the rail. Panel 3 updates in place

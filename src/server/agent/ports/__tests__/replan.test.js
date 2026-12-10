@@ -21,7 +21,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const { openDb } = require('../../../db');
-const { seedSampleData } = require('../../../../../scripts/lib/seedData');
+const { seedSampleData } = require('../../../../../tools/lib/seedData');
 const { SqliteAgentDataStore } = require('../sqliteDataStore');
 const { planGoal } = require('../../planner');
 

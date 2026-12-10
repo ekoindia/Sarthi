@@ -1,6 +1,6 @@
 /**
  * Thin, redirect-aware auth client: login/logout/session against the real
- * `/api/v1/{login,session,logout}` contract (docs/auth-api-contract.md), plus a
+ * `/api/v1/{login,session,logout}` contract (docs/specs/auth-api-contract.md), plus a
  * tiny pub/sub (`authChannel`) so `useShellSession` (session.ts) can react to a
  * successful login, a sign-out, or a 401 observed elsewhere (main.tsx) without
  * this module holding any React state itself.
@@ -130,7 +130,7 @@ export function notifyUnauthorized(): void {
   authChannel.emit('unauthorized');
 }
 
-// Global 401 -> sign-out interceptor (docs/frontend-session-integration.md
+// Global 401 -> sign-out interceptor (docs/architecture/frontend-session-integration.md
 // §4.2). It only *observes* `401`s on protected `/api/v1/*` calls and
 // broadcasts on `authChannel`; it never swallows or rewrites the response, so
 // every feature's own error handling is unaffected. `/login`, `/session`,

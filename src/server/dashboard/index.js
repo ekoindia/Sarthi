@@ -1,7 +1,7 @@
 'use strict';
 
-// HTTP surface for the Segmented Platform Dashboard (docs/api-contract.md §9,
-// docs/prd.md §6): GET /dashboard/summary|goals|plans|trends, GET/POST/DELETE
+// HTTP surface for the Segmented Platform Dashboard (docs/specs/api-contract.md §9,
+// docs/product/prd.md §6): GET /dashboard/summary|goals|plans|trends, GET/POST/DELETE
 // /dashboard-segments. The Dashboard UI (web/src/features/dashboard) was built against
 // this surface but the server never exposed it — that gap 404'd every dashboard load
 // (README "Known limitations"). Every read here is real SQL against the persisted
@@ -9,7 +9,7 @@
 //
 // Trend note (GET /dashboard/trends): this schema (migrations/0002) has no historical
 // rollup/snapshot table (the `read_business_daily_kpi` etc. summary tables
-// docs/system-architecture.md §7 describes as a *future* Layer-2 were never shipped as
+// docs/architecture/system-architecture.md §7 describes as a *future* Layer-2 were never shipped as
 // migrations) — goal.pace_status/progress_pct are a live, current-moment rollup, not a
 // time series. So the monthly series below is a best-effort derivation from data that
 // IS genuinely dated (progress_event.occurred_on): each month bucket is "goals with a

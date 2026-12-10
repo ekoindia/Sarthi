@@ -1,7 +1,7 @@
 'use strict';
 
 // Tests mapped directly to the NUMBERED acceptance criteria in
-// docs/ACCEPTANCE-CHANGE.md for the three context-grounded-planning capabilities
+// docs/product/changes/ACCEPTANCE-CHANGE.md for the three context-grounded-planning capabilities
 // (Scheduled Context Refresh Job / Context-Grounded Rationale / Context Completeness Gate).
 // Unit + integration only — no server, no browser (this worktree is isolated; e2e specs for
 // the UI-only criteria are written separately under __tests__/e2e/ and are NOT run here).

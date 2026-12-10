@@ -16,7 +16,7 @@ export interface ImportFlowState {
 const POLL_MS = 900;
 
 /**
- * Drives the shared bulk-upload mechanics (docs/api-contract.md §6) for any
+ * Drives the shared bulk-upload mechanics (docs/specs/api-contract.md §6) for any
  * of the five importable entities: upload -> poll validation -> per-row
  * review (with diff preview / per-row errors) -> partial-by-row commit.
  */

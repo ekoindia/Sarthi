@@ -1,5 +1,5 @@
 -- 0116 — catchment: other CSPs near ours, and the camps our CSPs hold in those areas to win their customers (8 Dec 2026).
--- The list of nearby points comes from the field (Excel/CSV, scripts/camps/build_camp_plan.js --save). Camps are planned from it:
+-- The list of nearby points comes from the field (Excel/CSV, tools/camps/build_camp_plan.js --save). Camps are planned from it:
 -- weak CSPs and the nearest places first, working days only. The RM sees them in the RM plan; the Workspace agent reads both
 -- whenever someone asks how to grow a CSP, an RM's area or the business.
 CREATE TABLE nearby_point (

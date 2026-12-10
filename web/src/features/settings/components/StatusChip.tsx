@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ProviderId, ProviderStatus } from '../types';
 
-/** configured (green) / needs key (amber) / CLI not logged in (red) — docs/llm-provider-architecture.md §6.2. */
+/** configured (green) / needs key (amber) / CLI not logged in (red) — docs/architecture/llm-provider-architecture.md §6.2. */
 function chipTone(status: ProviderStatus): 'ok' | 'warn' | 'error' {
   if (status.configured) return 'ok';
   if (status.id === 'claude_cli') return 'error';

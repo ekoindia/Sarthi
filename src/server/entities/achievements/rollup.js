@@ -1,6 +1,6 @@
 'use strict';
 
-// Achievement -> Goal progress roll-up (docs/data-model.md §2.2, docs/data-architecture.md
+// Achievement -> Goal progress roll-up (docs/architecture/data-model.md §2.2, docs/architecture/data-architecture.md
 // §1.4.1). Achievements ("progress_event" rows) are the source of truth; a Goal's
 // `progress_value` / `progress_pct` / `pace_status` are *derived* from them and
 // denormalized onto `goal` for cheap dashboard scans (§1.4.1). This module is the one

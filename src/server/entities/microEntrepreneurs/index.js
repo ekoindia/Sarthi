@@ -1,7 +1,7 @@
 'use strict';
 
 // Public surface of the micro-entrepreneurs entity track: the full CRUD HTTP surface
-// for docs/api-contract.md §2 (`/api/v1/micro-entrepreneurs`). Everything under domain/
+// for docs/specs/api-contract.md §2 (`/api/v1/micro-entrepreneurs`). Everything under domain/
 // is an implementation detail reached through here.
 //
 // Wiring in the real app (when a server/app-shell exists): mount

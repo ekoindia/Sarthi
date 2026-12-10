@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppShell } from '../../web/src/app/AppShell';
 
-// Acceptance criteria under test (requester ask #3, docs/DESIGN-CHANGE.md §6.1/§6.2):
+// Acceptance criteria under test (requester ask #3, docs/product/changes/DESIGN-CHANGE.md §6.1/§6.2):
 //   "Eko logo must be present in the login screen as well as left hand top of each
 //   screen for all logins."
 //

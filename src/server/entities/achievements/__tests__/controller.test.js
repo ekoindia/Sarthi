@@ -1,7 +1,7 @@
 'use strict';
 
 // Controller-level tests for the Achievements resource, mapped to
-// docs/functional-spec.md §5.7 (numbered AC1-AC5) and docs/api-contract.md §0.2/§5
+// docs/specs/functional-spec.md §5.7 (numbered AC1-AC5) and docs/specs/api-contract.md §0.2/§5
 // (auth scoping, tenant isolation, wire error codes). Exercises `controller.js`
 // in-process (pure functions, no HTTP) against an isolated in-memory DB per test —
 // see __tests__/http.test.js for the real-transport end-to-end variant.

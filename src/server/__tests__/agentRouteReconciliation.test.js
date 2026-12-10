@@ -3,7 +3,7 @@
 // Tests mapped to the requirement's fix #1: "Reconcile the agent routes... Either add
 // the read routes the frontend needs (backed by persisted plans) or point the frontend
 // clients at the real routes, so the Plans UI and Dashboard actually load (verify with
-// the server running: no 404s)." Documented gap: docs/api-review.md Finding 1, README
+// the server running: no 404s)." Documented gap: docs/architecture/api-review.md Finding 1, README
 // "Known limitations". Frontend clients call these exact paths — web/src/features/
 // plans/api.ts (/agent-plans, /agent-feedback) and web/src/features/dashboard/api/
 // dashboard.ts (/dashboard/summary|goals|plans|trends).
@@ -23,7 +23,7 @@ const fs = require('node:fs');
 
 const { openDb } = require('../db');
 const { createApp } = require('../app');
-const { seedSampleData } = require('../../../scripts/lib/seedData');
+const { seedSampleData } = require('../../../tools/lib/seedData');
 
 async function startServer() {
   const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'agent-routes-test-')), 'app.db');

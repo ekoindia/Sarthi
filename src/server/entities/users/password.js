@@ -1,6 +1,6 @@
 'use strict';
 
-// Password hashing for the `user` credential table (docs/server-auth-design.md §3, T-AUTH-01).
+// Password hashing for the `user` credential table (docs/architecture/server-auth-design.md §3, T-AUTH-01).
 // Pure node:crypto scrypt — no new dependency, mirroring src/server/settings/secrets.js's
 // derivation style. Salted per-password so two hashes of the same password never match.
 //
@@ -28,7 +28,7 @@ function hash(plain) {
 // verify(plain, stored) -> boolean, constant-time on the raw hashes. Runs a full scrypt even
 // when `stored` is missing/malformed (against a dummy salt) so a bad/absent row is not
 // distinguishable by timing from a wrong password — the login handler relies on this to keep
-// unknown-email and wrong-password indistinguishable (contract §2, docs/server-auth-design.md §4).
+// unknown-email and wrong-password indistinguishable (contract §2, docs/architecture/server-auth-design.md §4).
 function verify(plain, stored) {
   const parts = typeof stored === 'string' ? stored.split('$') : [];
   if (parts.length !== 4 || parts[0] !== 'scrypt') {

@@ -1,8 +1,8 @@
 'use strict';
 
 // Tests mapped directly to the NUMBERED acceptance criteria in
-// docs/functional-spec.md that govern this track (agent planning / nudge decisions /
-// the daily .md export) and docs/agent-planning-spec.md. Each test cites the exact AC
+// docs/specs/functional-spec.md that govern this track (agent planning / nudge decisions /
+// the daily .md export) and docs/specs/agent-planning-spec.md. Each test cites the exact AC
 // it verifies. This file is additive to the existing gate/planner/channels/progress/
 // export/engine/validator suites — it targets criteria not already covered there.
 

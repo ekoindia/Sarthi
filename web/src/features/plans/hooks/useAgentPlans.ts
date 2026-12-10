@@ -16,7 +16,7 @@ export interface UseAgentPlansState {
 }
 
 /**
- * Drives the Review Queue (docs/functional-spec.md §6.2) — lists AgentPlans for the
+ * Drives the Review Queue (docs/specs/functional-spec.md §6.2) — lists AgentPlans for the
  * given filters, newest/most-changed first, with cursor pagination (api-contract §7.1).
  */
 export function useAgentPlans(params: AgentPlanListParams): UseAgentPlansState {

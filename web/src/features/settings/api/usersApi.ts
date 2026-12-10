@@ -3,9 +3,9 @@ import { TeamApiError, TeamApiErrorBody, type CreateUserInput, type TeamUser, ty
 
 /**
  * Wire client for the Team surface — the four already-live `/api/v1/users` routes
- * (docs/api-authz-users.md §1). No new backend work: this module only calls them.
+ * (docs/specs/api-authz-users.md §1). No new backend work: this module only calls them.
  * `business_id` is never sent on any of these requests — scope is always implicit
- * from the session cookie (docs/team-management-prd.md §4.1).
+ * from the session cookie (docs/product/team-management-prd.md §4.1).
  */
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {

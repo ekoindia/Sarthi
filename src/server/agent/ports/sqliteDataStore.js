@@ -8,7 +8,7 @@
 // implements the ports/dataStore surface ... nothing else changes").
 //
 // Every read is scoped to exactly one `businessId` (the constructor argument) — deny-by-
-// default, matching docs/security-scope-isolation.md's tenant-isolation posture: a lookup
+// default, matching docs/architecture/security-scope-isolation.md's tenant-isolation posture: a lookup
 // for an id belonging to another Business returns null/empty rather than leaking it.
 //
 // Two convenience fields the engine reads/writes are NOT persisted because no column for

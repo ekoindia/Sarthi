@@ -1,6 +1,6 @@
 'use strict';
 
-// The rules of docs/DATABASE_SCHEMA.md, checked on every build: a database that follows the textbook layout stays that way.
+// The rules of docs/architecture/DATABASE_SCHEMA.md, checked on every build: a database that follows the textbook layout stays that way.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,6 +1,6 @@
 -- 0007_user_roles_status.sql — add the 'standard_user' role and an active/deactivated
 -- status flag to `user`; turn the existing comment-only (role, business_id) invariant
--- into a real CHECK constraint. See docs/data-model-users.md §1-3.
+-- into a real CHECK constraint. See docs/architecture/data-model-users.md §1-3.
 --
 --   - New role value: 'standard_user' — business-scoped, same tenancy pin as
 --     'business_admin', no user-management capability (enforced in application code,

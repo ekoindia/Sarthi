@@ -1,6 +1,6 @@
 'use strict';
 
-// Multi-tenant scoping per docs/api-contract.md §0.2. Auth/session establishment itself
+// Multi-tenant scoping per docs/specs/api-contract.md §0.2. Auth/session establishment itself
 // is out of this track's scope (a separate auth track's job); this module only encodes
 // the scoping RULES against whatever the caller's resolved session looks like:
 //   auth = { role: 'operator' | 'business_admin', businessId: string|null, userId: string }

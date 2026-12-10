@@ -1,7 +1,7 @@
 'use strict';
 
 // Public surface of the user/role/permission change-recording module
-// (docs/audit-trail-architecture.md). Two functions, one per mutation shape the existing
+// (docs/architecture/audit-trail-architecture.md). Two functions, one per mutation shape the existing
 // `entities/users/repository.js` performs:
 //
 //   recordCreate(db, { actorUserId, actorRole, businessId, userId, role })

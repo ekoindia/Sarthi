@@ -8,14 +8,14 @@
     "node": ">=22.5.0"
   },
   "scripts": {
-    "setup": "node scripts/setup.js",
+    "setup": "node tools/setup.js",
     "build:web": "npm --prefix web install && npm --prefix web run build",
     "predev": "npm run setup",
     "dev": "node src/server/index.js",
     "prestart": "npm run setup && npm run build:web",
     "start": "node src/server/index.js",
-    "build": "npm run setup && npm run build:web && node scripts/build-check.js",
-    "test": "node --test \"src/server/**/*.test.js\" \"migrations/**/*.test.js\"",
+    "build": "npm run setup && npm run build:web && node tools/build-check.js",
+    "test": "node --test \"src/server/**/*.test.js\" \"migrations/**/*.test.js\" \"tools/__tests__/{build-check,coverage-check}.test.js\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

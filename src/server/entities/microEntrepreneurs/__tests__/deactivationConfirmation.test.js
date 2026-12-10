@@ -10,7 +10,7 @@
 // half: that DELETE (deactivate) itself is gated on that count and requires an
 // explicit confirmation step, mirroring the proven Businesses precedent
 // (`src/server/entities/businesses/controller.js`'s `confirmation_required` /
-// `?confirm=true` pattern, cited directly in `docs/coverage-completion-plan.md` C4/C7).
+// `?confirm=true` pattern, cited directly in `docs/specs/coverage-completion-plan.md` C4/C7).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

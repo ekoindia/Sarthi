@@ -8,7 +8,7 @@
 // (src/server/auth.js#attachAuth) has already resolved the caller and attached the result
 // as `req.auth = { role, businessId, userId }` before this resource's handlers run. A
 // request with no `req.auth` at all is treated as unauthenticated (401) by the controller,
-// not here (docs/api-authz-users.md §2).
+// not here (docs/specs/api-authz-users.md §2).
 
 // The ONLY role permitted on this resource. `operator` and `standard_user` both get 403 —
 // this change adds no operator-facing cross-business roster (roles-permissions-matrix.md
@@ -26,7 +26,7 @@ function scopeBusinessId(auth) {
 
 // Server-constructed allowlist for the `role` field on create. Never includes 'operator' —
 // a business_admin can never cause any user to hold the operator role, from any payload
-// shape (docs/prd-user-access-management.md §4.2).
+// shape (docs/product/prd-user-access-management.md §4.2).
 function assignableRoles() {
   return ['business_admin', 'standard_user'];
 }

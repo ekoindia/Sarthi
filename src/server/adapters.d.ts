@@ -1,5 +1,5 @@
 // Provider seam — app code depends on THESE interfaces, never on a vendor SDK.
-// See docs/capabilities/adapters.md. Going live is a one-file change: implement the
+// See docs/architecture/capabilities/adapters.md. Going live is a one-file change: implement the
 // same interface with the real provider (Stripe/Twilio, or Eko's own rails / WhatsApp
 // Business API) and select it in the factory.
 //

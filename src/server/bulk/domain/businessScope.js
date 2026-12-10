@@ -25,7 +25,7 @@ function checkBusinessRefMatchesScope(raw, context) {
 // single Business before any row is validated or committed. An absent/blank scope is a
 // hard failure — it never degrades to "all Businesses". This is the bulk-import mirror of
 // the agent router's `resolveScopeBusinessId` deny-by-default rule
-// (docs/security-scope-isolation.md §5 T2: "null must never mean all"), applied at the
+// (docs/architecture/security-scope-isolation.md §5 T2: "null must never mean all"), applied at the
 // row-validation layer so no bulk surface can ever run unscoped, even if a caller forgets
 // to resolve the scope first (defense-in-depth against the same class of bug CC4 forbids).
 //

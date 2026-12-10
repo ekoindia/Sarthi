@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * The line icons used by the global rail nav (docs/DESIGN-CHANGE.md §6.2 —
+ * The line icons used by the global rail nav (docs/product/changes/DESIGN-CHANGE.md §6.2 —
  * "Nav items become icon + label"). Kept as inline SVG (no icon-font / external
  * asset) so the rail stays self-contained and re-colours from `currentColor`,
  * matching the §3.7 selection accent. Stroke geometry is copied verbatim from

@@ -3,8 +3,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-// docs/frontend-composition.md §1.3 route table / T3 done-when, plus
-// docs/frontend-session-integration.md §8 acceptance criteria: the shell now
+// docs/architecture/frontend-composition.md §1.3 route table / T3 done-when, plus
+// docs/architecture/frontend-session-integration.md §8 acceptance criteria: the shell now
 // gates on a real session — these tests mock `useShellSession` to an
 // authenticated operator to exercise the route table (unchanged behavior),
 // and separately cover the anon/bootstrapping/sign-out branches the auth

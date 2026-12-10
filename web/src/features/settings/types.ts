@@ -3,7 +3,7 @@
  * Mirrors src/server/settings/{repository,controller,providerCatalog,validation}.js
  * exactly — this is the same track's own backend, not a separate frozen contract,
  * but the wire shape must stay in sync with it regardless.
- * (docs/llm-provider-architecture.md §6.3.)
+ * (docs/architecture/llm-provider-architecture.md §6.3.)
  */
 
 export type ProviderId = 'anthropic' | 'openrouter' | 'claude_cli' | 'offline';
@@ -150,14 +150,14 @@ export interface TeamUser {
   updated_at: number;
 }
 
-/** role is server-allowlisted to these two — 'operator' is never offered (docs/api-authz-users.md §3 Guard 1). */
+/** role is server-allowlisted to these two — 'operator' is never offered (docs/specs/api-authz-users.md §3 Guard 1). */
 export interface CreateUserInput {
   email: string;
   role: 'business_admin' | 'standard_user';
   password: string;
 }
 
-/** Wire shape of a field error as the users-admin API actually sends it (docs/api-contract.md §0). */
+/** Wire shape of a field error as the users-admin API actually sends it (docs/specs/api-contract.md §0). */
 export interface TeamFieldError {
   field: string;
   reason: string;

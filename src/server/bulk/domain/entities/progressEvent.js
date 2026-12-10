@@ -5,7 +5,7 @@ const { ValueKind } = require('../enums');
 const { computeDiff } = require('../diff');
 const { checkBusinessRefMatchesScope, requireBusinessScope } = require('../businessScope');
 
-// docs/data-model.md §4.5. Upsert/natural key is (goal_ref, occurred_on) at day
+// docs/architecture/data-model.md §4.5. Upsert/natural key is (goal_ref, occurred_on) at day
 // granularity (data-architecture §1.5, `ux_progress_event_natural_key`) — NOT
 // `external_ref`, which is optional here and only unique-if-supplied.
 const ENTITY_TYPE = 'progress_event';

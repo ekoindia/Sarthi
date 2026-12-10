@@ -19,7 +19,7 @@ function messageFor(err: unknown): string {
   return 'Something went wrong.';
 }
 
-/** Data + mutations for the Settings → LLM Provider screen (docs/llm-provider-architecture.md §6). */
+/** Data + mutations for the Settings → LLM Provider screen (docs/architecture/llm-provider-architecture.md §6). */
 export function useLlmSettings(): UseLlmSettingsResult {
   const [settings, setSettings] = useState<LlmSettings | null>(null);
   const [loading, setLoading] = useState(true);

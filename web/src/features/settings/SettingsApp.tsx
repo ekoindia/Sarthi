@@ -19,7 +19,7 @@ export interface SettingsAppProps {
 }
 
 /**
- * Top-level entry point for Settings — role-aware per docs/team-management-prd.md §2.2:
+ * Top-level entry point for Settings — role-aware per docs/product/team-management-prd.md §2.2:
  * operator -> LLM Provider (unchanged), business_admin -> Team (new), standard_user ->
  * no section it owns, so nothing renders here (the host shell also never links here for
  * that role — this is defense-in-depth against a direct `/settings` visit, §4 rule 4).
@@ -44,7 +44,7 @@ function SettingsGate() {
   }
 
   // standard_user (or an unrecognized role): owns no Settings section — never a
-  // shown-but-empty or shown-but-403 tab (docs/team-management-prd.md §2.2).
+  // shown-but-empty or shown-but-403 tab (docs/product/team-management-prd.md §2.2).
   return <Navigate to="/dashboard" replace />;
 }
 

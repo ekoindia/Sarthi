@@ -1,7 +1,7 @@
 'use strict';
 
 // Field validation/normalization for POST/PATCH /micro-entrepreneurs, per
-// docs/data-model.md §1.2, docs/api-contract.md §2/§0.7 (JSON Merge Patch), and the
+// docs/architecture/data-model.md §1.2, docs/specs/api-contract.md §2/§0.7 (JSON Merge Patch), and the
 // cross-field rule in api-contract §2 ("422 if phone_e164 is cleared while an opt-in
 // channel that needs it stays true").
 

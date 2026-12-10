@@ -13,7 +13,7 @@ import type { DashboardFilters } from '../types';
 // manipulated directly (the operator-only `business_ids` multi-select param),
 // since the client's `fixed` filter is the only thing standing between a
 // crafted URL and an outgoing request before the server's own scope check runs.
-// docs/acceptance-and-coverage.md T-COV-09.
+// docs/specs/acceptance-and-coverage.md T-COV-09.
 
 vi.mock('../api/dashboard', () => ({
   getDashboardSummary: vi.fn(),

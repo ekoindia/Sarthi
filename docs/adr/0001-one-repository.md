@@ -9,7 +9,7 @@ TARA's code lived in three unversioned places: the app in `ORCH_NEW/repo`, the s
 - One git repository, `tara1`, holds the app, the web app, migrations, tests, docs, the senders and the rack scripts.
 - Secrets, databases, state folders and logs are never in git (`.gitignore`, `.dockerignore`, pre-commit scan, CI scan).
 - History is git history. `.bak` files are archived outside the repository and removed once git has the history.
-- Changes follow `docs/SDLC.md`; production changes only on an explicit "deploy".
+- Changes follow `docs/runbooks/SDLC.md`; production changes only on an explicit "deploy".
 - The running TARA is not touched by creating the repository. Production keeps running from `ORCH_NEW/repo` until a deploy is done from `tara1`.
 
 ## Consequences

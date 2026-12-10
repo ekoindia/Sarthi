@@ -1,10 +1,10 @@
 /**
  * The shell's ONE canonical session, plus pure adapters that reshape it into
- * each feature's expected prop shape (docs/frontend-composition.md §2).
+ * each feature's expected prop shape (docs/architecture/frontend-composition.md §2).
  *
  * `useShellSession` fetches the real actor from `GET /api/v1/session` on mount
  * and reacts to a successful login, a sign-out, or a 401 observed elsewhere via
- * `authChannel` (docs/frontend-session-integration.md §1/§4). There is no
+ * `authChannel` (docs/architecture/frontend-session-integration.md §1/§4). There is no
  * client-side default identity: a fetch error or `{actor:null}` resolves to the
  * `anon` state, never a hard-coded operator.
  */
@@ -32,7 +32,7 @@ export type ShellSessionState =
   | { status: 'authed'; session: ShellSession };
 
 /** Actor (the authorization identity) -> ShellSession (adds the two display-only
- * fields the actor contract doesn't carry, docs/frontend-session-integration.md §6). */
+ * fields the actor contract doesn't carry, docs/architecture/frontend-session-integration.md §6). */
 export function mapActorToSession(actor: Actor, businesses: BusinessRef[] = []): ShellSession {
   const businessName = actor.businessId
     ? businesses.find((b) => b.id === actor.businessId)?.name ?? null

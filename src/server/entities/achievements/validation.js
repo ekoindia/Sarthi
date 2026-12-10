@@ -1,8 +1,8 @@
 'use strict';
 
 // Field-level validation/normalization for the Achievement (`progress_event`)
-// resource. Sources: docs/data-model.md §1.5/§4.5, docs/functional-spec.md §5,
-// docs/api-contract.md §5/§0.7.
+// resource. Sources: docs/architecture/data-model.md §1.5/§4.5, docs/specs/functional-spec.md §5,
+// docs/specs/api-contract.md §5/§0.7.
 
 const { ValueKind, Unit, EventSource } = require('./enums');
 

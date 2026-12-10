@@ -4,7 +4,7 @@
 // REAL login seam (not synthetic req.auth injection) -- same harness style as
 // loginTenancy.test.js. Boots a server mirroring the app's real dispatch order:
 // auth.attachAuth(req, db) then the users handler, so cookies are genuinely resolved and
-// the live-session active-user check (docs/api-authz-users.md §6) is actually exercised.
+// the live-session active-user check (docs/specs/api-authz-users.md §6) is actually exercised.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

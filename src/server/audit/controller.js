@@ -6,7 +6,7 @@
 // controller in this codebase (e.g. entities/businesses/controller.js).
 //
 // Auth gate runs capability-before-tenancy, identical structure to
-// entities/users/adminController.js and docs/audit-api-contract.md §2.4:
+// entities/users/adminController.js and docs/specs/audit-api-contract.md §2.4:
 //   1. no ctx.auth                 -> 401 unauthorized
 //   2. not an audit reader         -> 403 forbidden   (standard_user lands here)
 //   3. tenancy:
@@ -15,7 +15,7 @@
 //   4. remaining filters validated + AND-combined onto the resolved scope.
 //
 // This module exports a single read function — no create/update/delete exists here, so the
-// resource is read-only at the module surface, not just at the route (docs/audit-api-contract.md §6).
+// resource is read-only at the module surface, not just at the route (docs/specs/audit-api-contract.md §6).
 
 const repository = require('./repository');
 const auth = require('./auth');
@@ -52,7 +52,7 @@ function parseLimit(rawLimit) {
 }
 
 // Accepts an epoch-ms integer (as a number or an all-digits string) or an ISO-8601 string,
-// normalizing either to an epoch-ms integer (docs/audit-api-contract.md §3). Returns
+// normalizing either to an epoch-ms integer (docs/specs/audit-api-contract.md §3). Returns
 // { value } on success or { error: true } if unparseable.
 function parseTimestamp(raw) {
   if (raw === undefined || raw === null || raw === '') return { value: undefined };

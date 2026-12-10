@@ -1,7 +1,7 @@
 'use strict';
 
 // Business logic for the Products/Activities CRUD + bulk-upload surface
-// (docs/api-contract.md §3, §6). Framework-agnostic — routes.js is the only place that
+// (docs/specs/api-contract.md §3, §6). Framework-agnostic — routes.js is the only place that
 // knows about HTTP; everything here takes/returns plain data and throws ApiError.
 
 const crypto = require('node:crypto');
@@ -62,7 +62,7 @@ function actorOf(auth) {
 }
 
 // ---------------------------------------------------------------------------------
-// Manual CRUD (docs/api-contract.md §3)
+// Manual CRUD (docs/specs/api-contract.md §3)
 // ---------------------------------------------------------------------------------
 
 function withActiveGoalCount(db, apiRow) {
@@ -156,7 +156,7 @@ function deleteProduct(db, auth, id) {
 }
 
 // ---------------------------------------------------------------------------------
-// Bulk upload (docs/api-contract.md §3, §6)
+// Bulk upload (docs/specs/api-contract.md §3, §6)
 // ---------------------------------------------------------------------------------
 
 function toBatchApiShape(batch) {

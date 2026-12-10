@@ -1,7 +1,7 @@
 'use strict';
 
 // Independent tester verification of src/server/users/ (recorder.js/index.js) against
-// docs/audit-trail-prd.md AC1/AC2/AC10/AC13, on top of the implementer's own
+// docs/product/audit-trail-prd.md AC1/AC2/AC10/AC13, on top of the implementer's own
 // recorder.test.js. Scope stays inside this module only — the actual repository/app.js
 // wiring and the read-API's AC4/AC6-AC9/AC12 are out of this track's file scope (see
 // index.js header) and are not re-tested here.

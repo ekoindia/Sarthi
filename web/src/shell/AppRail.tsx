@@ -46,7 +46,7 @@ function deriveInitials(name: string): string {
 }
 
 /**
- * The 76px frosted global icon rail (docs/DESIGN-CHANGE.md §5, §6.2). The real
+ * The 76px frosted global icon rail (docs/product/changes/DESIGN-CHANGE.md §5, §6.2). The real
  * Eko logo is pinned top-left (ask #3 — satisfied for every authenticated
  * route/role because the rail wraps all of them), then icon+label nav items,
  * then the user avatar + sign-out pinned to the bottom. The active item uses the

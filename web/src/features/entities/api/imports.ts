@@ -8,7 +8,7 @@ import type {
 } from '../types';
 
 /**
- * Shared bulk-upload / import-batch mechanics (docs/api-contract.md §6).
+ * Shared bulk-upload / import-batch mechanics (docs/specs/api-contract.md §6).
  * One mechanism for all five importable entities — collection-specific modules
  * call `uploadFile` with their own `/bulk-upload` path, then share everything
  * below it (status polling, per-row results, commit, discard).

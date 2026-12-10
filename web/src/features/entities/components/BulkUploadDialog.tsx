@@ -5,7 +5,7 @@ import { discardImportBatch } from '../api/imports';
 
 /**
  * Generic bulk-upload flow shared by all five importable entities
- * (docs/api-contract.md §6, functional-spec §1.4 "review step" requirement):
+ * (docs/specs/api-contract.md §6, functional-spec §1.4 "review step" requirement):
  * pick a file → server validates every row → pre-commit summary with
  * per-row errors/diff preview → commit (partial-by-row, never all-or-nothing).
  */

@@ -1,7 +1,7 @@
 'use strict';
 
 // Field-level validation/normalization for the Business resource.
-// Sources: docs/data-model.md §1.1/§4.1, docs/functional-spec.md §1, docs/api-contract.md §1/§0.7.
+// Sources: docs/architecture/data-model.md §1.1/§4.1, docs/specs/functional-spec.md §1, docs/specs/api-contract.md §1/§0.7.
 
 const { BusinessStatus, Channel } = require('./enums');
 

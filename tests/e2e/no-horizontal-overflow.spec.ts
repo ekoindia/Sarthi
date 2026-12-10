@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test'
 import { loginAsBusinessAdmin } from './helpers'
 
-// Regression guard for the bug in docs/attachments/req_ms7hh0iz-0.png: .app-main combined
+// Regression guard for the bug in docs/product/attachments/req_ms7hh0iz-0.png: .app-main combined
 // a grid-track-computed width with horizontal padding, and without a global
 // box-sizing: border-box reset the browser's content-box default made the shell render
 // wider than the viewport on every route, clipping right-edge content (the "Nudge the

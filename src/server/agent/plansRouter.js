@@ -1,11 +1,11 @@
 'use strict';
 
-// HTTP surface for the Agent Plan Review & Nudge-Agent feature (docs/api-contract.md
+// HTTP surface for the Agent Plan Review & Nudge-Agent feature (docs/specs/api-contract.md
 // §7-8): GET /agent-plans, GET /agent-plans/{id}[/versions], POST /agent-plans/{id}
 // /acknowledge|/guardrail-approval, GET/POST /agent-feedback, POST /agent-feedback/{id}
 // /revoke, GET /jobs/{id}. These are the routes the Plans review-queue UI
 // (web/src/features/plans) calls that the original agent router (./router.js) never
-// exposed — that gap 404'd every Plans UI list/detail load (docs/api-review.md, README
+// exposed — that gap 404'd every Plans UI list/detail load (docs/architecture/api-review.md, README
 // "Known limitations"). Reads are plain SQL against the persisted agent_plan/nudge/
 // agent_feedback tables (populated for real now that ./router.js plans through
 // ports/sqliteDataStore.js); writes reuse the same AgentEngine + SqliteAgentDataStore the

@@ -1,6 +1,6 @@
 'use strict';
 
-// Maps a DB row (+ joined tags) to the wire shape in docs/api-contract.md §2 /
+// Maps a DB row (+ joined tags) to the wire shape in docs/specs/api-contract.md §2 /
 // web/src/features/entities/types.ts `MicroEntrepreneur`.
 
 function toIso(epochMs) {

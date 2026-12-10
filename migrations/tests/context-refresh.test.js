@@ -1,4 +1,4 @@
-// Maps DB-level constraints in 0009_context_refresh.sql to docs/DATA-MODEL-CHANGE.md
+// Maps DB-level constraints in 0009_context_refresh.sql to docs/product/changes/DATA-MODEL-CHANGE.md
 // (§1 me_context_snapshot, §2 context_refresh_run, §3 agent_plan/nudge citation columns).
 // Only checks what the schema itself can enforce (CHECK/FK/NOT NULL/PK/index); the
 // refresh job, completeness function, and planner grounding are separate, out-of-scope
@@ -59,7 +59,7 @@ function insertRun(db, overrides = {}) {
 // me_context_snapshot
 // ---------------------------------------------------------------------------
 
-test('me_context_snapshot has the columns docs/DATA-MODEL-CHANGE.md §1 specifies', () => {
+test('me_context_snapshot has the columns docs/product/changes/DATA-MODEL-CHANGE.md §1 specifies', () => {
   const db = freshDb();
   assert.deepEqual(tableColumns(db, 'me_context_snapshot'), [
     'micro_entrepreneur_id',
@@ -204,7 +204,7 @@ test('date-shaped columns reject non-YYYY-MM-DD values', () => {
 // context_refresh_run
 // ---------------------------------------------------------------------------
 
-test('context_refresh_run has the columns docs/DATA-MODEL-CHANGE.md §2 specifies', () => {
+test('context_refresh_run has the columns docs/product/changes/DATA-MODEL-CHANGE.md §2 specifies', () => {
   const db = freshDb();
   assert.deepEqual(tableColumns(db, 'context_refresh_run'), [
     'id',

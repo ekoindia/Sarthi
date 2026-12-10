@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TARA Platform: rebuild plan (6 weeks): progress</title>
+<style>
+:root{--brand:#0092cc;--brand-d:#00719e;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#16a34a;--wip:#d97706;--todo:#94a3b8}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+.hero{background:linear-gradient(135deg,#00719e,#0092cc 60%,#38bdf8);color:#fff;padding:40px 20px 70px}
+.wrap{max-width:1040px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:-.5px}.hero p{margin:0;opacity:.9}
+.top{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin-top:26px}
+.ring{position:relative;width:130px;height:130px}.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px}
+.kpis{display:flex;gap:14px;flex-wrap:wrap}.kpi{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:12px 18px;min-width:120px}
+.kpi b{display:block;font-size:24px}.kpi span{font-size:12px;opacity:.9;text-transform:uppercase;letter-spacing:.06em}
+.strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;text-decoration:none;color:#fff;border:2px solid rgba(255,255,255,.6)}
+.dot.done{background:var(--ok);border-color:#fff}.dot.wip{background:var(--wip);border-color:#fff}.dot.todo{background:rgba(255,255,255,.12)}
+main{max-width:1040px;margin:-40px auto 40px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 18px rgba(15,23,42,.07);border-top:5px solid var(--todo)}
+.card.done{border-top-color:var(--ok)}.card.wip{border-top-color:var(--wip)}
+.card header{display:flex;gap:12px;align-items:center}
+.num{width:42px;height:42px;border-radius:12px;background:#e0f2fe;color:var(--brand-d);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.card.done .num{background:#dcfce7;color:var(--ok)}.card.wip .num{background:#fef3c7;color:var(--wip)}
+.ttl{flex:1;min-width:0}.ttl h3{margin:0;font-size:16px;line-height:1.25}.ttl small{color:var(--mut)}
+.chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.chip.done{background:#dcfce7;color:#166534}.chip.wip{background:#fef3c7;color:#92400e}.chip.todo{background:#e2e8f0;color:#475569}
+.bar{height:8px;background:var(--line);border-radius:9px;margin:14px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#38bdf8);border-radius:9px}
+.card.done .bar i{background:var(--ok)}.card.wip .bar i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.cnt{font-size:12px;color:var(--mut);margin-bottom:8px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:9px;padding:5px 0;font-size:13.5px;border-top:1px solid #f1f5f9}li.d1{margin-left:22px;font-size:13px}
+.box{flex:none;width:19px;height:19px;border-radius:6px;border:2px solid #cbd5e1;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;margin-top:1px}
+li.x .box{background:var(--ok);border-color:var(--ok)}li.p .box{border-color:var(--wip);color:var(--wip)}li.x>span:last-child{color:#475569}
+code{background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:12px}
+.status{background:#f0f9ff;border-left:4px solid var(--brand);padding:8px 10px;border-radius:6px;font-size:13px;margin:12px 0 0}
+.when{color:var(--mut);font-size:12.5px;margin:8px 0 0}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:0 20px 30px}
+</style></head><body>
+<div class="hero"><div class="wrap">
+<h1>TARA Platform: rebuild plan (6 weeks)</h1><p>Start: 9 Dec 2026. First outside company using it: ~29 Dec. Hand-over: ~20 Jan 2027.</p>
+<div class="top">
+<div class="ring"><svg width="130" height="130" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-dasharray="0.0 326.7"/></svg><b>0%</b></div>
+<div class="kpis"><div class="kpi"><b>0 / 6</b><span>Weeks complete</span></div><div class="kpi"><b>0 / 40</b><span>Items done</span></div><div class="kpi"><b>2026-12-08</b><span>Updated</span></div></div>
+</div>
+<div class="strip"><a href="#d1" class="dot todo" title="Week 1: 0%">1</a><a href="#d2" class="dot todo" title="Week 2: 0%">2</a><a href="#d3" class="dot todo" title="Week 3: 0%">3</a><a href="#d4" class="dot todo" title="Week 4: 0%">4</a><a href="#d5" class="dot todo" title="Week 5: 0%">5</a><a href="#d6" class="dot todo" title="Week 6: 0%">6</a></div>
+</div></div>
+<main>
+<section id="d1" class="card todo">
+  <header><div class="num">1</div><div class="ttl"><h3>Foundations, sign-in, company accounts</h3><small>9–15 Dec</small></div><span class="chip todo">Not started</span></header>
+  <div class="bar"><i style="width:0%"></i></div><div class="cnt">0% · 0 of 9 items</div>
+  <ul><li class="d0 o"><span class="box"></span><span>Layout: Go module in <code>platform/</code> (<code>cmd/tara</code>, <code>internal/...</code>) and the screens in <code>platform/web</code>; <code>golangci-lint</code> + <code>gofmt</code>, strict TypeScript; CI running lint, type check and tests on Postgres and SQLite.</span></li><li class="d0 o"><span class="box"></span><span>Database layer: Bun + goose migrations, <code>DATABASE_URL</code> chooses Postgres or SQLite; <code>docker compose</code> with Postgres for local work.</span></li><li class="d0 o"><span class="box"></span><span>Sign-in: sign-up with email check, sign-in, forgot password, invites by email with a role, Google sign-in; 2-step login for admins.</span></li><li class="d0 o"><span class="box"></span><span>Organisations: a company signs up and becomes its own organisation; roles Owner, Admin, Manager, Member, Viewer.</span></li><li class="d0 o"><span class="box"></span><span>Company data kept apart: <code>org_id</code> everywhere + Postgres Row-Level Security; a test that signs in as company A and tries every API with company B's ids.</span></li><li class="d0 o"><span class="box"></span><span>App shell: laptop sidebar, phone bottom tabs, sign-in and sign-up pages.</span></li><li class="d0 o"><span class="box"></span><span>Installable app (PWA): manifest, icons from the current logo, a small service worker that never caches <code>/api/</code>, offline page.</span></li><li class="d0 o"><span class="box"></span><span>Instant updates: build id on every build, <code>GET /api/v1/version</code>, "New version available" bar, minimum app version (426), kill switch; API versioning rule written down.</span></li><li class="d0 o"><span class="box"></span><span>Health, version, build id, structured logs.</span></li></ul>
+  
+  <p class="when"><b>Done when:</b> two companies can sign up on a phone and a laptop, invite people, and cannot see each other.</p>
+</section>
+<section id="d2" class="card todo">
+  <header><div class="num">2</div><div class="ttl"><h3>Bring your own data</h3><small>16–22 Dec</small></div><span class="chip todo">Not started</span></header>
+  <div class="bar"><i style="width:0%"></i></div><div class="cnt">0% · 0 of 10 items</div>
+  <ul><li class="d0 o"><span class="box"></span><span>A general data model instead of SBI-only tables: hierarchy levels named by the company (e.g. Leader → Manager → Field officer → Partner), partners/outlets, metrics the company defines (transactions, amount, commission, enrolments…), daily figures, targets.</span></li><li class="d0 o"><span class="box"></span><span>Connectors, all <b>read-only</b>:</span></li><li class="d1 o"><span class="box"></span><span>PostgreSQL, MySQL, SQL Server: host, port, database, a read-only user; "Test connection"; SSL by default.</span></li><li class="d1 o"><span class="box"></span><span>CSV / Excel upload with a template.</span></li><li class="d1 o"><span class="box"></span><span>Google Sheet link, read every hour.</span></li><li class="d1 o"><span class="box"></span><span>Webhook / REST push for companies that prefer sending data.</span></li><li class="d0 o"><span class="box"></span><span>Column-mapping screen: pick a table or write a SELECT, map its columns to TARA's fields, preview 20 rows before saving.</span></li><li class="d0 o"><span class="box"></span><span>Sync jobs: hourly, incremental by a changed-at column, with a run log and clear error messages.</span></li><li class="d0 o"><span class="box"></span><span>Connection secrets encrypted at rest (key from the server's environment); never shown again after saving.</span></li><li class="d0 o"><span class="box"></span><span>Onboarding wizard: company details → connect data → map → set monthly goal → invite team.</span></li></ul>
+  
+  <p class="when"><b>Done when:</b> a test company with data in its own Postgres and another with an Excel file both see their own figures in TARA.</p>
+</section>
+<section id="d3" class="card todo">
+  <header><div class="num">3</div><div class="ttl"><h3>The everyday screens</h3><small>23–29 Dec</small></div><span class="chip todo">Not started</span></header>
+  <div class="bar"><i style="width:0%"></i></div><div class="cnt">0% · 0 of 5 items</div>
+  <ul><li class="d0 o"><span class="box"></span><span>Today, Dashboard (trends, rankings), Partners (list → cards on phone), Hierarchy, Goals, Plans, Reports, Activity log.</span></li><li class="d0 o"><span class="box"></span><span>Monthly plan split by previous performance (today's Monthly Plan agent, made general).</span></li><li class="d0 o"><span class="box"></span><span>Export to Excel/PDF; leader view-only logins.</span></li><li class="d0 o"><span class="box"></span><span>Every screen checked at 360 px and 1366 px; offline notice; Lighthouse ≥ 90 for accessibility and best practices.</span></li><li class="d0 o"><span class="box"></span><span>First outside company (pilot) onboarded on staging.</span></li></ul>
+  
+  <p class="when"><b>Done when:</b> the pilot company uses Today, Dashboard and Partners daily on phone and laptop. (Christmas falls in this week; the pilot may slip by 2–3 days.)</p>
+</section>
+<section id="d4" class="card todo">
+  <header><div class="num">4</div><div class="ttl"><h3>Agents, made general</h3><small>30 Dec–5 Jan</small></div><span class="chip todo">Not started</span></header>
+  <div class="bar"><i style="width:0%"></i></div><div class="cnt">0% · 0 of 5 items</div>
+  <ul><li class="d0 o"><span class="box"></span><span>Agent engine: planner and nudger per company, schedules per company, activity log of every action.</span></li><li class="d0 o"><span class="box"></span><span>Watchdog and report checks (figures recounted from the source before anything is sent).</span></li><li class="d0 o"><span class="box"></span><span>Commission/revenue forecast, growth scoring, opportunity engine, inactive-partner watch: driven by the company's own metrics, not SBI names.</span></li><li class="d0 o"><span class="box"></span><span>Ask TARA (plain-words questions over the company's own data, facts shown) with Claude.</span></li><li class="d0 o"><span class="box"></span><span>SBI-specific rules (EASE grading, scheme names, BC directives) become an <b>"SBI kiosk" template pack</b> that Eko switches on; other companies don't see it.</span></li></ul>
+  
+  <p class="when"><b>Done when:</b> the pilot company gets a correct daily plan and forecast from its own data.</p>
+</section>
+<section id="d5" class="card todo">
+  <header><div class="num">5</div><div class="ttl"><h3>Messages, plans and payments, admin</h3><small>6–12 Jan</small></div><span class="chip todo">Not started</span></header>
+  <div class="bar"><i style="width:0%"></i></div><div class="cnt">0% · 0 of 5 items</div>
+  <ul><li class="d0 o"><span class="box"></span><span>Email per company (SMTP / Gmail / SES), daily leader report with the check, inbox reader with the leaders-only reply rule.</span></li><li class="d0 o"><span class="box"></span><span>WhatsApp Cloud API per company: its own number and templates; send only after the company's admin approves.</span></li><li class="d0 o"><span class="box"></span><span>Plans (Free / Team / Business), usage counters, warning at 80 %, read-only soft stop at 100 %; Razorpay in test mode; Eko on an internal plan.</span></li><li class="d0 o"><span class="box"></span><span>Company admin console: users, roles, connectors, schedules, plan and usage, audit log, data export and delete.</span></li><li class="d0 o"><span class="box"></span><span>Privacy policy, terms, consent screens (DPDP).</span></li></ul>
+  
+  <p class="when"><b>Done when:</b> a company can pay in test mode and its leaders get a checked daily report by mail.</p>
+</section>
+<section id="d6" class="card todo">
+  <header><div class="num">6</div><div class="ttl"><h3>Move Eko over, harden, hand over</h3><small>13–20 Jan</small></div><span class="chip todo">Not started</span></header>
+  <div class="bar"><i style="width:0%"></i></div><div class="cnt">0% · 0 of 6 items</div>
+  <ul><li class="d0 o"><span class="box"></span><span>Eko's data moved in through the same connectors (rack <code>csp_data.db</code> + SBI reports + Calling Sheet), SBI template pack on.</span></li><li class="d0 o"><span class="box"></span><span>Run old and new TARA side by side for 3 days; every leader figure must match before switching.</span></li><li class="d0 o"><span class="box"></span><span>Security review (auth, isolation, secrets, injection in mapped SELECTs), load test, backups and restore drill.</span></li><li class="d0 o"><span class="box"></span><span>Staging, canary and one-click rollback; runbook.</span></li><li class="d0 o"><span class="box"></span><span>Android APK by link; device check on Android, iPhone and laptop browsers.</span></li><li class="d0 o"><span class="box"></span><span>Hand-over pack: setup guide, self-host guide (<code>docker compose up</code>), admin guide, API docs, known limits.</span></li></ul>
+  
+  <p class="when"><b>Done when:</b> Eko runs on the new TARA with matching figures, and a new company can sign up, connect its database and use it without our help.</p>
+</section>
+</main>
+<footer>Generated from docs/TARA_APP_10_DAY_PLAN.md by tools/plan_page.js · ✓ done and verified · ◐ partly done · empty = not done</footer>
+</body></html>

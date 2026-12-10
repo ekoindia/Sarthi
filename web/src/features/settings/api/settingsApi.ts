@@ -3,7 +3,7 @@ import { apiFetch as rawApiFetch, HttpError } from './http';
 
 /**
  * Wire client for the Settings → LLM Provider surface
- * (src/server/settings/http.js, docs/llm-provider-architecture.md §6.3).
+ * (src/server/settings/http.js, docs/architecture/llm-provider-architecture.md §6.3).
  */
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {

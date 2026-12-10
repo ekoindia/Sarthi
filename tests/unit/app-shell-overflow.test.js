@@ -1,6 +1,6 @@
 'use strict';
 
-// Regression guard for the horizontal-overflow bug (docs/attachments/req_ms7hh0iz-0.png):
+// Regression guard for the horizontal-overflow bug (docs/product/attachments/req_ms7hh0iz-0.png):
 // on every route, .app-main combined a grid-track-computed width with horizontal padding,
 // and without a global `box-sizing: border-box` reset the browser's content-box default
 // made the shell render wider than the viewport, clipping right-edge content (the

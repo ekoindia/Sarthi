@@ -6,12 +6,12 @@
 // directly — a shape Express hands its middleware/route handlers too, so the
 // `(req, res)` handler returned by `createHandler` can be mounted as-is once a
 // shared app bootstrap exists (e.g. `app.use(handler)` before the 404, per
-// docs/llm-provider-architecture.md §8.2).
+// docs/architecture/llm-provider-architecture.md §8.2).
 //
 // Auth: this module reads `req.auth` (already resolved by an upstream session
 // middleware, out of this track's scope) and passes it straight to the controller.
 //
-// Routes (docs/llm-provider-architecture.md §6.3):
+// Routes (docs/architecture/llm-provider-architecture.md §6.3):
 //   GET    /api/v1/settings/llm       -> controller.getSettings
 //   PUT    /api/v1/settings/llm       -> controller.putSelection
 //   PUT    /api/v1/settings/llm/key   -> controller.putKey

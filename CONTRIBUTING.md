@@ -1,7 +1,7 @@
 # Contributing
 
 Short version: branch, build small, `make check`, pull request, one review, squash-merge, tag.
-The full flow, environments, rules and roles are in [`docs/SDLC.md`](docs/SDLC.md). Releases and rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
+The full flow, environments, rules and roles are in [`docs/runbooks/SDLC.md`](docs/runbooks/SDLC.md). Releases and rollback: [`docs/runbooks/RELEASE.md`](docs/runbooks/RELEASE.md).
 
 First time in a clone:
 

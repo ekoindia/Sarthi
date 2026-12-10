@@ -6,7 +6,7 @@ import { AppShell } from './app/AppShell';
 /**
  * Single web entry. Creates the React root and renders the app shell inside a
  * BrowserRouter. Clean paths work because the node server SPA-falls-back every
- * unknown path to index.html (docs/serve-and-integration.md §1.2), so a deep
+ * unknown path to index.html (docs/architecture/serve-and-integration.md §1.2), so a deep
  * link like /plans/abc reloads the app and the client router resolves it.
  *
  * `basename` mirrors Vite's own `base` (import.meta.env.BASE_URL) — when the

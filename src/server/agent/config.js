@@ -1,7 +1,7 @@
 'use strict';
 
 // The ONE place the agent-planning track reads its environment. Follows the Factory
-// config capability (docs/capabilities/config.md): no other file in this track touches
+// config capability (docs/architecture/capabilities/config.md): no other file in this track touches
 // process.env. Every var is OPTIONAL with a safe default so the engine runs with zero
 // setup — a fresh checkout plans and exports a .md with no secrets provisioned.
 //

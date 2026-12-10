@@ -9,7 +9,7 @@ const { readZipEntries } = require('./zip');
 // Known limitation: a cell holding a raw Excel date *serial number* (no explicit
 // text format) is returned as that numeric string, not an ISO date — bulk-upload
 // date columns must be text/ISO-formatted cells (`2026-08-14`), which is how every
-// documented template in docs/data-model.md §4 is authored. A serial-number date
+// documented template in docs/architecture/data-model.md §4 is authored. A serial-number date
 // cell fails this module's date-format validation with a clear, actionable error
 // rather than being silently mis-parsed.
 

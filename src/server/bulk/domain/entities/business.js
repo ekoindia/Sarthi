@@ -13,7 +13,7 @@ const {
 const { BusinessStatus, Channel } = require('../enums');
 const { computeDiff } = require('../diff');
 
-// docs/data-model.md §4.1. Platform-Operator-only entity (enforced by the caller's
+// docs/architecture/data-model.md §4.1. Platform-Operator-only entity (enforced by the caller's
 // auth layer, not here — this module only knows about row shape/content).
 const ENTITY_TYPE = 'business';
 const REQUIRED_HEADERS = ['external_ref', 'name'];

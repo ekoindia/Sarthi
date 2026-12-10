@@ -1,5 +1,5 @@
 -- 0082 — the hierarchy, an agent for every part of it, and the tables the CSP focus agent reads and writes.
--- See docs/HOW_IT_WORKS.md. Every table carries business_id, so one business never sees another.
+-- See docs/architecture/HOW_IT_WORKS.md. Every table carries business_id, so one business never sees another.
 
 -- ---- every part of the bank and of Eko's field team ----------------------------------------------------------------
 CREATE TABLE org_node (

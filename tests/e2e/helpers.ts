@@ -11,7 +11,7 @@ export async function loginAsOperator(page: Page) {
   await expect(page.getByTestId('whoami')).toContainText('operator')
 }
 
-// Signs in as the seeded business_admin (docs/first-run-seed.md §3.2) through the real
+// Signs in as the seeded business_admin (docs/runbooks/first-run-seed.md §3.2) through the real
 // email/password login screen used by the current app shell (see login.spec.ts).
 export async function loginAsBusinessAdmin(page: Page) {
   await page.goto('/login')

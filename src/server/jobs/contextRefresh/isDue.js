@@ -1,6 +1,6 @@
 'use strict';
 
-// Pure cadence-evaluation logic — docs/JOB-PIPELINE-CHANGE.md §1.2. The scheduler tick is
+// Pure cadence-evaluation logic — docs/product/changes/JOB-PIPELINE-CHANGE.md §1.2. The scheduler tick is
 // coarse (default 60s) and asks one question: is a run due now, and not already done for
 // this window? Deriving due-ness from the *persisted* last-run timestamp (not an
 // in-memory "next fire" counter) is what makes the timer crash-safe and restart-safe: a

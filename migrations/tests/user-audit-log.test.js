@@ -1,5 +1,5 @@
-// Maps DB-level constraints in 0008_user_audit_log.sql to docs/audit-trail-prd.md
-// (AC10/AC11: append-only, no update/delete path) and docs/audit-log-migration.md §3/§6.
+// Maps DB-level constraints in 0008_user_audit_log.sql to docs/product/audit-trail-prd.md
+// (AC10/AC11: append-only, no update/delete path) and docs/architecture/audit-log-migration.md §3/§6.
 // Only checks what the schema itself can enforce (CHECK/FK/NOT NULL/TRIGGER); capture
 // wiring and the read endpoint are separate, out-of-scope build steps.
 'use strict';
@@ -40,7 +40,7 @@ function insertAuditRow(db, businessId, overrides = {}) {
   return row.id;
 }
 
-test('user_audit_log has the columns docs/audit-log-migration.md §3.2 specifies', () => {
+test('user_audit_log has the columns docs/architecture/audit-log-migration.md §3.2 specifies', () => {
   const db = freshDb();
   assert.deepEqual(tableColumns(db, 'user_audit_log'), [
     'id',
@@ -123,7 +123,7 @@ test('changes is NOT NULL — a mutation with no diff is not a valid row', () =>
   );
 });
 
-// docs/audit-trail-prd.md AC10/AC11 — append-only: no UPDATE or DELETE ever succeeds,
+// docs/product/audit-trail-prd.md AC10/AC11 — append-only: no UPDATE or DELETE ever succeeds,
 // enforced at the engine layer regardless of which application code path attempts it.
 test('AC10/AC11: UPDATE against user_audit_log is rejected by trigger', () => {
   const db = freshDb();

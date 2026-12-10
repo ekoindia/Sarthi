@@ -3,7 +3,7 @@
 // Independent verification for functional-spec §4.7 AC1 ("Creating a Monthly goal
 // with baseline_mode=growth_pct and no prior-period data is rejected or falls back
 // to Absolute with a warning, rather than silently computing off a null baseline"),
-// tracked as coverage gap C2 / task COV-02 in docs/coverage-completion-plan.md.
+// tracked as coverage gap C2 / task COV-02 in docs/specs/coverage-completion-plan.md.
 //
 // Scope note: this track (`track/it2_coverage-goals-businesse`) is restricted to
 // `src/server/entities/goals/__tests__/` and

@@ -1,7 +1,7 @@
 // Maps DB-level constraints in 0002_entities_goals.sql to the numbered acceptance
-// criteria in docs/functional-spec.md that the migration's own comments claim to
+// criteria in docs/specs/functional-spec.md that the migration's own comments claim to
 // enforce. Only checks what the schema itself can enforce (CHECK/UNIQUE/FK/NOT NULL);
-// rules explicitly documented in docs/data-architecture.md as "enforced at the
+// rules explicitly documented in docs/architecture/data-architecture.md as "enforced at the
 // application layer, not by SQL" (e.g. product_activity.kind immutability, cross-table
 // is_active checks) are out of scope for this schema-only track.
 'use strict';
@@ -274,7 +274,7 @@ test('foreign keys are enforced: goal cannot reference a non-existent micro_entr
 });
 
 // ---------------------------------------------------------------------------
-// Sanity: expected columns exist per docs/data-architecture.md §1.2–§1.4 (guards
+// Sanity: expected columns exist per docs/architecture/data-architecture.md §1.2–§1.4 (guards
 // against silent column drops/renames in a future migration edit, which the capability
 // pack forbids for already-shipped files anyway).
 // ---------------------------------------------------------------------------

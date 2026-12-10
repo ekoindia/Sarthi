@@ -1,6 +1,6 @@
 'use strict';
 
-// Wire enum value sets for ProductActivity, copied verbatim from docs/data-model.md
+// Wire enum value sets for ProductActivity, copied verbatim from docs/architecture/data-model.md
 // §3.7-3.9 (mirrored by the CHECK constraints in migrations/0002_entities_goals.sql).
 // Kept local to this track on purpose — self-contained, no cross-track require.
 

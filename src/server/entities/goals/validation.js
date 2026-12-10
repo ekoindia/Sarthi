@@ -1,7 +1,7 @@
 'use strict';
 
 // Field-level validation/normalization for the Goal resource.
-// Sources: docs/data-model.md §1.4/§4.4, docs/functional-spec.md §4, docs/api-contract.md §4/§0.3/§0.7.
+// Sources: docs/architecture/data-model.md §1.4/§4.4, docs/specs/functional-spec.md §4, docs/specs/api-contract.md §4/§0.3/§0.7.
 
 const {
   GoalType,

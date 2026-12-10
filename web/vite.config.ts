@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Vite config for the unified web app (docs/frontend-composition.md §3).
+ * Vite config for the unified web app (docs/architecture/frontend-composition.md §3).
  *
  * - root = web/ (this dir); the single entry is web/index.html.
  * - base '/' so hashed assets are emitted as absolute /assets/* URLs, which the

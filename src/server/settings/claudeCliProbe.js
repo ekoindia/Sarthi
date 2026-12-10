@@ -1,7 +1,7 @@
 'use strict';
 
 // Cheap, local "is the Claude Subscription path usable right now" probe
-// (docs/llm-provider-architecture.md §2.3/§6.3) — spawns `claude --version` and
+// (docs/architecture/llm-provider-architecture.md §2.3/§6.3) — spawns `claude --version` and
 // treats a clean exit as "binary present". This is a best-effort presence check for
 // the Settings status chip / Test button; it does not itself run reasoning (that is
 // the separate provider-adapter track's scope). Result is cached briefly so the

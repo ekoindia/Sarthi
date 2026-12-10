@@ -1492,7 +1492,7 @@
 }
 
 /* ============================================================
-   Three-panel inbox host (docs/DESIGN-CHANGE.md §5/§6.3, ask #1)
+   Three-panel inbox host (docs/product/changes/DESIGN-CHANGE.md §5/§6.3, ask #1)
    PlansApp wraps ThreePaneLayout in .eko-plans; the shell supplies the global
    rail, so the full surface reads [rail] [plan list] [reading pane]. The list
    column stays mounted while the reading pane updates in place.

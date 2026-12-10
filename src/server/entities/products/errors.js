@@ -1,6 +1,6 @@
 'use strict';
 
-// Error shape matches docs/api-contract.md §0.6.
+// Error shape matches docs/specs/api-contract.md §0.6.
 class ApiError extends Error {
   constructor(status, code, message, fieldErrors) {
     super(message);

@@ -3,8 +3,8 @@
 const passwordPolicy = require('./passwordPolicy');
 
 // Credential-verified session controller: the logic behind POST /api/v1/login,
-// GET /api/v1/session, POST /api/v1/logout (docs/auth-session-contract.md §2–§4,
-// docs/server-auth-design.md §4–§5). Pure functions returning { status, body, cookie? } —
+// GET /api/v1/session, POST /api/v1/logout (docs/specs/auth-session-contract.md §2–§4,
+// docs/architecture/server-auth-design.md §4–§5). Pure functions returning { status, body, cookie? } —
 // the http adapter turns those into a response + Set-Cookie header.
 //
 // SECURITY INVARIANT (the whole point of this module): role and businessId come ONLY from
@@ -64,7 +64,7 @@ function login(ctx, body) {
   const ok = password.verify(pw, row ? row.password_hash : DUMMY_HASH);
   // A deactivated user's row exists and may verify — still rejected, with the SAME
   // 401 invalid_credentials as wrong-password/unknown-email (never a distinguishable
-  // "disabled" error — docs/data-model-users.md §1.4, anti-enumeration). The real verify
+  // "disabled" error — docs/architecture/data-model-users.md §1.4, anti-enumeration). The real verify
   // above already ran regardless of status, so this adds no timing signal.
   if (!row || !ok || row.status !== 'active') {
     ctx.db.prepare('INSERT INTO login_attempt (account, at) VALUES (?, ?)').run(account, now);

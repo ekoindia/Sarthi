@@ -33,12 +33,12 @@ export function useSession(): Session {
   return useContext(SessionContext);
 }
 
-/** LLM provider config is platform infra, not per-business (docs/llm-provider-architecture.md §6.1). */
+/** LLM provider config is platform infra, not per-business (docs/architecture/llm-provider-architecture.md §6.1). */
 export function useIsOperator(): boolean {
   return useSession().role === 'operator';
 }
 
-/** Team management is the business_admin's owned Settings section (docs/team-management-prd.md §2.2). */
+/** Team management is the business_admin's owned Settings section (docs/product/team-management-prd.md §2.2). */
 export function useIsBusinessAdmin(): boolean {
   return useSession().role === 'business_admin';
 }

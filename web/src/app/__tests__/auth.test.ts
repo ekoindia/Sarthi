@@ -8,7 +8,7 @@ import {
   logout,
 } from '../auth';
 
-// docs/auth-api-contract.md — the frontend auth client's contract with the
+// docs/specs/auth-api-contract.md — the frontend auth client's contract with the
 // three session endpoints, plus the authChannel pub/sub that drives
 // useShellSession (session.ts) and the global 401 interceptor (main.tsx).
 

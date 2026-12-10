@@ -111,8 +111,8 @@ test('AC5: no leftover reference anywhere to the deleted modules/export', () => 
   assert.deepEqual(offenders, []);
 });
 
-test('AC6: whole-app reachability guard (scripts/build-check.js) reports zero orphans', () => {
-  const out = execFileSync('node', ['scripts/build-check.js'], {
+test('AC6: whole-app reachability guard (tools/build-check.js) reports zero orphans', () => {
+  const out = execFileSync('node', ['tools/build-check.js'], {
     cwd: ROOT,
     encoding: 'utf8',
   });

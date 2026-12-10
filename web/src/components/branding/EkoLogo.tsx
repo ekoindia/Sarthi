@@ -3,7 +3,7 @@ import ekoLogo from '../../assets/eko-kiosk-logo.svg';
 import './EkoLogo.css';
 
 /**
- * Named placements for the Eko logo (docs/DESIGN-CHANGE.md §5). Each maps to a
+ * Named placements for the Eko logo (docs/product/changes/DESIGN-CHANGE.md §5). Each maps to a
  * fixed width; the aspect ratio is fixed by the asset (never cropped/redrawn).
  *
  *  - `full` (132px): login gradient-aside brand pill

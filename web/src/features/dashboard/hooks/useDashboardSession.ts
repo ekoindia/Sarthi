@@ -4,7 +4,7 @@ import type { Session } from '../../entities/types';
 
 /**
  * The Dashboard's own real-session source (AC-B2/AC-B3, §7.5 AC1). `DashboardApp`
- * has no required props (docs/frontend-composition.md §"dashboard") and the host
+ * has no required props (docs/architecture/frontend-composition.md §"dashboard") and the host
  * shell does not wrap the `/dashboard` route in a `SessionProvider` the way it
  * does for Entities, so this feature resolves its own actor from
  * `GET /api/v1/session` rather than silently defaulting to the Operator/

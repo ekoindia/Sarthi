@@ -17,7 +17,7 @@ import {
 
 /**
  * Wire client for the Agent Plans / Agent Feedback surface of the API,
- * per docs/api-contract.md §0 (conventions), §7 (Agent Plans), §8 (Agent Feedback).
+ * per docs/specs/api-contract.md §0 (conventions), §7 (Agent Plans), §8 (Agent Feedback).
  */
 
 const API_BASE: string =

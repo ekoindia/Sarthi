@@ -7,7 +7,7 @@
 //   csp_camp      the camps planned from it, and what each camp brought (recorded by the RM)
 //
 // Who uses it: the RM plan (camps of the day and of tomorrow, so the RM calls the CSP the day before and in the evening),
-// the Workspace agent (the `catchment` lookup, whenever someone asks how to grow), and scripts/camps/build_camp_plan.js (import + Excel).
+// the Workspace agent (the `catchment` lookup, whenever someone asks how to grow), and tools/camps/build_camp_plan.js (import + Excel).
 // Planning rules: weak CSPs first (well below the typical CSP, or closed most days), nearest places first, at most `perCspWeek`
 // camps per CSP per week with a free day between two, at most `perRmDay` per RM per day, Sundays and holidays skipped.
 
@@ -218,7 +218,7 @@ function summary(db, businessId, { csp, rm } = {}, nowMs = Date.now()) {
     weak_csps_with_nearby_point_but_no_camp: weakNoCamp.slice(0, 30),
     points: csp ? P : undefined,
     surroundings: csp ? (() => { try { return db.prepare('SELECT district, catchment_status, pin, csps_5km, csps_20km, services_20km, nearest_csp_km FROM csp_catchment WHERE business_id = ? AND external_ref = ?').get(businessId, up(csp)) || null; } catch { return null; } })() : undefined,
-    note: points.length ? null : 'No list of nearby CSPs has been imported yet: ask the field team for it (format: scripts/camps/camp_list_template.xlsx).',
+    note: points.length ? null : 'No list of nearby CSPs has been imported yet: ask the field team for it (format: tools/camps/camp_list_template.xlsx).',
   };
 }
 

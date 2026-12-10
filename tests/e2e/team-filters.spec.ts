@@ -2,10 +2,10 @@ import { test, expect, Page } from '@playwright/test'
 import { loginAsBusinessAdmin, goToTeam, unique } from './helpers'
 
 // Team screen: live search (matches email) + 3-way role filter (Operator / Admin /
-// Standard) narrowing the roster as either changes (docs/DESIGN-CHANGE.md, Toolbar +
+// Standard) narrowing the roster as either changes (docs/product/changes/DESIGN-CHANGE.md, Toolbar +
 // ToolbarSelect wiring in web/src/features/settings/components/TeamPage.tsx).
 //
-// The seeded business_admin (docs/first-run-seed.md §3.2) is the only user the app ships
+// The seeded business_admin (docs/runbooks/first-run-seed.md §3.2) is the only user the app ships
 // with in-business, so each test creates its own uniquely-emailed teammates through the
 // real "+ Add user" flow first and then asserts on those known emails — this stays
 // correct regardless of how much roster history has accumulated in the dev DB from
@@ -76,7 +76,7 @@ test('role filter narrows the roster to the selected role, three ways', async ({
   await expect(roster(page).getByText(adminEmail)).not.toBeVisible()
 
   // No operator belongs to this business (operators seed with no business scope, per
-  // docs/first-run-seed.md §3.2/§5), so the Operator option legitimately narrows to
+  // docs/runbooks/first-run-seed.md §3.2/§5), so the Operator option legitimately narrows to
   // nothing — proving the filter actually re-queries the role, not just toggling a
   // pre-baked pair of buckets.
   await roleFilter.selectOption('operator')

@@ -1,6 +1,6 @@
 'use strict';
 
-// Non-secret app-level settings persistence (docs/llm-provider-architecture.md §5) —
+// Non-secret app-level settings persistence (docs/architecture/llm-provider-architecture.md §5) —
 // the LLM provider *selection* and the OpenRouter *model* are configuration, not
 // secrets, and must be auditable, so they live in SQLite (`app_setting`,
 // migrations/0005_app_settings.sql) rather than the encrypted secret store.

@@ -1,6 +1,6 @@
 -- 0006_users.sql — credential table for real, verified login sessions.
 --
--- Backs POST /api/v1/login (docs/auth-session-contract.md §2, docs/server-auth-design.md
+-- Backs POST /api/v1/login (docs/specs/auth-session-contract.md §2, docs/architecture/server-auth-design.md
 -- §3, T-AUTH-01). A row here is the ONLY source of a session's role/businessId: the login
 -- handler mints the actor from this row, never from request input, so a client can never
 -- declare its own tenancy. business_id is NULL only for role='operator'

@@ -1,6 +1,6 @@
 'use strict';
 
-// HTTP wiring for docs/api-contract.md §3 (Products/Activities) and the shared §6
+// HTTP wiring for docs/specs/api-contract.md §3 (Products/Activities) and the shared §6
 // bulk-upload mechanics, scoped to this entity's batches.
 //
 // Framework-agnostic by design: `router` only needs .get/.post/.patch/.delete(path, fn),

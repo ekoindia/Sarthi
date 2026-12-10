@@ -1,5 +1,5 @@
 /* Team / role-aware Settings — additive `efd-*` classes on top of
-   entities/design-tokens.css (docs/DESIGN-CHANGE.md §5). No new base tokens. */
+   entities/design-tokens.css (docs/product/changes/DESIGN-CHANGE.md §5). No new base tokens. */
 
 .efd-rolepill.efd-role-admin {
   color: var(--efd-brand-strong);

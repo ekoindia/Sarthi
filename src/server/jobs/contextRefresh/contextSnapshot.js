@@ -1,6 +1,6 @@
 'use strict';
 
-// domain/contextSnapshot.js — docs/JOB-PIPELINE-CHANGE.md §1.4. A PURE function of
+// domain/contextSnapshot.js — docs/product/changes/JOB-PIPELINE-CHANGE.md §1.4. A PURE function of
 // already-persisted rows: (me, goals, progressEvents, existingSnapshot, asOf) -> snapshot
 // fields. No I/O — this is what makes the refresh idempotent (§1.6) and lets it run
 // entirely inside the caller's single writer. Column names match
@@ -8,7 +8,7 @@
 // (`awards`) are JS-native arrays here — (de)serialization is the persistence adapter's
 // job, not this pure module's.
 //
-// Sources, per docs/JOB-PIPELINE-CHANGE.md §1.4:
+// Sources, per docs/product/changes/JOB-PIPELINE-CHANGE.md §1.4:
 //   performance_trend_* / current+prior reading  -> goal rollups + progress_event history
 //   latest_achievement_*                         -> the most recent progress_event
 //   awards                                       -> progress_event rows sourced from the
@@ -99,7 +99,7 @@ function build({ me, goals = [], progressEvents = [], existingSnapshot = null, a
     prior_progress_reading_at = existingSnapshot.current_progress_reading_at;
   }
 
-  // Presentation-only trend label (docs/DATA-MODEL-CHANGE.md §1) — direction-aware so a
+  // Presentation-only trend label (docs/product/changes/DATA-MODEL-CHANGE.md §1) — direction-aware so a
   // "decrease" goal (e.g. arrears) reads "improving" when the reading falls.
   let performance_trend_label = null;
   if (current_progress_reading != null && prior_progress_reading != null) {

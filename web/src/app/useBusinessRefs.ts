@@ -1,6 +1,6 @@
 /**
  * Fetches the business list once for the Plans feature's business-switcher and
- * maps it to the slim `BusinessRef` shape Plans expects (docs/frontend-composition.md
+ * maps it to the slim `BusinessRef` shape Plans expects (docs/architecture/frontend-composition.md
  * §2). Reuses the entities feature's existing API client — no new fetch layer.
  * Returns `[]` while loading or on error so the shell renders immediately.
  */

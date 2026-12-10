@@ -52,7 +52,7 @@ import '../styles/cardtheme.css';
 import './app-shell.css';
 
 /**
- * Route-level auth guard (docs/frontend-session-integration.md §4.1) — and the
+ * Route-level auth guard (docs/architecture/frontend-session-integration.md §4.1) — and the
  * component `main.tsx` mounts. Renders a boot splash while the first `/session`
  * fetch is in flight, the login screen (and nothing else) when signed out, or
  * the full authenticated shell (`AuthenticatedShell`) once a real session
@@ -106,7 +106,7 @@ export function AppShell() {
 /**
  * The authenticated app shell: a nav, and the route table that mounts each
  * designed feature as-is via its existing export
- * (docs/frontend-composition.md §1.2). Only ever mounted once a real session
+ * (docs/architecture/frontend-composition.md §1.2). Only ever mounted once a real session
  * exists (`AppShell` above), so it no longer needs to defend itself. The only
  * place that adapts the canonical session to each feature's prop shape.
  */
@@ -116,7 +116,7 @@ export function AuthenticatedShell({ session }: { session: ShellSession }) {
 
   // The actor contract carries no business name (auth-api-contract.md §4); it is
   // resolved here, client-side, from the already-fetched business list — display
-  // only, nothing authorizes off it (docs/frontend-session-integration.md §6).
+  // only, nothing authorizes off it (docs/architecture/frontend-session-integration.md §6).
   const resolved = useMemo<ShellSession>(
     () => ({
       ...session,
@@ -128,7 +128,7 @@ export function AuthenticatedShell({ session }: { session: ShellSession }) {
   );
 
   // Role-gate the canonical rail nav: Settings stays operator/business_admin
-  // only (docs/DESIGN-CHANGE.md §6.2). The rail authorises nothing itself — the
+  // only (docs/product/changes/DESIGN-CHANGE.md §6.2). The rail authorises nothing itself — the
   // caller (here) filters the items this viewer may see before passing them in.
   // Settings itself is placed LAST in the rail (per explicit user request
   // 2026-09-07) — pulled out of SHELL_NAV's own order and appended after

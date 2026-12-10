@@ -4,7 +4,7 @@
 // `createHandler(db, secretStore)` into whatever HTTP server/framework the
 // app-bootstrap track wires up, alongside a `createSecretStore()` instance shared
 // with (eventually) the reasoning-provider adapters. See
-// docs/llm-provider-architecture.md §8.2/§8.3.
+// docs/architecture/llm-provider-architecture.md §8.2/§8.3.
 
 const db = require('./db');
 const secrets = require('./secrets');

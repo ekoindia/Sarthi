@@ -1,7 +1,7 @@
 'use strict';
 
 // Boot-time SQLite connection + migration runner for this track, following the
-// contract in docs/capabilities/database.md. Uses Node's built-in `node:sqlite`
+// contract in docs/architecture/capabilities/database.md. Uses Node's built-in `node:sqlite`
 // instead of `better-sqlite3` since no npm project/package.json exists yet anywhere
 // in this repo (see migrations/tests/helpers.js — the db-schema track's tests use the
 // same substitution for the same reason). `migrations/*.sql` is the single source of
@@ -56,7 +56,7 @@ function migrate(db) {
 
 let _db = null;
 
-// Process-wide singleton, matching getDb() in docs/capabilities/database.md. Pass an
+// Process-wide singleton, matching getDb() in docs/architecture/capabilities/database.md. Pass an
 // explicit `file` (e.g. ':memory:') to get an independent, non-cached connection —
 // used by tests so each test file/run gets a clean database.
 function getDb(file) {

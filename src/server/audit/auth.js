@@ -1,6 +1,6 @@
 'use strict';
 
-// Auth-scope rules for the audit-trail read resource (docs/audit-api-contract.md §2.2).
+// Auth-scope rules for the audit-trail read resource (docs/specs/audit-api-contract.md §2.2).
 // Mirrors entities/users/adminAuth.js and settings/auth.js exactly: a small, dedicated,
 // unit-testable module the controller calls — no ad-hoc `if (role === …)` inline.
 //
@@ -11,7 +11,7 @@
 // not here.
 
 // The two roles permitted to read the audit trail. `standard_user` is excluded entirely —
-// docs/audit-trail-prd.md §4.2 FR7 ("at minimum this must exclude standard_user"). An
+// docs/product/audit-trail-prd.md §4.2 FR7 ("at minimum this must exclude standard_user"). An
 // operator reads platform-wide; a business_admin is pinned to their own business (see
 // scopeBusinessId + the controller's tenancy gate).
 function isAuditReader(auth) {

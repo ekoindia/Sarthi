@@ -1,7 +1,7 @@
 'use strict';
 
 // Closes the edge-case gaps left by loginRoute.test.js / sessionToken.test.js, mapped
-// directly to docs/acceptance-criteria-and-coverage.md:
+// directly to docs/specs/acceptance-criteria-and-coverage.md:
 //   AC-A3 (malformed JSON, not just missing fields, -> 400 bad_request)
 //   AC-A5 (GET /api/v1/session with a malformed/tampered/expired cookie -> 200 {actor:null},
 //          exercised at the HTTP route, not just resolveActor() directly)

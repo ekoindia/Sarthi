@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 /** Centered alert-dialog variant of the entities `Drawer`'s scrim, for a
- * permission-changing confirm (Deactivate) — docs/DESIGN-CHANGE.md §3.5. */
+ * permission-changing confirm (Deactivate) — docs/product/changes/DESIGN-CHANGE.md §3.5. */
 export function ConfirmDialog({
   title,
   body,

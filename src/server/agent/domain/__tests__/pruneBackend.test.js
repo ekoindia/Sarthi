@@ -1,7 +1,7 @@
 'use strict';
 
 // Verifies the combined "prune the dead backend" requirement as ONE decision, per
-// docs/backend-prune-plan.md: "delete the src/server/agent/domain/* modules and
+// docs/product/backend-prune-plan.md: "delete the src/server/agent/domain/* modules and
 // src/server/adapters.js that the newer reasoning/providers subsystem superseded (keep
 // anything still imported)." The two named sets were previously verified in isolation
 // (agent/__tests__/pruneOrphans.test.js for agent/domain/*, __tests__/adapters.test.js +
@@ -19,7 +19,7 @@
 //   AC4 — no file under agent/reasoning/providers/* requires adapters.js — proving
 //         adapters.js is a separate (payments/messaging) seam, not part of the LLM seam
 //         the requirement is about, so pruning it here would have been a mistake.
-//   AC5 — the whole-app reachability guard (scripts/build-check.js) reports zero
+//   AC5 — the whole-app reachability guard (tools/build-check.js) reports zero
 //         orphans with both named sets present.
 
 const test = require('node:test');
@@ -126,7 +126,7 @@ test('AC4: adapters.js is not required by the reasoning/providers subsystem (dis
 });
 
 test('AC5: whole-app reachability guard reports zero orphans with both named sets present', () => {
-  const out = execFileSync('node', ['scripts/build-check.js'], { cwd: ROOT, encoding: 'utf8' });
+  const out = execFileSync('node', ['tools/build-check.js'], { cwd: ROOT, encoding: 'utf8' });
   assert.match(out, /build-check: ok/);
   assert.doesNotMatch(out, /not reachable/);
 });

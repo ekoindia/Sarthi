@@ -1,7 +1,7 @@
 import type { ApiError } from '../types';
 
 /**
- * Thin fetch wrapper for the `/api/v1` surface defined in docs/api-contract.md.
+ * Thin fetch wrapper for the `/api/v1` surface defined in docs/specs/api-contract.md.
  * No framework dependency (no axios/react-query) so this feature has zero
  * runtime deps beyond React, since the app-shell's package.json is owned by a
  * different track and this feature must not assume libraries it doesn't add.

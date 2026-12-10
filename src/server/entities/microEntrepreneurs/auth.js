@@ -2,7 +2,7 @@
 
 // Server-side auth/tenant-scoping for this entity's routes, per api-contract §0.2 and
 // functional-spec §9. No login/SSO system exists yet in this repo (PRD §11.2 item 7,
-// open question) — but per docs/security-review.md Finding 3 ("client Session must be
+// open question) — but per docs/architecture/security-review.md Finding 3 ("client Session must be
 // treated as advisory only... enforce authorization and business-scoping server-side"),
 // this module never trusts the client and never defaults to operator/all-access when no
 // role is presented; an absent/unrecognized role is 401, full stop.

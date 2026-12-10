@@ -11,9 +11,9 @@ import {
 } from '../session';
 import { authChannel } from '../auth';
 
-// docs/frontend-composition.md §2 — the three pure adapters that reshape the
+// docs/architecture/frontend-composition.md §2 — the three pure adapters that reshape the
 // canonical session into each feature's expected prop shape (unchanged by the
-// auth rework). docs/frontend-session-integration.md §1/§8 — the stateful
+// auth rework). docs/architecture/frontend-session-integration.md §1/§8 — the stateful
 // session hook: no client-side default identity, ever.
 
 function Probe() {
@@ -89,7 +89,7 @@ describe('useShellSession — real session, no default identity', () => {
   });
 });
 
-describe('session adapters — shape per feature (docs/frontend-composition.md §2)', () => {
+describe('session adapters — shape per feature (docs/architecture/frontend-composition.md §2)', () => {
   const operator: ShellSession = {
     role: 'operator',
     businessId: null,

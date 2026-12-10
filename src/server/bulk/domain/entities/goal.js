@@ -27,7 +27,7 @@ const { checkBusinessRefMatchesScope, requireBusinessScope } = require('../busin
 // override would layer in above this without changing the reject/fallback rule below.
 const GROWTH_PCT_CAP = 500;
 
-// docs/data-model.md §4.4.
+// docs/architecture/data-model.md §4.4.
 const ENTITY_TYPE = 'goal';
 const REQUIRED_HEADERS = [
   'external_ref',

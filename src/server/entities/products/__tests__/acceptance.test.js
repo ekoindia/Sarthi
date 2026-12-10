@@ -1,10 +1,10 @@
 'use strict';
 
 // Independent tester pass against the NUMBERED acceptance criteria for
-// Products/Activities CRUD (docs/api-contract.md §3, plus the §0 conventions §3 pulls
+// Products/Activities CRUD (docs/specs/api-contract.md §3, plus the §0 conventions §3 pulls
 // in). No docs/acceptance-criteria.md exists in this repo, so these criteria are
 // extracted verbatim from api-contract.md §3/§0 and numbered here for traceability —
-// see docs/tracks/entities-products/test-report.md for the AC ↔ test mapping.
+// see docs/product/tracks/entities-products/test-report.md for the AC ↔ test mapping.
 //
 // AC1  List is cursor-paginated with an exact (not approximate) total_count (§0.4, §3).
 // AC2  List filters (business_id, kind, is_active, default_metric, q) are AND-combined

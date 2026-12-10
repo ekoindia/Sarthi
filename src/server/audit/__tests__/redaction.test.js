@@ -1,6 +1,6 @@
 'use strict';
 
-// AC5 (docs/audit-trail-prd.md) / P0-1 (docs/audit-trail-security-review.md): "no cleartext
+// AC5 (docs/product/audit-trail-prd.md) / P0-1 (docs/architecture/audit-trail-security-review.md): "no cleartext
 // secrets in old->new capture" must be a STRUCTURAL property of append() itself, not a
 // convention observed by its callers. This exercises the remediation the security review
 // mandates: append() allowlists the `changes` keys it will accept (role/status today) and,

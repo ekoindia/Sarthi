@@ -1,7 +1,7 @@
 'use strict';
 
 // Capture wiring for the user/role/permission audit trail
-// (docs/audit-trail-architecture.md §3/§4). This module owns the DOMAIN shape of a
+// (docs/architecture/audit-trail-architecture.md §3/§4). This module owns the DOMAIN shape of a
 // user-change audit record — which fields go in `changes`, how an action name is derived,
 // and where the actor comes from — while delegating the actual append-only write to the
 // already-built, single-choke-point writer at `src/server/audit` (`audit.append`), which
@@ -45,7 +45,7 @@ function recordCreate(db, { actorUserId, actorRole, businessId, userId, role } =
 // column was just UPDATEd. `ctx`: { actorUserId, actorRole, businessId, userId, from, to }.
 // The action name is derived from `to` so the caller never has to know the audit vocabulary
 // (`deactivate`/`reactivate`) — it just states the same before/after status it already holds
-// from its own read-then-write (no extra lookup, per docs/audit-trail-architecture.md §3.3).
+// from its own read-then-write (no extra lookup, per docs/architecture/audit-trail-architecture.md §3.3).
 function recordStatusChange(db, { actorUserId, actorRole, businessId, userId, from, to } = {}) {
   const action = to === 'deactivated' ? 'deactivate' : 'reactivate';
   return audit.append(db, {

@@ -30,9 +30,9 @@ const settings = require('./settings');
 
 async function main() {
   const db = getDb(); // opens + runs migrations before we serve a single request
-  // First-boot only, and only for the sample business seeded by scripts/setup.js: turns
+  // First-boot only, and only for the sample business seeded by tools/setup.js: turns
   // the seeded Goals into real AgentPlans/Nudges so the Plans/Dashboard screens aren't
-  // empty on a fresh install (docs/first-run-seed.md §8, agent-planning-spec.md §1.2).
+  // empty on a fresh install (docs/runbooks/first-run-seed.md §8, agent-planning-spec.md §1.2).
   // No-ops immediately (one cheap SELECT) once plans already exist or no sample business
   // was seeded — see ./agent/ensureSeedPlans.js.
   const seedPlans = await ensureInitialAgentPlans(db);

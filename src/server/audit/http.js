@@ -6,7 +6,7 @@
 // createHandler(db) can be mounted as-is by the app-bootstrap track beside handleUsers /
 // handleBusinesses in src/server/app.js.
 //
-// This resource is read-only BY CONSTRUCTION (docs/audit-api-contract.md §1/§6): only GET is
+// This resource is read-only BY CONSTRUCTION (docs/specs/audit-api-contract.md §1/§6): only GET is
 // wired. Any other verb on /api/v1/audit-log returns 405 method_not_allowed — not 403 (the
 // path exists and is reachable; only the verb is wrong). There is no create/update/delete
 // handler here to wire a write verb to, even by mistake.

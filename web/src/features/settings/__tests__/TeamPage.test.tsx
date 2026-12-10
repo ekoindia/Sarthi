@@ -8,7 +8,7 @@ import * as usersApi from '../api/usersApi';
 import { TeamApiError } from '../types';
 import type { TeamUser } from '../types';
 
-// docs/team-management-acceptance.md §2 (J1), §5 (T1/T5) — business_admin lists,
+// docs/specs/team-management-acceptance.md §2 (J1), §5 (T1/T5) — business_admin lists,
 // creates, and deactivates/reactivates users via the four live endpoints; the
 // current admin's own row and the last active admin never get a working
 // self/last-admin deactivate control.

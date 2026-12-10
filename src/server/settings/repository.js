@@ -3,7 +3,7 @@
 // Read/write model for the Settings → LLM Provider screen. Combines the non-secret
 // `app_setting` selection (appSettingsStore.js) with the encrypted key presence
 // (secrets.js) and the Claude CLI probe (claudeCliProbe.js) into the single view the
-// API returns — never the key material itself (docs/llm-provider-architecture.md §4.2,
+// API returns — never the key material itself (docs/architecture/llm-provider-architecture.md §4.2,
 // "Never returned to the client. The Settings API returns only booleans").
 
 const appSettings = require('./appSettingsStore');

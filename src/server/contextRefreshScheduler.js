@@ -198,7 +198,7 @@ function createPlatformContextStore(db) {
       return getContextRefreshRun(id);
     },
 
-    // The overlap guard (docs/JOB-PIPELINE-CHANGE.md §1.7): any running run whose scope
+    // The overlap guard (docs/product/changes/JOB-PIPELINE-CHANGE.md §1.7): any running run whose scope
     // overlaps the requested one. A platform run overlaps everything, and every running run
     // overlaps a platform request — so a scheduled platform tick never double-starts.
     getActiveContextRefreshRun({ scope, businessId = null, meId = null } = {}) {

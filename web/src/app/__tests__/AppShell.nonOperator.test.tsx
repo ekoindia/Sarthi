@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-// docs/team-management-prd.md §1/§4 rule 5 — Settings nav gating per role (Change B):
+// docs/product/team-management-prd.md §1/§4 rule 5 — Settings nav gating per role (Change B):
 // operator and business_admin both get a Settings link (to different sections);
 // standard_user gets none, on any screen, at any route. Mocks useShellSession to an
 // authenticated session of each non-operator role (keeping the real adapters).

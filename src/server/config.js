@@ -1,7 +1,7 @@
 'use strict';
 
 // config.js — the ONE place that reads process.env. Validate + default here, per
-// docs/capabilities/config.md. App code imports `config`, never process.env directly.
+// docs/architecture/capabilities/config.md. App code imports `config`, never process.env directly.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -42,7 +42,7 @@ const config = {
   databaseFile: optional('DATABASE_FILE', path.join('data', 'app.db')),
   sessionSecret: sessionSecret(),
 
-  // Provider seams (docs/capabilities/adapters.md). Blank => local mock/outbox, so
+  // Provider seams (docs/architecture/capabilities/adapters.md). Blank => local mock/outbox, so
   // the app runs with no external accounts. Set to a real provider name to go live.
   messagesProvider: optional('MESSAGES_PROVIDER', ''),
 };

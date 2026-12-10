@@ -3,9 +3,9 @@
 // Data access for the `user` credential table (migrations/0006_users.sql). The only
 // reads/writes of that table live here — no hand-written INSERTs elsewhere (the seed
 // track calls create(), the login route calls findByEmail(), per
-// docs/server-auth-design.md §4 and docs/first-run-seed.md §6 item 2).
+// docs/architecture/server-auth-design.md §4 and docs/runbooks/first-run-seed.md §6 item 2).
 
-// Audit-trail capture (docs/audit-trail-architecture.md §3/§4). The recorder is invoked
+// Audit-trail capture (docs/architecture/audit-trail-architecture.md §3/§4). The recorder is invoked
 // INSIDE the same transaction as the mutation it records, so the audit row commits or rolls
 // back atomically with it (AC11). Capture is opt-in: it fires only when the caller supplies
 // an `actorRole` (the users-management controller does; the first-run seed, which has no
@@ -16,7 +16,7 @@ const auditRecorder = require('../../users');
 // Case-insensitive to match the unique index on lower(email); callers may pass any case.
 // `status` is returned (not filtered in SQL) so the login controller can still run its
 // real password verify before rejecting a deactivated row — keeping the deactivated-user
-// and wrong-password cases indistinguishable in timing (docs/data-model-users.md §1.4).
+// and wrong-password cases indistinguishable in timing (docs/architecture/data-model-users.md §1.4).
 function findByEmail(db, email) {
   if (typeof email !== 'string' || email === '') return undefined;
   return db
@@ -57,7 +57,7 @@ function findById(db, id) {
 // `passwordHash` must already be produced by password.hash — this function never sees or
 // hashes a plaintext. `actorId` fills created_by/updated_by (the seed passes 'system:seed').
 // `status` is never accepted here — every new row is 'active' via the column DEFAULT
-// (migrations/0007_user_roles_status.sql), never client-settable (docs/data-model-users.md §5.5).
+// (migrations/0007_user_roles_status.sql), never client-settable (docs/architecture/data-model-users.md §5.5).
 function create(db, { id, businessId = null, role, email, passwordHash, actorId, actorRole = null, rmName = null }) {
   if (!id || !role || !email || !passwordHash || !actorId) {
     throw new Error('user.create requires id, role, email, passwordHash, actorId');
@@ -95,7 +95,7 @@ function create(db, { id, businessId = null, role, email, passwordHash, actorId,
 
 // listByBusiness(db, businessId) -> row[], scoped, newest-first-by-creation is not required —
 // ordered by created_at so a business's own first admin appears first. `password_hash` is
-// NEVER in this SELECT list — not stripped after the fact, never fetched (docs/data-model-users.md §5.2).
+// NEVER in this SELECT list — not stripped after the fact, never fetched (docs/architecture/data-model-users.md §5.2).
 function listByBusiness(db, businessId) {
   if (!businessId) throw new Error('listByBusiness requires a businessId');
   return db
@@ -107,7 +107,7 @@ function listByBusiness(db, businessId) {
 }
 
 // countActiveAdmins(db, businessId) -> integer. Backs the last-admin guardrail
-// (docs/api-authz-users.md §4), indexed by idx_user_business_id_role.
+// (docs/specs/api-authz-users.md §4), indexed by idx_user_business_id_role.
 function countActiveAdmins(db, businessId) {
   const row = db
     .prepare(
@@ -121,7 +121,7 @@ function countActiveAdmins(db, businessId) {
 // changeStatus(db, { id, businessId, actorId, targetStatus, requiredCurrent }) ->
 // { outcome: 'ok'|'not_found'|'last_admin', row }.
 //
-// The scoped read-then-write runs inside one transaction (docs/data-model-users.md §2 /
+// The scoped read-then-write runs inside one transaction (docs/architecture/data-model-users.md §2 /
 // api-authz-users.md §4): a foreign-business id, or an id already in the target state,
 // never matches -> 'not_found' (existence never confirmed cross-tenant). Deactivating the
 // sole remaining active business_admin is refused ('last_admin') without writing. The

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-// LLM-provider Settings acceptance flows (docs/llm-provider-architecture.md §9),
+// LLM-provider Settings acceptance flows (docs/architecture/llm-provider-architecture.md §9),
 // driven against the Settings feature mounted in the app shell:
 //   - operator can select a provider and save/clear keys
 //   - keys are write-only (never shown back) and status reflects configured state

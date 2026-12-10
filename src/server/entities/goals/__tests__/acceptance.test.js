@@ -1,7 +1,7 @@
 'use strict';
 
 // Acceptance-criteria mapping for the Goals CRUD module, per
-// docs/functional-spec.md §4.7 (AC1-AC6) and the api-contract §4 wire rules that
+// docs/specs/functional-spec.md §4.7 (AC1-AC6) and the api-contract §4 wire rules that
 // implement them. AC1/AC3 (growth_pct baseline mode, deferred period-effective
 // target changes) reference bulk-upload/business-configured fields not present in
 // the frozen migration schema for this entity (see NOTE below) — flagged as N/A to
@@ -25,7 +25,7 @@ function adminCtx(db, businessId) {
   return { db, auth: { role: 'business_admin', userId: 'admin-1', businessId } };
 }
 
-// AC1 (partial — see NOTE): `docs/data-model.md` §1.4's `baseline_value`/
+// AC1 (partial — see NOTE): `docs/architecture/data-model.md` §1.4's `baseline_value`/
 // `baseline_as_of` are present in the schema, but the CSV-only `baseline_mode:
 // growth_pct` business-configuration described in functional-spec §4.2/§4.4 has no
 // column in migrations/0002_entities_goals.sql (frozen, owned by the db-schema
@@ -74,7 +74,7 @@ test('AC2 (creation guard only): a one_time Goal cannot be created with a past o
 
 // AC3: not applicable — no bulk-upload endpoint exists in this module (out of
 // scope for this track's CRUD-only mandate, matching the Businesses track's
-// precedent, docs/tracks/entities-businesses/test-report.md AC3/AC4). Retroactive
+// precedent, docs/product/tracks/entities-businesses/test-report.md AC3/AC4). Retroactive
 // target-change scheduling is a bulk-upload-diff-preview behavior with nothing to
 // exercise via manual CRUD.
 test('AC3: N/A — no bulk-upload endpoint in this CRUD-only module', () => {
@@ -135,7 +135,7 @@ test('AC4: a second Active Goal for the same ME+Product/Activity+Metric is rejec
 // the agent's active planning set actually excludes a paused Goal is
 // agent-engine's responsibility (a different track/module) and is out of scope
 // here, consistent with how Business's AC5 (channel enforcement) was scoped in
-// docs/tracks/entities-businesses/test-report.md.
+// docs/product/tracks/entities-businesses/test-report.md.
 test('AC5 (persistence half): pausing a Goal persists status=paused and keeps it fully readable', () => {
   const { db, businessId, meId, paId } = setup();
   const created = controller.create(adminCtx(db, businessId), {

@@ -15,7 +15,7 @@ export interface ProviderOptionProps {
   onModelDraftChange?: (value: string) => void;
 }
 
-/** One radio row for a single provider (docs/llm-provider-architecture.md §6.2). */
+/** One radio row for a single provider (docs/architecture/llm-provider-architecture.md §6.2). */
 export function ProviderOption({
   status,
   selected,

@@ -30,7 +30,7 @@ import type {
 } from '../types';
 
 /**
- * Client for `docs/api-contract.md` §9 (Dashboards). Every list/summary/trend
+ * Client for `docs/specs/api-contract.md` §9 (Dashboards). Every list/summary/trend
  * endpoint shares the same filter vocabulary (functional-spec §7.2) — filters
  * are AND-combined server-side (§7.5 AC6), this client just forwards them.
  */

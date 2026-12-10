@@ -65,7 +65,7 @@ function run(db, { businessId, nowMs = Date.now(), dryRun = true } = {}) {
 }
 
 // The safety limit of one scheduled run. The first tidy-up removes years of piled-up history; after that a week is about 30,000 plan versions. A run that would delete more than
-// this is stopped and recorded as 'skipped' so a person looks first (then it can be run by hand: node scripts/prune_history.js --apply).
+// this is stopped and recorded as 'skipped' so a person looks first (then it can be run by hand: node tools/prune_history.js --apply).
 const MAX_PLANS_PER_RUN = Number(process.env.RETENTION_MAX_PLANS) || 150_000;
 const MAX_SNAPSHOTS_PER_RUN = Number(process.env.RETENTION_MAX_SNAPSHOTS) || 150_000;
 

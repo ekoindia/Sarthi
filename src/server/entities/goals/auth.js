@@ -1,6 +1,6 @@
 'use strict';
 
-// Auth-scope rules for the Goal resource, per docs/api-contract.md §0.2/§4.
+// Auth-scope rules for the Goal resource, per docs/specs/api-contract.md §0.2/§4.
 //
 // This module does NOT authenticate — it assumes an upstream session layer (owned by
 // another track) has already resolved the caller and attached the result as

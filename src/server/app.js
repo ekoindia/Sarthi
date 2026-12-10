@@ -42,7 +42,7 @@ const voiceCallHttp = require('./agent/voiceCallHttp');
 // Audit-trail read resource (GET /api/v1/audit-log; every other verb -> 405). Its own
 // http adapter matches only that path and reports back whether it handled the request, so
 // it composes into the router chain exactly like the entity handlers below
-// (docs/audit-api-contract.md §1, docs/audit-trail-architecture.md §2). The capture (write)
+// (docs/specs/audit-api-contract.md §1, docs/architecture/audit-trail-architecture.md §2). The capture (write)
 // path is wired separately at the users mutation sites — see entities/users/repository.js.
 const audit = require('./audit');
 const workspace = require('./workspace');
@@ -173,12 +173,12 @@ function createApp(db) {
   // Shared LLM-provider config surface: the encrypted key store + a db-bound accessor for
   // the persisted (non-secret) provider selection. Both are handed to the Settings router
   // (so an operator can configure a provider) AND to the agent router (so reasoning resolves
-  // the selected provider and fails loud when unconfigured — docs/llm-provider-architecture.md
+  // the selected provider and fails loud when unconfigured — docs/architecture/llm-provider-architecture.md
   // §7). One instance each, shared, so a key saved via Settings is the same one reasoning reads.
   const secretStore = settings.secrets.createSecretStore();
   const settingsAccessor = { get: (key) => settings.appSettings.get(db, key) };
 
-  // Credential-verified session layer (docs/auth-session-contract.md): POST /api/v1/login,
+  // Credential-verified session layer (docs/specs/auth-session-contract.md): POST /api/v1/login,
   // GET /api/v1/session, POST /api/v1/logout. This REPLACES the old client-trusting
   // /api/login|/api/logout|/api/me mint — role/businessId now come only from the stored
   // user row, never from request input. auth.attachAuth (below) resolves req.auth from the
@@ -235,7 +235,7 @@ function createApp(db) {
     // --- health ---
     // Session routes (/api/v1/login|session|logout) are served by the mounted users
     // handler (createApp above), not here — the old client-trusting /api/login|logout|me
-    // mint has been removed (docs/auth-session-contract.md §7).
+    // mint has been removed (docs/specs/auth-session-contract.md §7).
     if (p === '/api/health' && req.method === 'GET') {
       return sendJson(res, 200, { ok: true }), true;
     }

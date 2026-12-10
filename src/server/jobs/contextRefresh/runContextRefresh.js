@@ -13,7 +13,7 @@
 //   store.listActiveMicroEntrepreneurs({ businessId?, meId? }) -> MicroEntrepreneur[]
 //     "active" = not deleted, status='active', with >=1 active goal — the same
 //     population agent/engine.js's dailySweep re-plans, so the two never disagree about
-//     who is "in play" (docs/JOB-PIPELINE-CHANGE.md §1.3). Ordered stably by
+//     who is "in play" (docs/product/changes/JOB-PIPELINE-CHANGE.md §1.3). Ordered stably by
 //     (business_id, id) so a run's `failed_me_ids` are deterministic.
 //   store.listActiveGoalsForMe(meId) -> Goal[]
 //   store.listProgressEventsForGoal(goalId) -> ProgressEvent[]
@@ -82,7 +82,7 @@ function emptySnapshotDefaults(me) {
  *   store, engine       — see module header
  *   asOf                 'YYYY-MM-DD' (Business-local "today")
  *   scope                'platform' | 'business' | 'micro_entrepreneur'
- *   businessId, meId      required per scope, per docs/API-CONTRACT-CHANGE.md §2.2
+ *   businessId, meId      required per scope, per docs/product/changes/API-CONTRACT-CHANGE.md §2.2
  *   trigger              'scheduled' | 'manual' (default 'manual')
  *   triggeredBy           actor id, or null for the scheduler
  *   config                defaults to ./config.js's config
@@ -185,7 +185,7 @@ async function runContextRefresh(opts = {}) {
         failed += 1;
         failedMeIds.push(me.id);
         // Preserve last-known field values — never a blank masquerading as fresh
-        // (docs/JOB-PIPELINE-CHANGE.md §1.7). Merge over whatever we had, if anything.
+        // (docs/product/changes/JOB-PIPELINE-CHANGE.md §1.7). Merge over whatever we had, if anything.
         store.upsertMeContextSnapshot({
           ...(existingSnapshot || emptySnapshotDefaults(me)),
           micro_entrepreneur_id: me.id,

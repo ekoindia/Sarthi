@@ -3,11 +3,11 @@
 // Transport-agnostic handlers for the users-management (Team) resource — Change A:
 // a business admin can create/list/deactivate/reactivate users in their own business.
 // No role-change endpoint, no hard delete (out of scope for this change — see
-// docs/api-authz-users.md §7). Each function takes `ctx = { db, auth }` and returns a
+// docs/specs/api-authz-users.md §7). Each function takes `ctx = { db, auth }` and returns a
 // plain `{ status, body }`, matching every other entity controller in this codebase
 // (e.g. entities/businesses/controller.js) so http.js is the only place touching req/res.
 //
-// Every handler runs capability-before-tenancy (docs/api-authz-users.md §2.2):
+// Every handler runs capability-before-tenancy (docs/specs/api-authz-users.md §2.2):
 //   1. no req.auth                          -> 401
 //   2. req.auth.role !== 'business_admin'   -> 403   (standard_user AND operator land here)
 //   3. businessId = req.auth.businessId always (never client input)
@@ -44,7 +44,7 @@ function requireAuth(ctx) {
 }
 
 // Capability check — denies BEFORE any tenancy resolution, so "it's my own business" is
-// never a workaround for a standard_user or an operator (docs/api-authz-users.md §2.2/§3).
+// never a workaround for a standard_user or an operator (docs/specs/api-authz-users.md §2.2/§3).
 function requireBusinessAdmin(ctx) {
   if (!adminAuth.isBusinessAdmin(ctx.auth)) {
     return errorResponse(403, 'forbidden', 'Only a Business Admin may manage users.');
@@ -54,7 +54,7 @@ function requireBusinessAdmin(ctx) {
 
 // A client-named business_id (body field or query param) that differs from the caller's
 // own session business is refused outright — never silently ignored, never redirected to
-// the caller's own business (docs/api-authz-users.md §3 Guard 2).
+// the caller's own business (docs/specs/api-authz-users.md §3 Guard 2).
 function rejectForeignBusinessId(callerBusinessId, requested) {
   if (requested !== undefined && requested !== null && requested !== '' && requested !== callerBusinessId) {
     return errorResponse(403, 'forbidden', "business_id must match the caller's own Business.");
@@ -121,7 +121,7 @@ function create(ctx, body) {
     if (problem) fieldErrors.push({ field: 'password', reason: problem });
   }
   // Server-constructed allowlist — 'operator' (or any bogus/array/case-variant value)
-  // can never pass, regardless of payload shape (docs/api-authz-users.md §3 Guard 1).
+  // can never pass, regardless of payload shape (docs/specs/api-authz-users.md §3 Guard 1).
   if (!adminAuth.assignableRoles().includes(role)) {
     fieldErrors.push({ field: 'role', reason: `must be one of: ${adminAuth.assignableRoles().join(', ')}` });
   }
@@ -130,7 +130,7 @@ function create(ctx, body) {
   }
 
   // Platform-wide unique email (idx_user_email, unchanged) — a non-enumerating message,
-  // never distinguishing "taken by this business" vs "taken by another" (docs/data-model-users.md §1.3).
+  // never distinguishing "taken by this business" vs "taken by another" (docs/architecture/data-model-users.md §1.3).
   if (repository.findByEmail(ctx.db, email)) {
     return errorResponse(409, 'email_taken', "That email can't be used.");
   }

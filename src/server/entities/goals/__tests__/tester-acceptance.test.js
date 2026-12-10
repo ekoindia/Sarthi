@@ -5,13 +5,13 @@
 // (controller/repository/validation/http.test.js) AND separate from the
 // implementer's own `acceptance.test.js` (committed alongside the feature in
 // 9a7d9ff, not written independently by this role). Maps directly to the
-// NUMBERED acceptance criteria in docs/functional-spec.md §4.7 ("Measurable
+// NUMBERED acceptance criteria in docs/specs/functional-spec.md §4.7 ("Measurable
 // Goals" AC1-AC6) and the cross-cutting criteria in §10 that apply to this
-// entity, plus the wire-contract rules in docs/api-contract.md §4.
+// entity, plus the wire-contract rules in docs/specs/api-contract.md §4.
 //
 // This file does not re-derive every scenario the implementer's acceptance.test.js
 // already covers (AC1/AC2/AC4/AC5/AC6/CC1/CC4 persistence-level checks) — see
-// docs/tracks/entities-goals/test-report.md for which criteria those cover and
+// docs/product/tracks/entities-goals/test-report.md for which criteria those cover and
 // which this file adds independently, most notably CC3 (dependent-count
 // confirmation on deactivate), which no existing test in this module exercises.
 
@@ -51,7 +51,7 @@ function goalBody(meId, paId, overrides = {}) {
 // functional-spec §10: "Deactivating any object with downstream dependents
 // (... Goal -> in-flight agent plan) always surfaces a dependent-count
 // confirmation before the action completes, and never silently orphans an
-// in-flight agent plan." The Businesses module (docs/tracks/entities-businesses)
+// in-flight agent plan." The Businesses module (docs/product/tracks/entities-businesses)
 // implements this as a two-step preview-then-confirm=true flow on DELETE. This
 // module's DELETE (controller.remove) takes no `confirm` parameter at all and
 // cancels unconditionally on the first call — verified here as a real,

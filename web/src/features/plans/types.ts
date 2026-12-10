@@ -1,6 +1,6 @@
 /**
  * Types for the Agent Plan Review & Nudge-Adjustment feature.
- * Mirrors docs/data-model.md §1.6-1.8, §3 and docs/api-contract.md §7-8 exactly —
+ * Mirrors docs/architecture/data-model.md §1.6-1.8, §3 and docs/specs/api-contract.md §7-8 exactly —
  * field names/enum wire-values must stay in sync with those documents.
  */
 

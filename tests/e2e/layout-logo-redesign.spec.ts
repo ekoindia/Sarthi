@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test'
 import { loginAsBusinessAdmin } from './helpers'
 
-// Layout & logo redesign (docs/DESIGN-CHANGE.md, requester asks #1 and #3 — ask #2's
+// Layout & logo redesign (docs/product/changes/DESIGN-CHANGE.md, requester asks #1 and #3 — ask #2's
 // Apple-calm Dashboard finish is covered separately by
 // tests/e2e/dashboard-redesign.spec.ts and is not duplicated here):
 //
@@ -9,7 +9,7 @@ import { loginAsBusinessAdmin } from './helpers'
 //      reading-pane inbox on the Plans hero surface (§5 <ThreePaneLayout>, §6.3).
 //   #3 "Eko logo ... login screen as well as left hand top of each screen for all
 //      logins" -> the real, unchanged brand asset
-//      (docs/attachments/req_ms7udxsr-0.jpg) on /login (§6.1) and pinned top-left of
+//      (docs/product/attachments/req_ms7udxsr-0.jpg) on /login (§6.1) and pinned top-left of
 //      the shell for every authenticated route and every role (§6.2).
 //
 // Selectors target the approved module interfaces built for this change

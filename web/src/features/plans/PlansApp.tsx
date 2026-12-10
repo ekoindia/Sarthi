@@ -20,7 +20,7 @@ export interface PlansAppProps {
  * (product-ia.md §4.2 items 4-6, the "★ hero surface"). Self-contained: wire this
  * component into a host route/shell and pass the current viewer + business list.
  *
- * Rendered as the three-panel inbox (docs/DESIGN-CHANGE.md §5/§6.3, ask #1):
+ * Rendered as the three-panel inbox (docs/product/changes/DESIGN-CHANGE.md §5/§6.3, ask #1):
  * combined with the global rail from `AppFrame` the full surface is
  * `[rail] [plan list] [reading pane]`. Selecting a row fills the reading pane in
  * place — the list stays mounted, so an operator triaging plans never loses their

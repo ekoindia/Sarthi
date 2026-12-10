@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 // Browser-level proof for the requirement's fix #1: "the Plans UI and Dashboard
 // actually load (verify with the server running: no 404s)". Drives the real UI as a
 // user would — login.spec.ts / businesses.spec.ts already cover login itself; this
-// spec is scoped to the two screens that were 404ing (docs/api-review.md Finding 1,
+// spec is scoped to the two screens that were 404ing (docs/architecture/api-review.md Finding 1,
 // README "Known limitations") before the fix.
 
 async function loginAsAdmin(page: import('@playwright/test').Page) {
@@ -41,7 +41,7 @@ test('AC1: the Dashboard screen loads with no 404s and renders real KPI data', a
   await page.getByTestId('nav-dashboard').click()
 
   await expect(page.getByTestId('dashboard-loading')).toHaveCount(0)
-  // Seeded data (scripts/lib/seedData.js) always produces at least one in-progress or
+  // Seeded data (tools/lib/seedData.js) always produces at least one in-progress or
   // achieved goal, so the KPI tile must show a real count, not the placeholder dash a
   // failed/404'd summary fetch would leave behind.
   await expect(page.getByText('Goals in progress / achieved')).toBeVisible()

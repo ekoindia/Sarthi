@@ -3,7 +3,7 @@
 // Independent verification for functional-spec §1.6 AC2's "...and is logged" clause
 // (a Business Admin's denied create/edit/deactivate attempt on a Business must be
 // logged, in addition to returning a permission error), tracked as coverage gap C1 /
-// task COV-01 in docs/coverage-completion-plan.md.
+// task COV-01 in docs/specs/coverage-completion-plan.md.
 //
 // Scope note: this track (`track/it2_coverage-goals-businesse`) is restricted to
 // `src/server/entities/goals/__tests__/` and

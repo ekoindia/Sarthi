@@ -1,7 +1,7 @@
 -- 0010_me_background_context.sql — the operator-recorded BACKGROUND context of a
 -- micro-entrepreneur: their achievement / award state.
 --
--- Why this migration exists: docs/PRD-CHANGE.md §1.1 lists `achievement_state` as one of the
+-- Why this migration exists: docs/product/changes/PRD-CHANGE.md §1.1 lists `achievement_state` as one of the
 -- 8 required context fields, and both src/server/agent/domain/completeness.js and
 -- src/server/agent/domain/evidence.js already READ `me.latest_achievement_summary` /
 -- `me.awards` / `me.achievement_state` off the ME profile. No such columns existed, so those

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { loginAsBusinessAdmin } from './helpers'
 
-// Dashboard efd-token restyle (docs/tracks/dashboard-efd-redesign, commits
+// Dashboard efd-token restyle (docs/product/tracks/dashboard-efd-redesign, commits
 // 5adbe4a/7b03b6a): a visual-only redesign of the existing Segmented Platform
 // Dashboard — cleaner KPI cards, tighter spacing/type, same data. The unit
 // suite (web/src/features/dashboard/__tests__/dashboard-efd-redesign.test.tsx)
@@ -55,7 +55,7 @@ test('AC2: KPI tiles show real seeded data, not the loading placeholder, after t
   await goToDashboard(page)
 
   const grid = page.locator('.efd-dashboard .efd-kpis')
-  // Seeded data (scripts/lib/seedData.js) always produces at least one in-progress or
+  // Seeded data (tools/lib/seedData.js) always produces at least one in-progress or
   // achieved goal and one plan, so this tile must show a real "x / y" pair, not the
   // "— / —" placeholder a broken restyle (e.g. dropped data binding) would leave behind.
   const goalsTile = grid.locator('.efd-kpi', { hasText: 'Goals in progress / achieved' })

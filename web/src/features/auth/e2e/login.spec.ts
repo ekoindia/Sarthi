@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
 
 // WRITTEN, NOT RUN in this worktree (no server available here). See
-// docs/tracks/login-screen-redesign/test-report.md. Covers the redesigned
-// features/auth/LoginPage (docs/DESIGN-CHANGE.md §6.1: real Eko logo on the
+// docs/product/tracks/login-screen-redesign/test-report.md. Covers the redesigned
+// features/auth/LoginPage (docs/product/changes/DESIGN-CHANGE.md §6.1: real Eko logo on the
 // login screen, ask #3) against a live server, once this component is wired
 // to the /login route (an assembly-step dependency this track does not own —
 // see the "feat(auth): redesign login screen" commit message). Relocate to

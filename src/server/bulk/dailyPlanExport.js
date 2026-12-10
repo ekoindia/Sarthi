@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 
 // Builds and validates the canonical `daily-plan.v1` .md hand-off artifact —
-// docs/data-model.md §5. This is the "export" half of the bulk-io track: parsing here
+// docs/architecture/data-model.md §5. This is the "export" half of the bulk-io track: parsing here
 // means re-reading a generated document back out (front-matter + checksum) so a
 // caller can verify integrity before/after storage, matching §5.5's stability
 // guarantees. Rendering of the Nudge/plan *content* (what/why/cta) is owned by the

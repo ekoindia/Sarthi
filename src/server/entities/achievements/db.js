@@ -5,7 +5,7 @@
 // This module owns only src/server/entities/achievements/** (parallel tracks own the
 // rest of the repo, including any future shared `config`/`db` module). Until a
 // shared bootstrap lands, this file implements the same migration-runner contract
-// described in docs/capabilities/database.md itself, using Node's built-in
+// described in docs/architecture/capabilities/database.md itself, using Node's built-in
 // `node:sqlite` (no external dependency available in this workspace — no root
 // package.json/node_modules exists yet to npm-install better-sqlite3 into). This is
 // the same pattern used by src/server/entities/businesses/db.js and

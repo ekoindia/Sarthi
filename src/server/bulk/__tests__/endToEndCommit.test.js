@@ -17,7 +17,7 @@
 // fully rejected, never partially-applied." CC4 = "Business scoping is enforced
 // identically across manual UI, bulk uploads, dashboard views, and the plan review
 // queue." businesses/goals/micro_entrepreneurs/progress_events have no such reachable
-// path yet (see docs/tracks/coverage-bulk/test-report.md) — this file cannot exercise
+// path yet (see docs/product/tracks/coverage-bulk/test-report.md) — this file cannot exercise
 // those five entity types end-to-end because no HTTP/service wiring for them exists.
 
 const test = require('node:test');

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { PlansApp } from '../../web/src/features/plans';
 import type { AgentPlanSummary, AgentPlanDetail, Page } from '../../web/src/features/plans/types';
 
-// Acceptance criterion under test (requester ask #1, docs/DESIGN-CHANGE.md §5/§6.3):
+// Acceptance criterion under test (requester ask #1, docs/product/changes/DESIGN-CHANGE.md §5/§6.3):
 //   "Three panel design like professional UI" -> a persistent rail + plan-list +
 //   reading-pane inbox on the Plans hero surface. The defining, testable behaviour
 //   (per DESIGN-CHANGE §6.3 and the pre-written tests/e2e/layout-logo-redesign.spec.ts

@@ -5,7 +5,7 @@ const { ProductKind, Metric, Unit } = require('../enums');
 const { computeDiff } = require('../diff');
 const { checkBusinessRefMatchesScope, requireBusinessScope } = require('../businessScope');
 
-// docs/data-model.md §4.3. `kind` is immutable after create (data-architecture §1.3).
+// docs/architecture/data-model.md §4.3. `kind` is immutable after create (data-architecture §1.3).
 const ENTITY_TYPE = 'product_activity';
 const REQUIRED_HEADERS = ['external_ref', 'name', 'kind', 'default_metric', 'default_unit'];
 

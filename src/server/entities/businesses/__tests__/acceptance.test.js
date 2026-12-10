@@ -3,14 +3,14 @@
 // Independent acceptance-criteria verification for the Businesses (C2) CRUD module,
 // written by the Tester role — separate from the implementer's own unit tests
 // (controller/repository/validation/http.test.js). Maps directly to the NUMBERED
-// acceptance criteria in docs/functional-spec.md §1.6 ("Businesses") and the
+// acceptance criteria in docs/specs/functional-spec.md §1.6 ("Businesses") and the
 // cross-cutting criteria in §10 that apply to this entity, plus the wire-contract
-// rules in docs/api-contract.md §1 this module claims to implement.
+// rules in docs/specs/api-contract.md §1 this module claims to implement.
 //
 // Each test is labelled with the criterion it verifies. Criteria that this module
 // cannot satisfy (bulk upload, agent-plan channel enforcement) are asserted as
 // explicitly out of scope below rather than skipped silently — see the final block
-// and docs/tracks/entities-businesses/test-report.md for the reasoning.
+// and docs/product/tracks/entities-businesses/test-report.md for the reasoning.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

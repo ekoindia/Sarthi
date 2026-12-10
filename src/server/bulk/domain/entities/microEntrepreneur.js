@@ -13,7 +13,7 @@ const { MEStatus, Channel } = require('../enums');
 const { computeDiff } = require('../diff');
 const { checkBusinessRefMatchesScope, requireBusinessScope } = require('../businessScope');
 
-// docs/data-model.md §4.2.
+// docs/architecture/data-model.md §4.2.
 const ENTITY_TYPE = 'micro_entrepreneur';
 const REQUIRED_HEADERS = ['external_ref', 'full_name'];
 const BOOL_FIELDS = ['sms_opt_in', 'whatsapp_opt_in', 'email_opt_in', 'call_opt_in'];

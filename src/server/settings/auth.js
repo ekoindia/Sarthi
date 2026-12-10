@@ -1,7 +1,7 @@
 'use strict';
 
 // Auth-scope rule for the Settings → LLM Provider resource
-// (docs/llm-provider-architecture.md §6.1): platform LLM config is platform infra,
+// (docs/architecture/llm-provider-architecture.md §6.1): platform LLM config is platform infra,
 // not per-business, so it is operator-only — a `business_admin` gets 403 from every
 // endpoint here and the tab is hidden client-side.
 //

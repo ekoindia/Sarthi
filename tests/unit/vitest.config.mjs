@@ -1,7 +1,7 @@
 // Standalone Vitest config for tests/unit/*.test.tsx.
 //
 // The canonical harness (web/vite.config.ts) only discovers web/src/**/__tests__/**,
-// and this Tester's write scope is tests/ + docs/tracks/team-filters-e2e/ (not web/src
+// and this Tester's write scope is tests/ + docs/product/tracks/team-filters-e2e/ (not web/src
 // or web/vite.config.ts) — so new unit tests live here instead, reusing web's installed
 // node_modules (vitest/@vitejs/plugin-react/jsdom/testing-library are only installed
 // under web/, not at the repo root) via createRequire scoped to web/package.json.

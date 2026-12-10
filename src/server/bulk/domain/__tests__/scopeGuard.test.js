@@ -1,7 +1,7 @@
 'use strict';
 
 // Deny-by-default backend data scoping for bulk uploads (functional-spec §10 CC4;
-// docs/security-scope-isolation.md §5 T2 — "null must never mean all"). Every non-Business
+// docs/architecture/security-scope-isolation.md §5 T2 — "null must never mean all"). Every non-Business
 // bulk entity must be pinned to exactly one Business before any row is validated; an
 // absent/blank scope is a hard rejection, never a platform-wide fan-out. Proves the guard
 // itself and that it is wired identically into every non-Business validator (goal,

@@ -8,7 +8,7 @@ export interface AppFrameProps extends AppRailProps {
 }
 
 /**
- * The authenticated app frame (docs/DESIGN-CHANGE.md §6.2): a CSS grid of the
+ * The authenticated app frame (docs/product/changes/DESIGN-CHANGE.md §6.2): a CSS grid of the
  * global rail + a content column. This is the chrome every signed-in screen
  * lives inside, so the Eko logo pinned in the rail is present "top-left of every
  * screen for all logins" (ask #3). The rail is fixed/sticky; only `.content`

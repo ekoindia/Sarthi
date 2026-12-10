@@ -1,6 +1,6 @@
 'use strict';
 
-// Public surface of the audit-trail module (docs/audit-trail-architecture.md §2).
+// Public surface of the audit-trail module (docs/architecture/audit-trail-architecture.md §2).
 //
 // For the READ path, mount `createHandler(db)` into the app HTTP server beside the other
 // resource handlers (it matches only GET /api/v1/audit-log; every other verb -> 405).

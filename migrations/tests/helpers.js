@@ -1,4 +1,4 @@
-// Test-only migration runner. Mirrors the contract in docs/capabilities/database.md
+// Test-only migration runner. Mirrors the contract in docs/architecture/capabilities/database.md
 // (apply pending *.sql files in filename order, each in a transaction, record in
 // `_migrations`, idempotent) but uses node's built-in node:sqlite instead of
 // better-sqlite3, since this app has no npm project / dependency graph yet.
@@ -46,7 +46,7 @@ function migrate(db) {
 }
 
 // Fresh in-memory DB with every migration applied, FKs on (matches getDb() in
-// docs/capabilities/database.md).
+// docs/architecture/capabilities/database.md).
 function freshDb() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');

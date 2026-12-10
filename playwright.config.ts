@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 // Boots THIS app (npm run start → migrates + seeds + serves UI+API on PORT) and points
-// the specs at it. See docs/capabilities/e2e.md.
+// the specs at it. See docs/architecture/capabilities/e2e.md.
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,

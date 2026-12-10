@@ -1,8 +1,8 @@
 'use strict';
 
-// Provider catalog for the Settings screen (docs/llm-provider-architecture.md §6).
+// Provider catalog for the Settings screen (docs/architecture/llm-provider-architecture.md §6).
 // This is metadata only — the real `LlmProvider` adapters (compose() etc.) are a
-// separate track's scope (docs/llm-provider-architecture.md §9 Task b, under
+// separate track's scope (docs/architecture/llm-provider-architecture.md §9 Task b, under
 // src/server/agent/reasoning/providers/). This module only needs enough to render
 // the Settings UI and report `configured()`-style status, which is this task's
 // (Task a) explicit deliverable per §6.3 (`providers: [{id,label,configured,hasKey}]`).

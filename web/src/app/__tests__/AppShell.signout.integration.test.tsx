@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppShell } from '../AppShell';
 
-// AC-B4 (docs/acceptance-criteria-and-coverage.md) end to end within the shell:
+// AC-B4 (docs/specs/acceptance-criteria-and-coverage.md) end to end within the shell:
 // unlike AppShell.test.tsx (which mocks useShellSession to a fixed session so it
 // can assert the route table), this test uses the REAL useShellSession +
 // AppShell together — a real GET /api/v1/session on boot, then a real

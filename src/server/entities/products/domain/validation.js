@@ -1,8 +1,8 @@
 'use strict';
 
-// Manual-CRUD payload validation for ProductActivity (docs/api-contract.md §3,
-// docs/data-model.md §1.3). Distinct from the bulk-upload row contract (owned by the
-// bulk-io track, docs/data-model.md §4.3) — that one parses CSV/XLSX string cells;
+// Manual-CRUD payload validation for ProductActivity (docs/specs/api-contract.md §3,
+// docs/architecture/data-model.md §1.3). Distinct from the bulk-upload row contract (owned by the
+// bulk-io track, docs/architecture/data-model.md §4.3) — that one parses CSV/XLSX string cells;
 // this one validates a JSON request body with real typed values.
 
 const { ProductKind, Metric, Unit } = require('./enums');

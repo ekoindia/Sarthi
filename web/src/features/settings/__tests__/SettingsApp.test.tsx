@@ -8,10 +8,10 @@ import * as settingsApi from '../api/settingsApi';
 import * as usersApi from '../api/usersApi';
 import type { LlmSettings } from '../types';
 
-// docs/llm-provider-architecture.md §6 — Settings UI acceptance:
+// docs/architecture/llm-provider-architecture.md §6 — Settings UI acceptance:
 // operator can select/configure a provider, keys are write-only, fail-loud banner
 // shows when the active provider isn't usable.
-// docs/team-management-prd.md §6 — Change B role-aware gate: business_admin -> Team,
+// docs/product/team-management-prd.md §6 — Change B role-aware gate: business_admin -> Team,
 // operator -> LLM Provider (unchanged), standard_user -> no reachable section.
 
 vi.mock('../api/settingsApi', () => ({

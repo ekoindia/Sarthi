@@ -24,7 +24,7 @@ const ROLE_CLASS: Record<TeamUserRole, string> = {
 
 /**
  * Settings → Team: list/create/deactivate/reactivate the caller's business's users,
- * calling the four live `/api/v1/users` endpoints (docs/team-management-prd.md §2.1).
+ * calling the four live `/api/v1/users` endpoints (docs/product/team-management-prd.md §2.1).
  * Only ever mounted for a business_admin (SettingsApp gates on role before this renders).
  */
 export function TeamPage() {

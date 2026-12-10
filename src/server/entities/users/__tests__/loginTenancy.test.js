@@ -1,6 +1,6 @@
 'use strict';
 
-// MANDATORY cross-tenant regression test (docs/server-auth-design.md §9, T-SEC-01).
+// MANDATORY cross-tenant regression test (docs/architecture/server-auth-design.md §9, T-SEC-01).
 //
 // Proves the tenancy guarantee END TO END through the REAL login seam, not via synthetic
 // req.auth injection: a real POST /api/v1/login mints a real signed cookie, and that cookie
@@ -60,7 +60,7 @@ async function startServer() {
   seedTenant(db, { bizId: 'biz-B', goalId: 'goal-B' });
 
   // Real credential rows. The operator is seeded ONLY here (never by the shipped seed —
-  // docs/server-auth-design.md §8) so we can exercise the operator deny path via a real login.
+  // docs/architecture/server-auth-design.md §8) so we can exercise the operator deny path via a real login.
   users.repository.create(db, {
     id: 'user-admin-a', businessId: 'biz-A', role: 'business_admin',
     email: 'admin-a@x', passwordHash: users.password.hash('pw-admin-a'), actorId: 'system:test',

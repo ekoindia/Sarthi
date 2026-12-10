@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { LoginPage } from '../LoginPage';
 import { authChannel } from '../../../app/auth';
 
-// docs/frontend-session-integration.md §3/§8 — the login screen's submit flow
-// must keep behaving identically after the redesign (docs/DESIGN-CHANGE.md
+// docs/architecture/frontend-session-integration.md §3/§8 — the login screen's submit flow
+// must keep behaving identically after the redesign (docs/product/changes/DESIGN-CHANGE.md
 // §6.1: "no behaviour change"). A 200 emits "login" on the auth channel and
 // never navigates itself; a 401 shows the inline error, clears only the
 // password, and does not log the user in.

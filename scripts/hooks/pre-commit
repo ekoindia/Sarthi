@@ -1,3 +1,0 @@
-#!/bin/sh
-# Installed by `make hooks`. Stops a commit that carries a secret, an .env, a database or a .bak copy.
-exec sh "$(git rev-parse --show-toplevel)/scripts/hooks/secret-scan.sh"

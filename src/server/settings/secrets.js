@@ -1,12 +1,12 @@
 'use strict';
 
 // AES-256-GCM encrypted local secret store for user-entered LLM provider API keys
-// (docs/llm-provider-architecture.md §4). Pure `node:crypto` — no new dependency,
+// (docs/architecture/llm-provider-architecture.md §4). Pure `node:crypto` — no new dependency,
 // matching this codebase's zero-dep philosophy and the fact that no root
 // package.json exists for this scoped track to add one to (see
 // src/server/entities/businesses/db.js for the identical "self-contained" rationale).
 //
-// Design (spec'd exactly in docs/llm-provider-architecture.md §4.1):
+// Design (spec'd exactly in docs/architecture/llm-provider-architecture.md §4.1):
 //   Master key:  APP_SECRET (Factory-vault-provisioned env var). Dev fallback =
 //                the same insecure dev default config.js uses for SESSION_SECRET, so
 //                a local run still works with zero setup.

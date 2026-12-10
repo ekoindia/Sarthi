@@ -1,6 +1,6 @@
 'use strict';
 
-// Independent verification of docs/llm-provider-architecture.md §9 Task (b) acceptance
+// Independent verification of docs/architecture/llm-provider-architecture.md §9 Task (b) acceptance
 // criteria not already exercised by the per-adapter test files in this directory:
 //   - the repair turn (opts.repairViolation) is actually threaded into the outgoing
 //     request/prompt for every REAL adapter (§2.1-§2.3 "repairMessage");

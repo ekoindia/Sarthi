@@ -64,7 +64,7 @@ function isValidE164(v) {
 // on some ICU tzdata versions excludes long-standing IANA aliases still in everyday
 // use (e.g. `Asia/Kolkata`, canonical-linked to `Asia/Calcutta`) — checking against
 // that list alone would reject the very value this platform defaults to
-// (docs/data-model.md §1.1). Instead, accept any string `Intl` resolves to a real zone
+// (docs/architecture/data-model.md §1.1). Instead, accept any string `Intl` resolves to a real zone
 // (which follows IANA's alias table) *and* looks like an Area/Location identifier (or
 // the bare `UTC`/`GMT` zones) — this still rejects legacy 2-4 letter abbreviations
 // like `IST`/`EST`/`PST`, which some ICU builds otherwise silently accept as aliases

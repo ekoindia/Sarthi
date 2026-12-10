@@ -1,6 +1,6 @@
 'use strict';
 
-// Wire enum value sets, copied verbatim from docs/data-model.md §3 (and mirrored by the
+// Wire enum value sets, copied verbatim from docs/architecture/data-model.md §3 (and mirrored by the
 // CHECK constraints in migrations/0002_entities_goals.sql). This module is the single
 // place these lists live for the bulk-io track.
 

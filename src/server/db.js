@@ -1,7 +1,7 @@
 'use strict';
 
 // Shared database bootstrap for the assembled app. Opens ONE node:sqlite connection
-// and runs the numbered migrations in migrations/ (docs/capabilities/database.md).
+// and runs the numbered migrations in migrations/ (docs/architecture/capabilities/database.md).
 // Every entity module accepts an injected db handle, so this single connection is
 // passed to all of them — no per-module connection sprawl.
 

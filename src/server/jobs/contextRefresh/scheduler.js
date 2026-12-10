@@ -1,6 +1,6 @@
 'use strict';
 
-// The in-process timer — docs/JOB-PIPELINE-CHANGE.md §1.1/§1.2/§1.9 (S2, the codebase's
+// The in-process timer — docs/product/changes/JOB-PIPELINE-CHANGE.md §1.1/§1.2/§1.9 (S2, the codebase's
 // first always-on scheduler). One `setInterval`; each tick reads the operator's cadence
 // config, decides due/not-due via the pure `isDue` check, and — when due and no
 // overlapping run is already active — calls `runContextRefresh` for the whole platform.
@@ -39,7 +39,7 @@ function isoDate(d) {
  *   onError(err)             optional hook; defaults to console.error
  *
  * `start()` no-ops (does not set the timer) when `config.contextRefresh.enabled` is
- * false — the ops kill-switch (docs/JOB-PIPELINE-CHANGE.md §6). Calling `start()` twice
+ * false — the ops kill-switch (docs/product/changes/JOB-PIPELINE-CHANGE.md §6). Calling `start()` twice
  * is a no-op; `stop()` is always safe to call.
  */
 function createScheduler(opts = {}) {

@@ -5,7 +5,7 @@ import { ProviderOption } from './ProviderOption';
 import { FailLoudBanner } from './FailLoudBanner';
 
 /**
- * The one-card Settings → LLM Provider screen (docs/llm-provider-architecture.md §6.2):
+ * The one-card Settings → LLM Provider screen (docs/architecture/llm-provider-architecture.md §6.2):
  * radio group of the four providers, per-provider key/model fields, Test/Save, and the
  * fail-loud banner when the active provider isn't usable.
  */

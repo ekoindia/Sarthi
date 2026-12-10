@@ -16,7 +16,7 @@ import type { TeamUser } from '../../web/src/features/settings/types';
 //   AC3 — search and role filter combine (intersect), not just whichever changed last
 //   AC4 — "matches user name": TeamUser carries no `name` field anywhere in the data
 //         model, so the search box can only ever match email (documented gap — see
-//         docs/tracks/team-filters-e2e/test-report.md)
+//         docs/product/tracks/team-filters-e2e/test-report.md)
 
 vi.mock('../../web/src/features/settings/api/usersApi', () => ({
   listUsers: vi.fn(),
@@ -135,7 +135,7 @@ describe('AC4 — "matches user name" claim vs. the actual data model', () => {
     // `user` table (migrations/0006_users.sql, 0007_user_roles_status.sql) or in the
     // TeamUser type, so a search box literally cannot "match user name" today; it can
     // only ever match email. This is a product/data-model gap, not something a frontend
-    // test can paper over — flagged in docs/tracks/team-filters-e2e/test-report.md.
+    // test can paper over — flagged in docs/product/tracks/team-filters-e2e/test-report.md.
     expect('name' in makeUser()).toBe(false);
     expect(row).toHaveTextContent('someone@acme.test');
   });

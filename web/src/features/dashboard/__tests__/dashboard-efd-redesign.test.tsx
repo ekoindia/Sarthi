@@ -11,7 +11,7 @@ import * as businessesHook from '../../entities/hooks/useBusinesses';
 
 // Tests for the "Restyle Dashboard on efd tokens" track (visual-only
 // redesign — no change to data, metrics or logic). Numbered criteria are
-// documented in docs/tracks/dashboard-efd-redesign/test-report.md; there is
+// documented in docs/product/tracks/dashboard-efd-redesign/test-report.md; there is
 // no separate docs/acceptance-criteria.md for this track, so the criteria
 // below were derived from the requirement text and the shipped commit
 // (5adbe4a) description.

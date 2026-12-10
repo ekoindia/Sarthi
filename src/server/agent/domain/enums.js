@@ -1,7 +1,7 @@
 'use strict';
 
 // Enum wire-values the agent-planning track reads/writes, kept in sync with
-// docs/data-model.md §3 and the CHECK constraints in migrations/0002_entities_goals.sql.
+// docs/architecture/data-model.md §3 and the CHECK constraints in migrations/0002_entities_goals.sql.
 // The bulk-io track keeps its own copy in src/server/bulk/domain/enums.js; these must
 // agree on values (they are the same contract) — this file only lists the subset the
 // engine actually branches on, plus engine-local orderings.
