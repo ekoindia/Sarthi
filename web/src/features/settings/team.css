@@ -1,0 +1,111 @@
+/* Team / role-aware Settings — additive `efd-*` classes on top of
+   entities/design-tokens.css (docs/DESIGN-CHANGE.md §5). No new base tokens. */
+
+.efd-rolepill.efd-role-admin {
+  color: var(--efd-brand-strong);
+  background: var(--efd-brand-soft);
+  border-color: var(--efd-brand-soft);
+}
+.efd-rolepill.efd-role-standard {
+  color: var(--efd-ink-soft);
+  background: var(--efd-surface-2);
+  border-color: var(--efd-line);
+}
+.efd-rolepill.efd-role-operator {
+  color: var(--efd-running-fg);
+  background: var(--efd-running-soft);
+  border-color: var(--efd-running-line);
+}
+
+/* centered confirm/alert dialog — variant of the entities Drawer scrim */
+.efd-scrim.efd-center {
+  align-items: center;
+  justify-content: center;
+  padding: var(--efd-s4);
+}
+.efd-dialog {
+  background: var(--efd-surface);
+  border-radius: var(--efd-r-card);
+  box-shadow: var(--efd-e3);
+  width: 100%;
+  max-width: 420px;
+  padding: var(--efd-s5);
+}
+.efd-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.efd-dialog-body {
+  font-size: 13.5px;
+  color: var(--efd-ink-soft);
+  margin-bottom: 14px;
+}
+.efd-dialog-foot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* one-time credential reveal block */
+.efd-cred {
+  background: var(--efd-surface-2);
+  border: 1px solid var(--efd-line);
+  border-radius: var(--efd-r-ctrl);
+  padding: var(--efd-s3) var(--efd-s4);
+  margin: var(--efd-s4) 0;
+}
+.efd-cred-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.efd-cred-row .efd-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--efd-ink-mute);
+  font-weight: 600;
+  width: 70px;
+  flex: none;
+}
+.efd-cred-row .efd-mono {
+  flex: 1;
+  word-break: break-all;
+}
+
+/* inline notice / warning banner */
+.efd-notice {
+  border-radius: var(--efd-r-ctrl);
+  padding: 10px 14px;
+  font-size: 12.5px;
+  margin: 10px 0;
+  border: 1px solid var(--efd-verified-line);
+  background: var(--efd-verified-soft);
+  color: var(--efd-verified-fg);
+}
+.efd-notice-warn {
+  border-color: var(--efd-parked-line);
+  background: var(--efd-parked-soft);
+  color: var(--efd-parked-fg);
+}
+.efd-notice-danger {
+  border-color: var(--efd-failed-line);
+  background: var(--efd-failed-soft);
+  color: var(--efd-failed-fg);
+}
+
+/* password reveal + generate row */
+.efd-reveal-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.efd-reveal-row .efd-inp {
+  flex: 1;
+}
+
+/* The shared vertical-nav layout (.efd-vnav-*) used here moved to
+   entities/design-tokens.css 2026-09-09 so Entities could reuse it too —
+   see that file for the rules and the reasoning comment. */

@@ -1,0 +1,37 @@
+/* ============================================================
+   EkoLogo — the REAL Eko brand asset, used UNCHANGED.
+   Source: docs/attachments/req_ms7udxsr-0.jpg (bundled as
+   web/src/assets/eko-logo.jpg). Per docs/DESIGN-CHANGE.md §5, the mark is
+   NEVER re-lettered, re-coloured, cropped, or redrawn — this component only
+   sets a WIDTH per surface; the aspect ratio is fixed by the asset.
+
+   The supplied file has a solid white background. On light chrome we drop that
+   white with `mix-blend-mode: multiply` — the amber artwork is untouched and
+   the white blends into the surface. It degrades to a harmless faint white box
+   where mix-blend-mode is unsupported. (If Brand later supplies a transparent
+   PNG/SVG, swap the asset and pass `blend={false}` — no other change.)
+   ============================================================ */
+.eko-logo {
+  display: inline-block;
+  line-height: 0;
+  user-select: none;
+}
+.eko-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.eko-logo--blend img {
+  mix-blend-mode: multiply;
+}
+
+/* Width presets per placement (§5). Aspect ratio comes from the asset. */
+.eko-logo--full {
+  width: 132px;
+} /* login gradient pill */
+.eko-logo--card {
+  width: 96px;
+} /* login form card heading */
+.eko-logo--mark {
+  width: 58px;
+} /* top-left of every app screen (rail) */

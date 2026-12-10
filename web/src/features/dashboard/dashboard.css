@@ -1,0 +1,223 @@
+/* ============================================================
+   Dashboard — "Apple-calm over Eko-warm" finish (DESIGN-CHANGE §6.4).
+
+   A visual-only restyle of the Segmented Platform Dashboard: a
+   frosted, sticky section masthead, hairline-divided cards, rounder
+   corners, more air, and tabular metrics. It changes NO data,
+   metrics, labels or logic — same 6 KPIs, same charts, same panels.
+
+   Everything is gated under `.efd-dashboard`, so it refines only this
+   screen and never leaks into the Entities/Plans/Settings surfaces
+   that share the same base `.efd-*` classes from the canonical
+   design-tokens.css.
+
+   Only tokens are used — never hard-coded colours. The new Apple-calm
+   finishes (frosted material, hairline dividers, rounder radii) are
+   DERIVED from the existing `--efd-*` tokens via `color-mix()`, and
+   are declared as scoped local custom properties on `.efd-dashboard`
+   rather than edited into the shared token file (owned by another
+   track). Because they mix off the live surface/ink tokens, light and
+   dark stay in sync automatically.
+   ============================================================ */
+
+/* --- Scoped Apple-calm tokens (local to the dashboard subtree) ---
+   Rounder corners + a universal hairline + a frosted "material" fill,
+   all derived from the shared tokens so every inherited component
+   (panels, buttons, chips, tables) re-skins for free. */
+.efd-dashboard {
+  /* Rounder corners — cards 12→14, controls 8→10, chips 4→6 (§3.6). */
+  --efd-r-card: 14px;
+  --efd-r-ctrl: 10px;
+  --efd-r-chip: 6px;
+
+  /* Apple hairline dividers — a single low-alpha ink line, no double
+     borders. Overriding --efd-line re-skins inherited card/table
+     borders across the dashboard in one move (§3.3). */
+  --efd-hairline: color-mix(in srgb, var(--efd-ink) 8%, transparent);
+  --efd-line: color-mix(in srgb, var(--efd-ink) 8%, transparent);
+
+  /* Frosted-chrome fill — a mostly-opaque wash of the surface token so
+     it reads as translucent "material" over blur, yet stays legible
+     (and adapts to dark) where backdrop-filter is unsupported (§3.4). */
+  --efd-material: color-mix(in srgb, var(--efd-surface) 80%, transparent);
+  --efd-material-blur: 20px;
+}
+
+/* --- Screen rhythm: more air between major blocks (§3.2) --- */
+.efd-dashboard > * + * {
+  margin-top: var(--efd-s5);
+}
+
+/* --- Frosted, sticky section masthead (§6.4) ---
+   The intro becomes an Apple "material" top bar: it carries the
+   Platform-wide / Business eyebrow, the "Dashboard" title and the
+   export-status badge, and stays pinned to the top of the scroll as
+   you move down the page — a quiet, professional header. */
+.efd-dashboard .efd-sec-intro {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 0 var(--efd-s5);
+  padding: var(--efd-s4) 0;
+  background: var(--efd-surface); /* solid fallback (no-blur support) */
+  background: var(--efd-material);
+  -webkit-backdrop-filter: saturate(180%) blur(var(--efd-material-blur));
+  backdrop-filter: saturate(180%) blur(var(--efd-material-blur));
+  border-bottom: 1px solid var(--efd-hairline);
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .efd-dashboard .efd-sec-intro {
+    background: var(--efd-surface);
+  }
+}
+.efd-dashboard .efd-h2 {
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+.efd-dashboard .efd-eyebrow {
+  letter-spacing: 0.1em;
+}
+.efd-dashboard .efd-sec-intro p {
+  color: var(--efd-ink-soft);
+  line-height: 1.5;
+}
+
+/* --- KPI grid: a clean 3-up that reflows to 2 then 1 ---
+   Six tiles read as two tidy rows of three rather than the
+   4+2 the base 4-column grid produced. */
+.efd-dashboard .efd-kpis {
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--efd-s4);
+  margin-bottom: var(--efd-s5);
+}
+@media (max-width: 1080px) {
+  .efd-dashboard .efd-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .efd-dashboard .efd-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- KPI card --- */
+.efd-dashboard .efd-kpi {
+  padding: var(--efd-s5) var(--efd-s5) var(--efd-s4);
+  transition: box-shadow 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+/* A brand hairline along the top edge — flush, revealed on hover so
+   static cards stay calm and interactive ones gain a clear affordance. */
+.efd-dashboard .efd-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--efd-brand), var(--efd-gold));
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.efd-dashboard .efd-kpi[role='button'] {
+  cursor: pointer;
+}
+.efd-dashboard .efd-kpi[role='button']:hover {
+  border-color: var(--efd-line-strong);
+  box-shadow: var(--efd-e2);
+  transform: translateY(-1px);
+}
+.efd-dashboard .efd-kpi[role='button']:hover::before {
+  opacity: 1;
+}
+.efd-dashboard .efd-kpi[role='button']:focus-visible {
+  outline: none;
+  border-color: var(--efd-brand);
+  box-shadow: 0 0 0 3px var(--efd-brand-soft);
+}
+.efd-dashboard .efd-kpi[role='button']:focus-visible::before {
+  opacity: 1;
+}
+
+/* Type hierarchy inside a tile: quiet label → loud number → contextual sub */
+.efd-dashboard .efd-kpi .efd-k-lbl {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--efd-ink-mute);
+}
+.efd-dashboard .efd-kpi .efd-k-val {
+  font-size: 32px;
+  margin-top: var(--efd-s3);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums; /* metrics stay column-aligned (§3.5) */
+}
+.efd-dashboard .efd-kpi .efd-k-val small {
+  font-size: 13px;
+}
+/* Sub sits below a hairline so the metric and its context read as
+   two distinct tiers rather than one run-on block. */
+.efd-dashboard .efd-kpi .efd-k-sub {
+  margin-top: var(--efd-s4);
+  padding-top: var(--efd-s3);
+  border-top: 1px solid var(--efd-hairline);
+  line-height: 1.4;
+}
+.efd-dashboard .efd-kpi .efd-k-sub.efd-trend-up {
+  color: var(--efd-verified-fg);
+  font-weight: 500;
+}
+.efd-dashboard .efd-kpi .efd-k-sub.efd-trend-dn {
+  color: var(--efd-failed-fg);
+  font-weight: 500;
+}
+
+/* --- Panels & their 2-up rows --- */
+.efd-dashboard .efd-grid-2,
+.efd-dashboard .efd-grid-2b {
+  gap: var(--efd-s4);
+  margin-bottom: var(--efd-s4);
+}
+.efd-dashboard .efd-panel {
+  padding: var(--efd-s5);
+}
+.efd-dashboard .efd-panel h3 {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  margin-bottom: 2px;
+}
+.efd-dashboard .efd-panel .efd-p-sub {
+  margin-bottom: var(--efd-s4);
+  line-height: 1.4;
+}
+
+/* --- Tables inside dashboard panels get Apple hairline row dividers ---
+   Body rows separate on the softer hairline; the last row drops it. */
+.efd-dashboard .efd-table td {
+  border-bottom: 1px solid var(--efd-hairline);
+}
+.efd-dashboard .efd-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* --- Chart legend: a touch more breathing room under the plot --- */
+.efd-dashboard .efd-chart-legend {
+  margin-top: var(--efd-s3);
+  gap: var(--efd-s4);
+}
+
+/* --- Loading / error surfaces get the same card treatment --- */
+.efd-dashboard .efd-empty {
+  background: var(--efd-surface);
+  border: 1px solid var(--efd-hairline);
+  border-radius: var(--efd-r-card);
+  box-shadow: var(--efd-e1);
+}
+
+/* --- Respect reduced-motion: drop the KPI lift/transition (§8) --- */
+@media (prefers-reduced-motion: reduce) {
+  .efd-dashboard .efd-kpi,
+  .efd-dashboard .efd-kpi::before {
+    transition: none;
+  }
+  .efd-dashboard .efd-kpi[role='button']:hover {
+    transform: none;
+  }
+}

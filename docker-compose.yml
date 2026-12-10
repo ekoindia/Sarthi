@@ -1,0 +1,23 @@
+services:
+  orchestrator:
+    build: .
+    container_name: orchestrator-new
+    restart: unless-stopped
+    mem_limit: 1024m
+    cpus: 2.0
+    ports:
+      - "127.0.0.1:9401:9400"
+    environment:
+      - TZ=Asia/Kolkata
+      - CLAUDE_CONFIG_DIR=/root/.claude
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - /home/shumit/ORCH_NEW/claude_cli:/opt/claude_cli:ro
+      - /home/shumit/ORCH_NEW/claude_home:/root/.claude
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:9400/', r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

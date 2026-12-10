@@ -1,0 +1,272 @@
+# Copy of the rack crontab for user kapil, taken 2026-12-10. Source of truth is the live crontab; update this file when it changes.
+30 21 * * * /home/kapil/eko/execution/audit_backup.sh >> /home/kapil/eko/.tmp/audit_backup.log 2>&1
+5 7 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/claw_daily_check.py >> /home/kapil/eko/.tmp/claw_daily.log 2>&1
+30 6 * * * cd /home/kapil/eko && export $(grep -E "^(OPENAI_API_KEY|OPENROUTER_API_KEY|EKO_OPENAI_MODEL|EKO_GLM_[A-Z_]+|EKO_LLM_BACKEND|EKO_CLAUDE_CLI_[A-Z_]+|EKO_AUTORESEARCH_EVAL_CONCURRENCY)=" .env | xargs) && PYTHONPATH=. .venv/bin/python execution/eval_matching_oracle.py --json-only >> /home/kapil/eko/.tmp/matching_oracle.log 2>&1
+*/2 7-22 * * * /home/kapil/eko/execution/funnel_cycle.sh --live >> /home/kapil/eko/.tmp/funnel.log 2>&1
+@reboot sleep 30 && /home/kapil/eko/execution/dev_wa_tunnel_boot.sh >> /home/kapil/eko/.tmp/dev_wa_tunnel.log 2>&1
+4 7 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/doctrine_lint.py >> /home/kapil/eko/.tmp/doctrine_lint.log 2>&1
+@reboot sleep 25 && /home/kapil/eko/execution/wa_receiver_boot.sh >> /home/kapil/eko/.tmp/wa_receiver.log 2>&1
+@reboot sleep 20 && /home/kapil/eko/execution/sbi_sms_receiver_boot.sh >> /home/kapil/eko/.tmp/sbi_stmt_bot/sms_receiver.log 2>&1
+@reboot sleep 35 && /home/kapil/eko/execution/dev_sbi_tunnel_boot.sh >> /home/kapil/eko/.tmp/dev_sbi_tunnel.log 2>&1
+20 7-22 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/cycle_watchdog.py >> /home/kapil/eko/.tmp/watchdog.log 2>&1
+0 7-22 * * * /home/kapil/eko/execution/autoticket_cycle.sh --live >> /home/kapil/eko/.tmp/autoticket.log 2>&1
+@reboot /home/kapil/eko/dashboard/execution/dash_api_boot.sh >> /home/kapil/eko/.tmp/dash_api.log 2>&1
+#UNARMED-2026-07-15 operator-directive */30 7-22 * * * /home/kapil/eko/execution/kiosk_withdrawal_cycle.sh --live >> /home/kapil/eko/.tmp/kiosk_withdrawal.log 2>&1
+# [moved to adarsh 20261024-222420] */30 6-18 * * * cd /home/kapil/login_automation/Fino-dmt-report-automation && venv/bin/python3 cli.py --notify >> /home/kapil/login_automation/Fino-dmt-report-automation/scheduler.log 2>&1
+# [moved to adarsh 20261027 after credential fix, was DISABLED 2026-10-19] */30 3-23 * * * cd /home/kapil/login_automation/Fingpay-report-automation && ./venv/bin/python cli.py >> /home/kapil/login_automation/Fingpay-report-automation/cron.log 2>&1
+*/2 * * * * bash /home/Prateek/csp_platform/admin_dashboard/deploy/auto_update_admin.sh /home/Prateek/csp_platform >/dev/null 2>&1 # csp-admin-autoupdate
+40 * * * * /home/kapil/eko/execution/kb_comms_cycle.sh >> /home/kapil/eko/.tmp/kb_comms.log 2>&1
+# [moved to adarsh 20261024-222729] @reboot sleep 30 && /home/kapil/login_automation/paypoint-transaction-automation/run_scheduler_boot.sh &
+*/5 7-22 * * * cd /home/kapil/eko && EKO_AUTOTICKET_ONLY_USE_CASES=pin-reset-login-reactivation /home/kapil/eko/execution/autoticket_cycle.sh --live >> /home/kapil/eko/.tmp/pinreset_fastlane.log 2>&1
+# [moved to adarsh 20261024-222729] @reboot sleep 30 && cd /home/kapil/login_automation/axis-bank-statement-automation && nohup ./venv/bin/uvicorn otp_relay.receiver:app --host 127.0.0.1 --port 18797 >> receiver.log 2>&1 &
+# [moved to adarsh 20261024-222729] @reboot sleep 45 && /home/kapil/login_automation/axis-bank-statement-automation/dev_axis_tunnel_boot.sh >> /home/kapil/login_automation/axis-bank-statement-automation/.tmp/dev_axis_tunnel.log 2>&1
+*/5 * * * * /home/kapil/bin/dash_tunnel_keepalive.sh >/dev/null 2>&1
+@reboot sleep 30 && /home/kapil/bin/dash_tunnel_keepalive.sh >/dev/null 2>&1
+# --- self-heal deploy 2026-07-23: overnight combined kiosk settlement (withdrawal+limit) 16:00-09:00, MONEY-LIVE ---
+#UNARMED-2026-07-31 double-deduction incident (Priyanshu) */30 16-23,0-8 * * * /home/kapil/eko/execution/kiosk_combined_cycle.sh --live >> /home/kapil/eko/.tmp/kiosk_combined.log 2>&1
+# --- openrouter credit pre-empt monitor (read-only, fail-open; the llm_credit producer) ---
+10 16,20,0,4,8 * * * cd /home/kapil/eko && export $(grep -E "^OPENROUTER_API_KEY=" .env | xargs) && PYTHONPATH=. .venv/bin/python execution/openrouter_credit_probe.py >> /home/kapil/eko/.tmp/openrouter_credit.log 2>&1
+# --- daily transaction report (fino,aeps,aesp cashout) 2026-07-23: 08:00 IST for previous day; retry every 15min till 10:00; per-day marker = exactly-once ---
+0,15,30,45 8-9 * * * /home/kapil/eko/execution/daily_txn_report_cycle.sh --live >> /home/kapil/eko/.tmp/daily_txn_report.log 2>&1
+0 10 * * * /home/kapil/eko/execution/daily_txn_report_cycle.sh --live >> /home/kapil/eko/.tmp/daily_txn_report.log 2>&1
+# digikhata-enterpriseportal-automation
+# [moved to adarsh 20261024-222420] */30 * * * * /home/kapil/login_automation/digikhata-enterpriseportal-automation/run_ledger_report.sh >> /home/kapil/login_automation/digikhata-enterpriseportal-automation/cron.log 2>&1
+2 7 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/kiosk_fault_beacon.py >> /home/kapil/eko/.tmp/kiosk_fault_beacon.log 2>&1
+# --- RBL bank statement automation: daily 6am email, retry every 30min up to 4 tries ---
+# [moved to adarsh 20261024-222420] 0,30 6-7 * * * cd /home/kapil/login_automation/RBL-bank_automation && venv/bin/python cli.py >> /home/kapil/login_automation/RBL-bank_automation/cron.log 2>&1
+50 * * * * /home/kapil/eko/execution/kb_code_db_cycle.sh >> /home/kapil/eko/.tmp/kb_code_db.log 2>&1
+# --- daily transaction report WATCHDOG 2026-07-25: 10:25 IST, emails ayush+kapil if the report did NOT go out ---
+25 10 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/daily_txn_report_watchdog.py >> /home/kapil/eko/.tmp/daily_txn_report_watchdog.log 2>&1
+# --- dashboard assignee-scope cache refresh 2026-07-25: every 2h, keeps /api/metrics fast (no live Zoho calls in the request path) ---
+0 */2 * * * cd /home/kapil/eko && .venv/bin/python execution/refresh_assignee_cache.py >> .tmp/refresh_assignee_cache.log 2>&1
+# [moved to adarsh 20261024-222420] 0 4 * * * /home/kapil/login_automation/indo-nepal-browser-automation/run_report.sh >> /home/kapil/login_automation/indo-nepal-browser-automation/cron.log 2>&1
+30 * * * * /home/kapil/eko/execution/kb_docs_cycle.sh >> /home/kapil/eko/.tmp/kb_docs.log 2>&1
+0 4 * * * /home/shumit/dev/venv/bin/python3 /home/shumit/dev/server_pipeline.py >> /home/shumit/dev/server_pipeline.log 2>&1
+# [moved to adarsh 20261024-222420] 0,30 4-23 * * * cd /home/kapil/login_automation/idfc-browser-automation && flock -n .cron.lock /home/kapil/login_automation/idfc-browser-automation/venv/bin/python main.py >> /home/kapil/login_automation/idfc-browser-automation/cron.log 2>&1
+# [moved to adarsh 20261024-222729] @reboot IDFC_OTP_RECEIVER_PORT=18802 /home/kapil/login_automation/idfc-browser-automation/dev_idfc_tunnel_boot.sh
+# --- SBI account statement automation: daily 5:30 IST email, retry every 30min on portal-down until 8:00 IST ---
+# [DISABLED 2026-08-31 - bank credentials blocked; re-enable on request] 30 5 * * * /home/kapil/login_automation/sbi_account_statement_automation/run_sbi_daily.sh >> /home/kapil/login_automation/sbi_account_statement_automation/cron.log 2>&1
+# [moved to adarsh 20261024-222420] */15 * * * * cd /home/kapil/login_automation/bank_automation_tracker/report-tracker-backend && .venv/bin/python sync_cron.py >> cron_sync.log 2>&1
+# [moved to adarsh 20261024-222420] 0,30 5-23 * * * cd /home/kapil/login_automation/icici-browser-automation/icici_statements && /home/kapil/login_automation/icici-browser-automation/icici_statements/venv/bin/python main.py >> /home/kapil/login_automation/icici-browser-automation/icici_statements/cron.log 2>&1
+# [moved to adarsh 20261024-222729] @reboot /home/kapil/login_automation/icici-browser-automation/dev_icici_tunnel_boot.sh
+# [moved to adarsh 20261024-222729] @reboot /home/kapil/login_automation/icici-browser-automation/run_receiver_boot.sh
+# --- idbi-browser-automation: daily report email, 02:00 IST + retries at 06:00/10:00 ---
+# Retry ticks added 2026-09-15: the single 02:00 attempt silently dropped statement
+# dates 2026-09-08/09/10 when login hit the portal's Security Questions wall. The
+# per-date marker makes 06:00 and 10:00 no-ops (exit in <1s, no login) once the day
+# is done, so extra logins only happen on days 02:00 actually failed.
+# [moved to adarsh 20261024-222420] 0 2,6,10 * * * cd /home/kapil/login_automation/idbi-browser-automation && /home/kapil/login_automation/idbi-browser-automation/.venv/bin/python main.py --headless >> /home/kapil/login_automation/idbi-browser-automation/logs/cron.log 2>&1
+
+# --- RedHat API credential provisioning (sourya) --------------------------------
+# Hourly ALL SEVEN DAYS, 09:00-19:00 IST inclusive = 11 runs/day. Was 1-5 (weekdays)
+# until 2026-08-08: an approval landing Friday evening waited ~62h for Monday 09:00.
+#
+# run-once, NEVER watch: watch is its own unbounded loop that retries even a rejected
+# 3scale login forever, which is how that shared account gets locked.
+#
+# flock -n is the outer of two lock layers; the inner one is in run_once itself and
+# also covers someone SSH-ing in to run the command by hand.
+#
+# The cd is load-bearing: .env is read from the working directory.
+CRON_TZ=Asia/Kolkata
+MAILTO=""
+#REMOVED-20260818 0 9-19 * * * cd /home/sourya/redhat_api_automation/server && flock -n .cron.lock .venv/bin/python -m eko_provision.cli run-once >> logs/cron.log 2>&1
+
+# --- RedHat API Phase 2: partner-issue mail drafting (sourya) -------------------
+# 24x7, 1-hour gap. Never sends (INV-9) -- creates unsent Gmail drafts only, for a
+# human to open and decide about. Separate lock (.cron_phase2.lock), never
+# .cron.lock, so Phase 1 is never blocked or delayed by this.
+#REMOVED-20260818 0 * * * * cd /home/sourya/redhat_api_automation/server && flock -n .cron_phase2.lock .venv/bin/python bin/corpus_auto_draft.py --write >> logs/phase2_cron.log 2>&1
+# [moved to adarsh 20261024-222420] 20,50 5-20 * * * cd /home/kapil/login_automation/axis-bank-statement-automation && flock -n .cron.lock /home/kapil/login_automation/axis-bank-statement-automation/venv/bin/python cli.py >> /home/kapil/login_automation/axis-bank-statement-automation/cron.log 2>&1
+# [moved to adarsh 20261024-222420] 0,30 3-23 * * * cd /home/kapil/login_automation/union-browser-automation && flock -n .cron.lock ./.venv/bin/python -m bot --scheduled >> logs/cron.log 2>&1  # union-browser-automation, added 2026-08-07
+# [moved to adarsh 20261024-222420] 30 3 * * * /home/kapil/login_automation/RBL1-Bank-Statement/run_with_retry.sh >> /home/kapil/login_automation/RBL1-Bank-Statement/cron.log 2>&1  # RBL1-Bank-Statement
+# PNB corporate statement bot - 02:00 start, retries every 30 min until delivered
+# [moved to adarsh 20261024-222420] 0,30 2-23 * * * cd /home/kapil/login_automation/PNB-browser-automation && flock -n .cronlock ./.venv/bin/python main.py >> logs/cron.log 2>&1
+# --- WhatsApp Server Issue Fetcher: restart after reboot (added 2026-08-12) ---
+# The box rebooted 2026-08-12 08:24 and pm2 did not come back, so nginx served
+# 502 until restarted by hand. pm2 resurrect restores the saved process list.
+# DISABLED 2026-09-08 by Claude, per explicit user request: @reboot sleep 40 && cd /home/prachi/WA_server_issue_fetcher && APP_PORT=4545 APP_BASE_PATH=/wa-issue-fetcher ./deploy.sh >> /home/kapil/.pm2/wa-issue-fetcher-boot.log 2>&1
+# [moved to adarsh 20261024-222420] 0 3 * * * /home/kapil/login_automation/moneyart-browser-automation/run_cron.sh >> /home/kapil/login_automation/moneyart-browser-automation/logs/cron.log 2>&1  # moneyart-browser-automation
+# [moved to adarsh 20261024-222729] @reboot sleep 30 && cd /home/kapil/login_automation/levin-browser-automation && nohup ./venv/bin/uvicorn receiver:app --host 127.0.0.1 --port 18820 >> receiver.log 2>&1 &
+# [moved to adarsh 20261024-222729] @reboot sleep 45 && /home/kapil/login_automation/levin-browser-automation/dev_levin_tunnel_boot.sh >> /home/kapil/login_automation/levin-browser-automation/.tmp/dev_levin_tunnel.log 2>&1
+30 11 * * * $HOME/sssa_daily.sh >/dev/null 2>&1
+# [moved to adarsh 20261024-222729] @reboot /home/kapil/login_automation/idfc-browser-automation/run_receiver_boot.sh
+# Levin Fintech reports: 1AM start, retry every 30min until success (idempotent: no-op once done)
+# [moved to adarsh 20261024-222420] */30 1-23 * * * cd /home/kapil/login_automation/levin-browser-automation && flock -n /tmp/levin_report.lock ./venv/bin/python main.py >> automation.log 2>&1
+# --- SBI-OTP relay durability (added 2026-08-14 after the 2d5h silent outage) ---
+*/2 * * * * /home/kapil/eko/execution/dev_sbi_tunnel_boot.sh >> /home/kapil/eko/.tmp/dev_sbi_tunnel.log 2>&1
+*/2 * * * * /home/kapil/eko/execution/dev_wa_tunnel_boot.sh >> /home/kapil/eko/.tmp/dev_wa_tunnel.log 2>&1
+# [moved to adarsh 20261024-222420] */5 * * * * /home/kapil/eko/execution/sbi_sms_receiver_boot.sh >> /home/kapil/eko/.tmp/sbi_stmt_bot/sms_receiver.log 2>&1
+*/5 * * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/sbi_otp_relay_health.py --quiet >> /home/kapil/eko/.tmp/sbi_otp_relay_health.log 2>&1
+# [moved to adarsh 20261024-222729] @reboot sleep 60 && /home/kapil/login_automation/bank_automation_tracker/tracker_boot.sh >> /home/kapil/login_automation/bank_automation_tracker/boot_run.log 2>&1
+# [moved to adarsh 20261024-222729] @reboot sleep 40 && cd /home/kapil/login_automation/digikhata-enterpriseportal-automation && nohup ./venv/bin/uvicorn app:app --host 127.0.0.1 --port 5002 >> app_server_bg.log 2>&1 &
+# [moved to adarsh 20261024-222729] @reboot sleep 40 && cd /home/kapil/login_automation/indo-nepal-browser-automation && nohup ./venv/bin/uvicorn server:app --host 127.0.0.1 --port 5000 >> server_bg.log 2>&1 &
+# --- RedHat API dashboard + API server: restart after reboot (added 2026-08-16) ---
+#REMOVED-20260818 @reboot sleep 40 && cd /home/sourya/redhat_api_automation/server && nohup .venv/bin/uvicorn eko_provision.api:app --host 127.0.0.1 --port 8091 >> logs/api_bg.log 2>&1 &
+#REMOVED-20260818 @reboot sleep 45 && cd /home/sourya/redhat_api_automation/client && nohup /home/sourya/redhat_api_automation/server/.venv/bin/python -m http.server 4173 --directory dist --bind 127.0.0.1 >> /home/sourya/redhat_api_automation/server/logs/dashboard_bg.log 2>&1 &
+
+# --- RedHat API credential provisioning (sourya) ? 15-min cadence, 09:00?19:00 IST (2026-08-18) ---
+0,15,30,45 9-18 * * * cd /home/sourya/redhat_api_automation/server_creds_share && flock -n .cron.lock .venv/bin/python -m eko_provision.cli run-once >> logs/cron.log 2>&1
+0 19 * * * cd /home/sourya/redhat_api_automation/server_creds_share && flock -n .cron.lock .venv/bin/python -m eko_provision.cli run-once >> logs/cron.log 2>&1
+# --- IDFC-OTP relay durability (added 2026-08-19: @reboot-only start had no watchdog) ---
+# [moved to adarsh 20261024-222420] */2 * * * * IDFC_OTP_RECEIVER_PORT=18802 /home/kapil/login_automation/idfc-browser-automation/dev_idfc_tunnel_boot.sh >> /home/kapil/login_automation/idfc-browser-automation/.tmp/dev_idfc_tunnel.log 2>&1
+# [moved to adarsh 20261024-222420] */5 * * * * /home/kapil/login_automation/idfc-browser-automation/run_receiver_boot.sh >> /home/kapil/login_automation/idfc-browser-automation/.tmp/idfc_receiver.log 2>&1
+
+# ---- Added by Claude (RedHat API dashboard + APIs: restart after reboot), 2026-08-19 ----
+# Purely additive: three of our own processes only, under /home/sourya/redhat_api_automation.
+# Does not touch or affect any other cron line in this file.
+@reboot sleep 40 && cd /home/sourya/redhat_api_automation/server_creds_share && nohup .venv/bin/python -m uvicorn eko_provision.api:app --host 127.0.0.1 --port 8091 >> logs/api_bg.log 2>&1 &
+@reboot sleep 40 && cd /home/sourya/redhat_api_automation/server_issue_reply && nohup .venv/bin/python -m uvicorn eko_corpus.api:app --host 127.0.0.1 --port 8092 >> logs/api_bg.log 2>&1 &
+@reboot sleep 45 && cd /home/sourya/redhat_api_automation/client && nohup python3 -m http.server 4173 --directory dist --bind 127.0.0.1 >> dashboard_bg.log 2>&1 &
+# --- Axis-OTP relay durability (added 2026-08-20: @reboot-only start had no watchdog) ---
+# [moved to adarsh 20261024-222420] */5 * * * * /home/kapil/login_automation/axis-bank-statement-automation/run_receiver_boot.sh >> /home/kapil/login_automation/axis-bank-statement-automation/.tmp/axis_receiver_boot.log 2>&1
+# [moved to adarsh 20261024-222420] */2 * * * * /home/kapil/login_automation/axis-bank-statement-automation/dev_axis_tunnel_boot.sh >> /home/kapil/login_automation/axis-bank-statement-automation/.tmp/dev_axis_tunnel.log 2>&1
+# --- Levin/ICICI relay durability (added 2026-08-20: @reboot-only, no watchdog) ---
+# [moved to adarsh 20261024-222420] */5 * * * * /home/kapil/login_automation/levin-browser-automation/run_receiver_boot.sh >> /home/kapil/login_automation/levin-browser-automation/.tmp/levin_receiver_boot.log 2>&1
+# [moved to adarsh 20261024-222420] */2 * * * * /home/kapil/login_automation/levin-browser-automation/dev_levin_tunnel_boot.sh >> /home/kapil/login_automation/levin-browser-automation/.tmp/dev_levin_tunnel.log 2>&1
+# [moved to adarsh 20261024-222420] */5 * * * * /home/kapil/login_automation/icici-browser-automation/run_receiver_boot.sh >> /home/kapil/login_automation/icici-browser-automation/.tmp/icici_receiver_boot.log 2>&1
+# [moved to adarsh 20261024-222420] */2 * * * * /home/kapil/login_automation/icici-browser-automation/dev_icici_tunnel_boot.sh >> /home/kapil/login_automation/icici-browser-automation/.tmp/dev_icici_tunnel.log 2>&1
+# --- OTP relay spool-staleness alarm (added 2026-08-20): catches a silent phone, which no process watchdog can see ---
+# [moved to adarsh 20261024-222420] 17 * * * * cd /home/kapil/login_automation/relay-health && /home/kapil/login_automation/sbi_account_statement_automation/.venv/bin/python /home/kapil/login_automation/relay-health/relay_health.py --quiet >> /home/kapil/login_automation/relay-health/relay_health.log 2>&1
+
+# ---- Added by Claude (RedHat API Phase 2: partner-issue mail drafting), 2026-08-20 ----
+# Every 15 minutes, 24x7, on the owner request. flock -n .cron_phase2.lock -- NEVER Phase 1s
+# .cron.lock: sharing it would make a provisioning run vanish instead of queue.
+*/15 * * * * cd /home/sourya/redhat_api_automation/server_issue_reply && flock -n .cron_phase2.lock .venv/bin/python bin/corpus_auto_draft.py --write >> logs/phase2_cron.log 2>&1
+# [moved to adarsh 20261024-222420] 30 6 * * * cd /home/kapil/login_automation/bank_automation_tracker/report-tracker-backend && .venv/bin/python selfcheck.py --fix --quiet >> /home/kapil/login_automation/bank_automation_tracker/selfcheck.log 2>&1  # bank_automation_tracker selfcheck
+*/2 * * * * /home/sourya/redhat_api_automation/redhat_watchdog.sh >> /home/sourya/redhat_api_automation/watchdog.log 2>&1
+@reboot sleep 20 && /home/sourya/redhat_api_automation/redhat_watchdog.sh >> /home/sourya/redhat_api_automation/watchdog.log 2>&1
+# --- CSP dashboard telegram bot keepalive (added 2026-08-21, fixed 2026-08-25) ---
+# run_telegram_bot.sh relaunches the bot if it crashes; these entries make sure the
+# WRAPPER itself is always running, including after a reboot.
+#
+# Uses flock, NOT pgrep, deliberately. A "pgrep -f <name> || restart" one-liner cannot
+# work here: the restart half of the very same command line contains <name>, so pgrep
+# matches the cron command itself, always concludes the service is alive, and never
+# restarts anything. flock has no such problem - the first invocation holds the lock
+# and runs forever; every later invocation fails to acquire it and exits immediately.
+*/2 * * * * cd /home/shumit/sbikisok/dashboard_agent && flock -n .telegram_bot.lock ./run_telegram_bot.sh >/dev/null 2>&1 # csp-dashboard telegram bot keepalive
+@reboot sleep 40 && cd /home/shumit/sbikisok/dashboard_agent && flock -n .telegram_bot.lock ./run_telegram_bot.sh >/dev/null 2>&1 # csp-dashboard telegram bot boot-start
+0 2 * * * /home/shumit/ORCH_NEW/backup.sh
+
+# ---- server_issue_reply2: partner-issue mail drafting (added 2026-08-26; schedule updated 2026-08-27) ----
+# 24x7, 1.5-hour gap between runs (16 runs/day). Drafts only -- creates unsent Gmail drafts for
+# a human to review and send; never calls messages().send() (see gmail/client.py). Self-contained
+# run.sh does its own cd + flock (.cron.lock inside this directory only, so it cannot collide
+# with server_creds_share's or server_issue_reply's own separate lock files in their own dirs).
+# Cron has no native "every 90 minutes" step, so this is two entries: on the hour every 3h, and
+# offset 30 past every 3h -- gives an exact, evenly-spaced 90-min gap through midnight too:
+# 00:00, 01:30, 03:00, 04:30, ... 21:00, 22:30, then wraps to 00:00.
+#PAUSED-20260827 needs claude CLI installed + logged in as sourya.kumar.intern@eko.co.in first -- 0 0,3,6,9,12,15,18,21 * * * /home/sourya/redhat_api_automation/server_issue_reply2/run.sh
+#PAUSED-20260827 needs claude CLI installed + logged in as sourya.kumar.intern@eko.co.in first -- 30 1,4,7,10,13,16,19,22 * * * /home/sourya/redhat_api_automation/server_issue_reply2/run.sh
+
+# --- SMB Bank Load-in report (sql-report-automation, added 2026-08-26). Single
+# nightly run at 01:00 IST, deliberately no retry line. The project holds its own
+# per-job lock and idempotency marker, so no flock wrapper is needed. ---
+# [moved to adarsh 20261024-222420] 0 1 * * * cd /home/kapil/login_automation/sql-report-automation && venv/bin/python cli.py --all >> /home/kapil/login_automation/sql-report-automation/cron.log 2>&1
+# --- CSP dashboard: keep current-month Transaction file linked to the pipeline's copy ---
+# The Transaction sheet outgrows Telegram's 20 MiB bot-download limit partway through
+# each month, so it can't be shipped via the bot. Both projects are on this same rack,
+# so dashboard_agent just symlinks the pipeline's own file instead. Runs hourly so a
+# new month's filename (e.g. Transaction Sep'26.xlsx) gets linked as soon as it appears.
+17 * * * * cd /home/shumit/sbikisok/dashboard_agent && .venv_dash/bin/python ensure_txn_link.py >> txn_link.log 2>&1 # csp-dashboard txn symlink
+# --- csp-dashboard-migration service keepalives (flock-based, fixed 2026-08-29) ---
+# Replaces a 'pgrep -f X || restart' form that self-matched its own cron command line
+# and therefore never restarted anything. flock is immune to that. The */2 schedule also
+# covers reboot, so no separate @reboot entries are required.
+*/2 * * * * cd /home/shumit/sbikisok/dashboard_agent && flock -n .serve.lock .venv_dash/bin/python -m http.server 8899 --bind 127.0.0.1 >> serve_test2.log 2>&1 # csp-dashboard-migration serve keepalive
+*/2 * * * * cd /home/shumit/sbikisok/dashboard_agent && flock -n .zoho.lock .venv_dash/bin/python zoho_proxy.py >> zoho_test.log 2>&1 # csp-dashboard-migration zoho keepalive
+# --- S1.2/S1.4 armed 2026-09-02: the un-ignorable channel (daily verdict + Monday digest) ---
+25 7 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/daily_beacon.py >> /home/kapil/eko/.tmp/daily_beacon.log 2>&1
+40 7 * * 1 cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/weekly_digest.py >> /home/kapil/eko/.tmp/weekly_digest.log 2>&1
+# --- S6a drift probe armed 2026-09-02: runs BEFORE the 07:05 daily check reads it ---
+55 6 * * * cd /home/kapil/eko && PYTHONPATH=. .venv/bin/python execution/box_drift_probe.py --anchor 5114d922 --bare-repo /home/kapil/eko-central.git >> /home/kapil/eko/.tmp/box_drift.log 2>&1
+
+# --- Eko Brain (:18801) reboot durability 2026-09-08: the Brain had NO @reboot line and was
+# only ever hand-started, so the 11:50 IST reboot left it down. boot.sh self-guards against
+# double-binding the port, so a re-fire is safe.
+@reboot sleep 40 && nohup /home/kapil/eko/eko_brain/boot.sh >> /home/kapil/eko/.tmp/eko_brain.log 2>&1 &
+
+# ---- server_issue_reply3: partner-issue diagnosis + direct reply (added 2026-09-10) ----
+# 24x7, 15-minute gap (*/15 * * * *, was hourly until 2026-10-12, owner request). ARMED 2026-09-10 16:38 IST on owner instruction:
+# SEND_REPLIES=1, so a reply passing every gate is DELIVERED to the partner, unattended.
+# Previous .env is .env.bak-20260910-163852; set SEND_REPLIES=0 there to stand it down.
+# Read data/logs/runs.log to see what went out -- every block carries the send decision,
+# the idempotency fingerprint and the sent message id.
+# flock -n .cron_r3.lock is its own lock file in this directory, so it cannot collide with
+# server_creds_share's .cron.lock or server_issue_reply/server_issue_reply2's own locks.
+*/15 * * * * cd /home/sourya/redhat_api_automation/server_issue_reply3 && flock -n .cron_r3.lock .venv/bin/python scripts/run_pipeline.py >> data/logs/cron.log 2>&1
+@reboot sleep 30 && /usr/bin/tailscale funnel --bg 6060
+
+# --- SBI Daily Pipeline (login -> download 13 reports -> email the day's set) ---
+# Armed 2026-09-15 on request. ONE attempt a day, deliberately: live_run.py has no
+# per-day marker, so a retry window would re-download and re-EMAIL a day already
+# delivered. Retimed 09:45 -> 07:00 IST on 2026-09-22 at the owner's request.
+# WARNING: 09:45 was chosen deliberately. This lane reads the SHARED spool
+# /home/kapil/eko/.tmp/sbi_stmt_bot/sms_inbox, and the relay handset freezes
+# overnight (OEM battery manager): on 2026-09-08..11 envelopes only began
+# arriving ~09:41, once someone physically touched the phone. A 07:00 run can
+# therefore pass 'credentials accepted' and then die at stage otp after the
+# 420s wait. If that happens it is the PHONE, not the portal - fix is per-phone:
+# Battery -> Unrestricted, Autostart ON, lock the app in Recents.
+#
+# Wrong USERNAME/PASSWORD can BLOCK the SBI corporate user after ~3 submissions, so
+# a rejection is latched to .state/credentials_rejected.marker and every later run
+# refuses to contact the portal until a human fixes .env and deletes it. A latched
+# tick exits 3 without launching a browser. See test_credential_latch.py.
+#
+# flock -n guards against a slow run still holding the session at the next tick.
+# [moved to adarsh 20261024-222420] 0 7 * * * cd /home/kapil/login_automation/sbi_daily_pipeline && flock -n .cron.lock ./venv/bin/python live_run.py >> /home/kapil/login_automation/sbi_daily_pipeline/logs/cron.log 2>&1
+
+# --- YONO SBI scoped trigger API (api.py on :18812), added 2026-09-17 ---
+# Starts ONE bot on demand behind its own token, so an external integrator never
+# needs TRACKER_RUN_KEY (which can launch all 19 automations). No bank contact by
+# itself; it only shells out to the same main.py cron runs.
+#
+# flock inside the script means the first invocation serves forever and every later
+# one exits at once -- which also covers reboot, so no separate @reboot line.
+# [moved to adarsh 20261024-222420] */2 * * * * /home/kapil/login_automation/yonosbi-automation/run_api_boot.sh >> /home/kapil/login_automation/yonosbi-automation/logs/api.log 2>&1
+@reboot sleep 40 && cd /home/sourya/redhat_api_automation/server_issue_reply3 && nohup .venv/bin/python -m uvicorn --factory app.api.factory:create_app --host 127.0.0.1 --port 8093 >> data/logs/api_bg.log 2>&1 &
+
+# --- mirror the internal-side FLET CSVs to neutral ground (added 2026-09-22) ---
+# The recon feeder reads /srv/eko/simplibank-reports; sql-report-automation writes
+# to /home/kapil/... which himanshu cannot traverse (0750). Runs after the 01:00 job.
+# [moved to adarsh 20261024-222420] 30 1 * * * /home/kapil/bin/mirror_simplibank_reports.sh >> /home/kapil/login_automation/simplibank-reports/mirror.log 2>&1
+
+# --- WhatsApp daily nudge send (added 2026-09-28): pulls todays real, acknowledged WhatsApp nudges from TARA and sends via the whatsapp-bulk-sender MCP endpoint. 11:30 IST = ~1hr after TARAs own daily agent sweep/auto-ack, so todays plan is ready. flock avoids overlap if a run is still going. ---
+10 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .cron.lock bash -c 'set -a; source .env; set +a; .venv/bin/python daily_whatsapp_send.py' >> daily_send_cron.log 2>&1
+*/10 * * * * python3 /home/kapil/tara_mirror/mirror_csp_data.py >> /home/kapil/tara_mirror/mirror.log 2>&1
+*/20 * * * * TRANSACTION_DATA_DIR_HOST=/home/deepanshu/CSP_BALANCE_INTELLIGENCE/data /home/deepanshu/CSP_BALANCE_INTELLIGENCE/scripts/sync_transaction_sheet.sh >> /home/deepanshu/CSP_BALANCE_INTELLIGENCE/txn_sync.log 2>&1
+8,28,48 * * * * docker compose -f /home/deepanshu/CSP_BALANCE_INTELLIGENCE/compose.yml exec -T -w /app/dbt worker-calling-sheet dbt run --project-dir /app/dbt --profiles-dir /app/dbt >> /home/deepanshu/CSP_BALANCE_INTELLIGENCE/dbt_run.log 2>&1
+10,30,50 * * * * docker compose -f /home/deepanshu/CSP_BALANCE_INTELLIGENCE/compose.yml exec -T worker-calling-sheet python app/manage.py sync_monthly_summary >> /home/deepanshu/CSP_BALANCE_INTELLIGENCE/dbt_run.log 2>&1
+
+# SBI KIOSK settlement -- end-of-day reconciliation (added 2026-10-08).
+# READ-ONLY: it never logs in to the portal, uploads, or closes a ticket.
+# Mails the day's reconciled report; exits 1 when the day does not reconcile.
+# [moved to adarsh 20261024-222420] 30 5 * * * cd /home/kapil/login_automation/yonosbi-automation && flock -n /home/kapil/login_automation/yonosbi-automation/logs/.cron.lock ./venv/bin/python main.py --phase full >> /home/kapil/login_automation/yonosbi-automation/logs/cron.log 2>&1
+# [moved to adarsh 20261024-222420] 0,30 6-21 * * * cd /home/kapil/login_automation/yonosbi-automation && flock -n /home/kapil/login_automation/yonosbi-automation/logs/.cron.lock ./venv/bin/python main.py --phase cycle --today >> /home/kapil/login_automation/yonosbi-automation/logs/cron.log 2>&1
+# --- TARA email sender (added 2026-10-15): picks up queued Workspace invite emails and sends them through the EKO email platform. Needs EKO_MAIL_API_KEY in .env; without it the script exits quietly and emails stay queued. flock avoids overlap. ---
+*/5 * * * * cd /home/shumit/ORCH_NEW/senders && flock -n .email.lock bash -c "set -a; source .env; set +a; .venv/bin/python email_sender.py" >> email_send.log 2>&1
+# --- TARA daily CSP email send (added 2026-10-15): collects the day's planned emails into an Excel sheet (email_sheets/) and sends each through the EKO email platform over MCP, one per CSP per day. 11:20 IST = after the 10:40 planning run; 12:00 only retries what could not reach the platform (idempotent: sent/failed are never resent). flock avoids overlap. ---
+20 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .daily_email.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_email_send.py" >> daily_email_cron.log 2>&1
+0 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .daily_email.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_email_send.py" >> daily_email_cron.log 2>&1
+# --- TARA Login Day calls (added 2026-10-15): every 5 min between 9:00 and 18:55 IST, hands due login-day calls to the Voxbot voice AI. Does nothing (exits quietly, claims nothing) until VOXBOT_CLIENT_ID / VOXBOT_CLIENT_SECRET are in .env, and the script itself refuses outside 09:00-19:00. flock avoids overlap. ---
+*/5 9-18 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .voxbot.lock bash -c "set -a; source .env; set +a; .venv/bin/python voxbot_login_day_send.py" >> login_day_cron.log 2>&1
+# AUTOGMAP: refresh growth-agent business data from Tara (read-only, totals), after Sumit sheets update at 04:00
+30 4 * * * /home/mansi/AUTOGMAP/scripts/refresh_business_context.sh >> /home/kapil/autogmap_business_context.log 2>&1
+0 8,14,20 * * * /home/shumit/ORCH_NEW/backup.sh   # TARA database backup, 3 more times a day (02:00 is the original line)
+50 8 * * * python3 /home/shumit/ORCH_NEW/export_scheme_snapshot.py >> /home/shumit/ORCH_NEW/export_scheme_snapshot.log 2>&1   # TARA: SBI official scheme counts -> ops_feed, before the 09:15 source sync
+*/2 * * * * cd /home/shumit/sbikisok/csp_portal/app && PORTAL_PREFIX=/csp-dashboard flock -n /home/shumit/sbikisok/csp_portal/portal.lock /home/shumit/sbikisok/dashboard_agent/.venv_dash/bin/python serve.py >> /home/shumit/sbikisok/csp_portal/data/portal.log 2>&1 # csp_portal service (login portal, loopback 8905)
+*/10 * * * * cd /home/shumit/sbikisok/csp_portal/app && flock -n /home/shumit/sbikisok/csp_portal/publish.lock /home/shumit/sbikisok/dashboard_agent/.venv_dash/bin/python publish_portal.py >> /home/shumit/sbikisok/csp_portal/data/publish.log 2>&1 # csp_portal safe publish
+*/2 * * * * /home/shumit/sbikisok/solar_panel/start.sh
+# --- TARA daily leadership report (added 2026-12-02): the day planned vs what happened, mailed to the leaders in leader_report_to.txt at 12:00 IST; 12:30 only retries anyone not yet dealt with (never resends). flock avoids overlap. ---
+0 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .leader_report.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_leader_report.py" >> leader_report_cron.log 2>&1
+30 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .leader_report.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_leader_report.py" >> leader_report_cron.log 2>&1
+# --- TARA daily RM and product-owner mails (added 2026-12-02): morning 11:00 IST = what today asks of you (after the 10:50 RM plan); noon 12:05 IST = what happened on your plan yesterday + request for reasons. Each person once a day; a re-run never resends. ---
+0 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind morning" >> rm_mails_cron.log 2>&1
+30 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind morning" >> rm_mails_cron.log 2>&1
+5 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind noon" >> rm_mails_cron.log 2>&1
+35 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind noon" >> rm_mails_cron.log 2>&1
+# --- TARA inbox watcher (added 2026-12-07): reads tara@eko.co.in every 2h 09-21 IST, acknowledges/answers LEADERS only, digest to Sumit. flock avoids overlap. ---
+5 9-21/2 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .inbox_watch.lock bash -c "set -a; source .env; set +a; .venv/bin/python inbox_watch.py --send-from 2026-12-08" >> inbox_watch_cron.log 2>&1
+@reboot sleep 15 && /home/shumit/gmail-mcp-server/start.sh >> /home/shumit/gmail-mcp-server/logs/server.log 2>&1 &

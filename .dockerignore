@@ -1,0 +1,19 @@
+# Keeps the image small and free of data and secrets. (There was no .dockerignore before: the image once carried 5 GB of data.)
+.git
+.github
+data
+senders
+ops
+legacy
+docs
+tests
+**/node_modules
+.env
+.env.*
+*.bak*
+*.log
+.DS_Store
+.claude
+.factory-e2e*
+test-results
+playwright-report

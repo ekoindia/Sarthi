@@ -1,0 +1,1328 @@
+<title>Eko Factory · Agent Plans</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============================================================
+   EKO FACTORY DESIGN LANGUAGE — tokens v1.0  (reused verbatim from index.html)
+   ============================================================ */
+:root{
+  --brand:#e5670f; --brand-strong:#c1520a; --brand-soft:#fce9d9; --gold:#b98811;
+  --bg:#fbf8f5; --surface:#ffffff; --surface-2:#f4f0eb;
+  --ink:#1a1613; --ink-soft:#4b443d; --ink-mute:#7a6f64;
+  --line:#e9e2d9; --line-strong:#ddd4c6;
+  --verified-fg:#127a38; --verified-soft:#e2f2e7; --verified-line:#bfe0cb;
+  --running-fg:#2452c0;  --running-soft:#e4eafa;  --running-line:#c7d3f2;
+  --parked-fg:#8a6410;   --parked-soft:#faf1dd;   --parked-line:#ecdcae;
+  --failed-fg:#c0392b;   --failed-soft:#fbe7e3;   --failed-line:#eebcb4;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --f-display:40px; --f-h1:32px; --f-h2:24px; --f-body:15px; --f-label:11px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  --r-chip:4px; --r-ctrl:8px; --r-card:12px; --r-sheet:16px;
+  --e1:0 1px 2px rgba(26,22,19,.06);
+  --e2:0 1px 2px rgba(26,22,19,.05),0 4px 14px rgba(26,22,19,.07);
+  --e3:0 10px 34px rgba(26,22,19,.14);
+  /* channel accents (this surface) */
+  --ch-sms:#2452c0; --ch-whatsapp:#127a38; --ch-email:#b98811; --ch-call:#c0392b;
+}
+[data-theme="dark"]{
+  --bg:#16120f; --surface:#201a15; --surface-2:#2a231d;
+  --ink:#f3ede5; --ink-soft:#d6cabb; --ink-mute:#9a8e80;
+  --line:#332a22; --line-strong:#3f342a;
+  --brand:#f0752a; --brand-soft:#3a2413;
+  --verified-soft:#15271c; --verified-line:#255a3a;
+  --running-soft:#161f34; --running-line:#2c447e;
+  --parked-soft:#2c2413; --parked-line:#5a4a1f;
+  --failed-soft:#301813; --failed-line:#6b3229;
+  --ch-sms:#6f97e8; --ch-whatsapp:#4bbd7c; --ch-email:#d7ab4a; --ch-call:#e08072;
+  --e1:0 1px 2px rgba(0,0,0,.3);
+  --e2:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.35);
+  --e3:0 10px 34px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);
+  font-size:var(--f-body);line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit}
+::selection{background:var(--brand-soft);color:var(--brand-strong)}
+.mono{font-family:var(--mono)}
+
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;
+  display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px}
+.brand .mark{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center;box-shadow:var(--e1);flex:none}
+.brand .mark svg{width:19px;height:19px}
+.brand .name{font-weight:600;font-size:14px;letter-spacing:-.01em;line-height:1.1}
+.brand .name small{display:block;color:var(--ink-mute);font-weight:500;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;margin-top:2px}
+.nav-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-mute);font-weight:600;padding:14px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-ctrl);color:var(--ink-soft);
+  font-weight:500;font-size:14px;border:none;background:none;width:100%;text-align:left;transition:background .12s}
+.nav-item:hover{background:var(--surface-2)}
+.nav-item.active{background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.nav-item .ic{width:18px;height:18px;flex:none;opacity:.9}
+.nav-item .badge{margin-left:auto;font-size:11px;font-weight:600;background:var(--running-soft);color:var(--running-fg);
+  border-radius:20px;padding:1px 7px;border:1px solid var(--running-line);font-variant-numeric:tabular-nums}
+.sidebar .spacer{flex:1;min-height:12px}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.themebtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r-ctrl);
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);font-size:13px;font-weight:500}
+.themebtn:hover{border-color:var(--line-strong)}
+.side-user{display:flex;align-items:center;gap:9px;padding:8px 10px;margin-top:6px}
+.side-user .av{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.side-user .who{font-size:12.5px;line-height:1.2}
+.side-user .who b{font-weight:600}
+.side-user .who span{color:var(--ink-mute);font-size:11px}
+
+/* ---------- Main / top bar ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 32px;display:flex;align-items:center;gap:16px}
+.topbar .grow{flex:1}
+.bizswitch{position:relative}
+.bizswitch>button{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:var(--r-ctrl);padding:7px 11px;font-size:13px;font-weight:600;color:var(--ink);box-shadow:var(--e1)}
+.bizswitch>button:hover{border-color:var(--ink-mute)}
+.bizswitch .bs-ic{width:22px;height:22px;border-radius:6px;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.bizswitch .bs-lbl small{display:block;font-size:10px;color:var(--ink-mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-align:left}
+.bizswitch .bs-lbl b{font-weight:600}
+.bizswitch .chev{width:15px;height:15px;color:var(--ink-mute)}
+.bizmenu{position:absolute;top:calc(100% + 6px);left:0;min-width:260px;background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:var(--r-card);box-shadow:var(--e3);padding:6px;z-index:40;display:none}
+.bizmenu.on{display:block}
+.bizmenu .mi{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:9px 10px;border-radius:var(--r-ctrl);text-align:left;font-size:13px;color:var(--ink-soft)}
+.bizmenu .mi:hover{background:var(--surface-2)}
+.bizmenu .mi.on{background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.bizmenu .mi .mm{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none;background:var(--surface-2);color:var(--ink-mute)}
+.bizmenu .mi.on .mm{background:var(--brand);color:#fff}
+.bizmenu .mi span{flex:1}
+.bizmenu .mi small{color:var(--ink-mute);font-size:11px;font-weight:500}
+.bizmenu .sep{height:1px;background:var(--line);margin:5px 4px}
+.bizmenu .mh{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-mute);font-weight:700;padding:8px 10px 4px}
+.top-pill{font-size:12px;color:var(--ink-mute);display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--verified-fg);flex:none}
+.iconbtn{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-ctrl);color:var(--ink-soft);position:relative}
+.iconbtn:hover{border-color:var(--line-strong);color:var(--ink)}
+.iconbtn .nb{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;background:var(--brand);color:#fff;font-size:10px;font-weight:700;border-radius:9px;display:grid;place-items:center;border:2px solid var(--bg)}
+
+.page{padding:24px 32px 72px;max-width:1320px;width:100%}
+.view{display:none}
+.view.active{display:block}
+
+/* ---------- Section scaffolding ---------- */
+.sec-intro{margin-bottom:20px}
+.sec-intro p{color:var(--ink-soft);font-size:13.5px;margin:6px 0 0;max-width:720px}
+.h2{font-size:var(--f-h2);font-weight:600;letter-spacing:-.02em;margin:0}
+.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--brand-strong)}
+
+/* ---------- Buttons ---------- */
+.btn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--r-ctrl);
+  padding:8px 14px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:.12s;box-shadow:var(--e1)}
+.btn:hover{border-color:var(--ink-mute)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
+.btn.ghost{box-shadow:none;background:transparent;border-color:transparent;color:var(--ink-soft)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger{color:var(--failed-fg);border-color:var(--failed-line);background:var(--failed-soft)}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+.btn.lg{padding:10px 18px;font-size:14.5px}
+.btn .ic{width:15px;height:15px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* ---------- Chips / segmented ---------- */
+.filters{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filter-row > .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-mute);font-weight:600;width:92px;flex:none}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-ctrl);padding:3px;gap:2px;flex-wrap:wrap}
+.chip{border:none;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:500;padding:5px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;transition:.1s;white-space:nowrap}
+.chip:hover{color:var(--ink)}
+.chip.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--e1)}
+.chip .cdot{width:8px;height:8px;border-radius:2px;flex:none}
+.chip.on.stat-verified{color:var(--verified-fg)} .chip .cdot.verified{background:var(--verified-fg)}
+.chip.on.stat-running{color:var(--running-fg)}   .chip .cdot.running{background:var(--running-fg)}
+.chip.on.stat-parked{color:var(--parked-fg)}     .chip .cdot.parked{background:var(--parked-fg)}
+.chip.on.stat-failed{color:var(--failed-fg)}     .chip .cdot.failed{background:var(--failed-fg)}
+.chip .ct{font-size:11px;color:var(--ink-mute);font-variant-numeric:tabular-nums;background:var(--surface-2);border-radius:10px;padding:0 6px;margin-left:2px}
+.chip.on .ct{background:var(--surface-2)}
+.reset{font-size:12.5px;color:var(--brand-strong);background:none;border:none;font-weight:600;padding:5px 6px}
+.reset:hover{text-decoration:underline}
+
+/* ---------- Status pills / tags / channels ---------- */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:var(--r-chip);padding:2px 9px;border:1px solid;white-space:nowrap}
+.pill .pd{width:7px;height:7px;border-radius:50%}
+.st-verified{color:var(--verified-fg);background:var(--verified-soft);border-color:var(--verified-line)} .st-verified .pd{background:var(--verified-fg)}
+.st-running{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)} .st-running .pd{background:var(--running-fg)}
+.st-parked{color:var(--parked-fg);background:var(--parked-soft);border-color:var(--parked-line)} .st-parked .pd{background:var(--parked-fg)}
+.st-failed{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)} .st-failed .pd{background:var(--failed-fg)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:var(--r-chip);padding:2px 8px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft)}
+.tag.type-monthly{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)}
+.tag.type-one_time{color:var(--parked-fg);background:var(--parked-soft);border-color:var(--parked-line)}
+.chanbadge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:var(--r-chip);padding:2px 8px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft)}
+.chanbadge .ci{width:13px;height:13px}
+.chanbadge.SMS{color:var(--ch-sms)} .chanbadge.WhatsApp{color:var(--ch-whatsapp)} .chanbadge.Email{color:var(--ch-email)}
+.chanbadge.Call{color:var(--ch-call);background:var(--failed-soft);border-color:var(--failed-line)}
+.prio{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:var(--r-chip);padding:1px 7px;border:1px solid}
+.prio.Urgent{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)}
+.prio.High{color:var(--brand-strong);background:var(--brand-soft);border-color:var(--brand-soft)}
+.prio.Normal{color:var(--ink-mute);background:var(--surface-2);border-color:var(--line)}
+
+/* progress track */
+.track{height:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.track > i{display:block;height:100%;border-radius:20px;transition:width .5s}
+.pace-on_track > i,.pace-achieved > i{background:var(--verified-fg)}
+.pace-at_risk > i{background:var(--parked-fg)} .pace-missed > i{background:var(--failed-fg)}
+.pace-lbl{font-weight:600}
+.pace-lbl.on_track,.pace-lbl.achieved{color:var(--verified-fg)}
+.pace-lbl.at_risk{color:var(--parked-fg)} .pace-lbl.missed{color:var(--failed-fg)}
+
+/* ---------- Overview board ---------- */
+.overview-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.chan-legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink-soft);
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctrl);padding:8px 13px;box-shadow:var(--e1)}
+.chan-legend .lg{display:flex;align-items:center;gap:6px}
+.chan-legend .lg i{width:9px;height:9px;border-radius:50%;display:block}
+.grp{margin-bottom:26px}
+.grp-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.grp-head h3{margin:0;font-size:15px;font-weight:600}
+.grp-head .gsub{font-size:12px;color:var(--ink-mute)}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(370px,1fr));gap:16px}
+
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e1);
+  display:flex;flex-direction:column;overflow:hidden;transition:.15s;position:relative;cursor:pointer}
+.pcard:hover{box-shadow:var(--e2);border-color:var(--line-strong);transform:translateY(-1px)}
+.pcard.acc-verified{border-top:3px solid var(--verified-fg)}
+.pcard.acc-running{border-top:3px solid var(--running-fg)}
+.pcard.acc-parked{border-top:3px solid var(--parked-fg)}
+.pcard.acc-failed{border-top:3px solid var(--failed-fg)}
+.pcard .new-flag{position:absolute;top:0;right:0;background:var(--brand);color:#fff;font-size:9.5px;font-weight:700;
+  letter-spacing:.05em;padding:2px 9px;border-bottom-left-radius:9px;text-transform:uppercase}
+.pc-head{padding:14px 16px 12px}
+.pc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pc-me{font-weight:600;font-size:15px;line-height:1.15}
+.pc-me small{display:block;color:var(--ink-mute);font-weight:500;font-size:11px;font-family:var(--mono);margin-top:3px}
+.pc-attrs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pc-attrs .mut{font-size:11px;color:var(--ink-mute)}
+/* goals block */
+.pc-goals{padding:0 16px 12px;display:flex;flex-direction:column;gap:11px}
+.goalrow .gr-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:5px}
+.goalrow .gr-name{font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;min-width:0}
+.goalrow .gr-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goalrow .gr-pct{font-variant-numeric:tabular-nums;font-weight:700;flex:none}
+.goalrow .gr-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-mute);margin-top:5px}
+/* plan strip */
+.pc-strip{padding:12px 16px;background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.strip-lbl{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--ink-mute);font-weight:700;margin-bottom:12px}
+.strip-lbl .cad{text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink-soft)}
+.strip{position:relative;height:34px;margin:0 4px}
+.strip .rail{position:absolute;left:0;right:0;top:9px;height:2px;background:var(--line-strong);border-radius:2px}
+.strip .todayline{position:absolute;top:-2px;width:2px;height:24px;background:var(--brand);opacity:.55;border-radius:2px}
+.strip .todayline::after{content:"today";position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--brand-strong);font-weight:700;white-space:nowrap}
+.strip .nd{position:absolute;top:2px;width:16px;height:16px;border-radius:50%;transform:translateX(-50%);
+  border:2px solid var(--surface);box-shadow:0 0 0 1.5px var(--dotc);display:grid;place-items:center}
+.strip .nd i{width:7px;height:7px;border-radius:50%;background:var(--dotc);display:block}
+.strip .nd.past i{opacity:1}
+.strip .nd.planned{background:var(--surface-2)}.strip .nd.planned i{background:transparent;border:1.5px solid var(--dotc);width:8px;height:8px}
+.strip .nd.now{box-shadow:0 0 0 2px var(--dotc),0 0 0 6px color-mix(in srgb,var(--dotc) 22%,transparent)}
+.strip .nd .dt{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:8.5px;color:var(--ink-mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* next nudge callout */
+.pc-next{padding:12px 16px;display:flex;align-items:center;gap:11px}
+.pc-next .nx-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+.pc-next .nx-body{flex:1;min-width:0}
+.pc-next .nx-k{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-mute);font-weight:700}
+.pc-next .nx-t{font-size:12.5px;color:var(--ink);font-weight:500;margin-top:2px;line-height:1.35}
+.pc-next .nx-when{font-size:11px;color:var(--ink-mute);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.withheld{margin:0 16px 14px;background:var(--parked-soft);border:1px solid var(--parked-line);border-radius:var(--r-ctrl);
+  padding:10px 12px;font-size:12px;color:var(--parked-fg);display:flex;gap:9px;align-items:flex-start}
+.withheld.fail{background:var(--failed-soft);border-color:var(--failed-line);color:var(--failed-fg)}
+.withheld b{font-weight:700}
+.pc-foot{padding:11px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;background:var(--surface)}
+.pc-foot .ack-state{font-size:11.5px;color:var(--verified-fg);font-weight:600;display:flex;align-items:center;gap:5px}
+.pc-foot .grow{flex:1}
+.pc-foot .openx{font-size:12px;color:var(--brand-strong);font-weight:600;display:flex;align-items:center;gap:4px}
+
+/* ---------- Detail workspace ---------- */
+.crumbs{font-size:12.5px;color:var(--ink-mute);display:flex;align-items:center;gap:7px;margin-bottom:14px}
+.crumbs button{border:none;background:none;color:var(--brand-strong);font-weight:600;font-size:12.5px;padding:0;display:inline-flex;align-items:center;gap:5px}
+.crumbs button:hover{text-decoration:underline}
+.crumbs .sep{color:var(--line-strong)}
+.dwrap{display:block}
+.dhead{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.dhead .av{width:54px;height:54px;border-radius:var(--r-card);background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;font-size:19px;font-weight:700;flex:none}
+.dhead .dh-main{flex:1;min-width:240px}
+.dhead .dh-title{font-size:22px;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dhead .dh-sub{font-size:12.5px;color:var(--ink-mute);margin-top:5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dhead .dh-sub .mono{font-size:12px}
+.dhead .dh-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dhead .verc{font-size:11px;color:var(--ink-mute);font-family:var(--mono)}
+
+.dgoals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:16px}
+.dgoal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 15px;box-shadow:var(--e1)}
+.dgoal .dg-top{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.dgoal .dg-name{font-weight:600;font-size:13.5px;flex:1;min-width:0}
+.dgoal .dg-nums{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;margin-bottom:6px}
+.dgoal .dg-nums b{font-size:15px;font-weight:600}
+.dgoal .dg-nums em{font-style:normal;color:var(--ink-mute)}
+.dgoal .dg-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-mute);margin-top:7px}
+
+.rationale{background:linear-gradient(180deg,var(--surface),var(--surface));border:1px solid var(--line);
+  border-left:3px solid var(--brand);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--e1);margin-bottom:16px}
+.rationale h3{margin:0 0 4px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.rationale h3 .aic{width:22px;height:22px;border-radius:6px;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;flex:none}
+.rationale .r-body{font-size:13.5px;color:var(--ink-soft);line-height:1.55;margin-top:8px}
+.rationale .r-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}
+.rationale .r-meta .mtag{font-size:11.5px;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-chip);padding:3px 9px;display:inline-flex;align-items:center;gap:6px}
+.rationale .r-meta .mtag b{color:var(--ink);font-weight:600}
+
+.dcols{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--e1)}
+.panel > .p-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.panel h3{margin:0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.panel .p-sub{font-size:12px;color:var(--ink-mute);margin:2px 0 14px}
+.panel .p-head .grow{flex:1}
+
+/* nudge sequence */
+.nseq{position:relative;padding-left:8px}
+.nblock{position:relative;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);margin-bottom:13px;overflow:hidden;box-shadow:var(--e1)}
+.nblock.lchan-SMS{border-left:3px solid var(--ch-sms)} .nblock.lchan-WhatsApp{border-left:3px solid var(--ch-whatsapp)}
+.nblock.lchan-Email{border-left:3px solid var(--ch-email)} .nblock.lchan-Call{border-left:3px solid var(--ch-call)}
+.nb-top{display:flex;align-items:center;gap:9px;padding:11px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.nb-seq{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.nb-when{font-size:12px;font-weight:600;color:var(--ink)}
+.nb-when small{color:var(--ink-mute);font-weight:500}
+.nb-top .grow{flex:1}
+.nb-status{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:20px;border:1px solid}
+.nb-status.past{color:var(--ink-mute);background:var(--surface);border-color:var(--line)}
+.nb-status.now{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)}
+.nb-status.planned{color:var(--parked-fg);background:var(--parked-soft);border-color:var(--parked-line)}
+.nb-status.hold{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)}
+.nb-body{padding:13px 14px;display:flex;flex-direction:column;gap:9px}
+.nx{font-size:13px;line-height:1.45;display:grid;grid-template-columns:44px 1fr;gap:10px}
+.nx .k{font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--ink-mute);padding-top:2px}
+.nx.what .k{color:var(--brand-strong)} .nx.what .txt{color:var(--ink);font-weight:500}
+.nx .txt{color:var(--ink-soft)}
+.nx .txt .cite{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.nb-foot{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 13px;align-items:center}
+.nb-foot .sw{font-size:11px;color:var(--ink-mute);display:inline-flex;align-items:center;gap:5px}
+.callhold{margin:0 14px 13px;background:var(--failed-soft);border:1px solid var(--failed-line);border-radius:var(--r-ctrl);padding:9px 11px;font-size:11.5px;color:var(--failed-fg);display:flex;gap:8px;align-items:flex-start}
+.callhold b{font-weight:700}
+
+/* achievement timeline */
+.tl{position:relative;margin-top:4px;padding-left:6px}
+.tl .ev{position:relative;padding:0 0 16px 22px;border-left:2px solid var(--line);margin-left:5px}
+.tl .ev:last-child{border-left-color:transparent;padding-bottom:0}
+.tl .ev::before{content:"";position:absolute;left:-7px;top:1px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--ink-mute)}
+.tl .ev.up::before{border-color:var(--verified-fg);background:var(--verified-fg)}
+.tl .ev.flat::before{border-color:var(--parked-fg);background:var(--parked-fg)}
+.tl .ev.down::before{border-color:var(--failed-fg);background:var(--failed-fg)}
+.tl .ev.now::before{border-color:var(--brand);background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+.tl .ev .dt{font-size:11px;font-family:var(--mono);color:var(--ink-mute)}
+.tl .ev .val{font-weight:600;font-size:13px;margin:1px 0 2px}
+.tl .ev .val em{font-style:normal;color:var(--ink-mute);font-weight:500;font-size:12px}
+.tl .ev .eff{font-size:12px;color:var(--ink-soft);line-height:1.4}
+.tl .ev .eff b{color:var(--brand-strong);font-weight:600}
+
+/* feedback trail */
+.ftrail{display:flex;flex-direction:column;gap:10px}
+.fitem{border:1px solid var(--line);border-radius:var(--r-ctrl);padding:11px 12px;background:var(--surface-2)}
+.fitem .ft-top{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:5px;flex-wrap:wrap}
+.fitem .ft-top b{font-weight:600}
+.fitem .ft-when{color:var(--ink-mute);font-size:11px;margin-left:auto}
+.fitem .ft-reason{font-size:12.5px;color:var(--ink-soft);line-height:1.4}
+.fitem .ft-effect{font-size:11.5px;color:var(--verified-fg);margin-top:6px;display:flex;gap:6px;align-items:flex-start;font-weight:500}
+.fnone{font-size:12.5px;color:var(--ink-mute);padding:6px 0}
+
+/* regeneration + diff */
+.regen{border:1px dashed var(--brand);background:var(--brand-soft);border-radius:var(--r-card);padding:18px;display:flex;align-items:center;gap:14px;margin-bottom:13px}
+.regen .spin{width:26px;height:26px;border-radius:50%;border:3px solid color-mix(in srgb,var(--brand) 30%,transparent);border-top-color:var(--brand);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.regen .rg-t{font-weight:600;font-size:13.5px;color:var(--brand-strong)}
+.regen .rg-s{font-size:12px;color:var(--ink-soft);margin-top:2px}
+.skel{height:64px;border-radius:var(--r-card);background:linear-gradient(90deg,var(--surface-2) 25%,var(--line) 37%,var(--surface-2) 63%);background-size:400% 100%;animation:shim 1.3s ease infinite;margin-bottom:12px;border:1px solid var(--line)}
+@keyframes shim{0%{background-position:100% 0}100%{background-position:0 0}}
+.diffbanner{display:flex;align-items:center;gap:11px;background:var(--verified-soft);border:1px solid var(--verified-line);border-radius:var(--r-card);padding:12px 14px;margin-bottom:14px}
+.diffbanner .db-ic{width:30px;height:30px;border-radius:8px;background:var(--verified-fg);color:#fff;display:grid;place-items:center;flex:none}
+.diffbanner .db-t{font-weight:600;font-size:13.5px;color:var(--verified-fg)}
+.diffbanner .db-s{font-size:12px;color:var(--ink-soft);margin-top:1px}
+.diffbanner .grow{flex:1}
+.difftoggle{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-ctrl);padding:3px;gap:2px}
+.difftoggle button{border:none;background:none;font-size:12px;font-weight:600;color:var(--ink-soft);padding:5px 11px;border-radius:6px}
+.difftoggle button.on{background:var(--surface);color:var(--ink);box-shadow:var(--e1)}
+.chgtag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:20px;border:1px solid}
+.chgtag.changed{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)}
+.chgtag.added{color:var(--verified-fg);background:var(--verified-soft);border-color:var(--verified-line)}
+.chgtag.removed{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)}
+.chgtag.same{color:var(--ink-mute);background:var(--surface-2);border-color:var(--line)}
+.nblock.removed{opacity:.62}
+.nblock.removed .nb-body,.nblock.removed .nb-foot{filter:grayscale(.4)}
+.nblock.added{box-shadow:0 0 0 2px var(--verified-line)}
+.was{font-size:11.5px;color:var(--ink-mute);text-decoration:line-through;margin-top:2px}
+
+/* ---------- Fields / inputs (sheet) ---------- */
+.field{margin-bottom:16px}
+.field > label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:7px}
+.optrow{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-ctrl);padding:7px 12px;font-size:13px;font-weight:500;color:var(--ink-soft)}
+.opt.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.inp,.field textarea,.field select{width:100%;border:1px solid var(--line-strong);border-radius:var(--r-ctrl);padding:9px 11px;font-family:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);resize:vertical}
+.inp:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.hint{font-size:11.5px;color:var(--ink-mute);margin-top:6px;display:flex;gap:6px;align-items:flex-start}
+
+/* ---------- Modal / sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(26,22,19,.42);backdrop-filter:blur(2px);z-index:60;display:none;align-items:center;justify-content:center;padding:24px}
+.scrim.on{display:flex}
+.sheet{background:var(--surface);border-radius:var(--r-sheet);box-shadow:var(--e3);width:100%;max-width:540px;max-height:88vh;overflow-y:auto;border:1px solid var(--line)}
+.sheet-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
+.sheet-head h3{margin:0;font-size:16px;font-weight:600}
+.sheet-head .ctx{font-size:12px;color:var(--ink-mute);margin-top:3px}
+.sheet-head .x{margin-left:auto;border:none;background:var(--surface-2);border-radius:8px;width:30px;height:30px;display:grid;place-items:center;color:var(--ink-mute);flex:none}
+.sheet-head .x:hover{color:var(--ink)}
+.sheet-body{padding:18px 20px}
+.sheet-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface)}
+.preview-box{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-ctrl);padding:12px 13px;font-size:12.5px;color:var(--ink-soft);line-height:1.5}
+.preview-box b{color:var(--ink)}
+
+/* ---------- Daily plan (.md) ---------- */
+.daily-grid{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start}
+.md-doc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e2);overflow:hidden}
+.md-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.md-bar .fn{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);font-weight:500}
+.md-bar .dots{display:flex;gap:6px;margin-right:6px}
+.md-bar .dots i{width:11px;height:11px;border-radius:50%;display:block}
+.md-bar .dots i:nth-child(1){background:#e5675f}.md-bar .dots i:nth-child(2){background:#e0b64a}.md-bar .dots i:nth-child(3){background:#5fb872}
+.md-bar .grow{flex:1}
+.md-bar .cs{font-family:var(--mono);font-size:11px;color:var(--ink-mute)}
+.md-body{padding:20px 22px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--ink-soft);white-space:pre-wrap;overflow-x:auto;max-height:640px;overflow-y:auto}
+.md-body .h1{color:var(--brand-strong);font-weight:700}.md-body .h2{color:var(--ink);font-weight:700}
+.md-body .h3{color:var(--gold);font-weight:700}.md-body .h4{color:var(--running-fg);font-weight:700}
+.md-body .bold{color:var(--ink);font-weight:700}.md-body .hr{color:var(--line-strong)}.md-body .fm{color:var(--ink-mute)}
+.side-stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;box-shadow:var(--e1);margin-bottom:14px}
+.side-stat h3{margin:0 0 12px;font-size:13px;font-weight:600}
+.ss-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.ss-row:last-child{border-bottom:none}
+.ss-row b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.ss-row .mut{color:var(--ink-mute)}
+.chan-split{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.chan-split .cs-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.chan-split .cs-row .nm{width:74px;display:flex;align-items:center;gap:6px;color:var(--ink-soft)}
+.chan-split .cs-row .nm i{width:8px;height:8px;border-radius:50%;display:block}
+.chan-split .cs-row .bar{flex:1;height:7px;background:var(--surface-2);border-radius:20px;overflow:hidden}
+.chan-split .cs-row .bar > i{display:block;height:100%;border-radius:20px}
+.chan-split .cs-row .n{font-variant-numeric:tabular-nums;font-weight:600;width:16px;text-align:right}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:80;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--ink);color:var(--surface);border-radius:var(--r-ctrl);padding:11px 15px;font-size:13px;box-shadow:var(--e3);display:flex;align-items:center;gap:10px;max-width:380px;animation:tin .25s ease}
+[data-theme="dark"] .toast{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
+.toast .ti{width:18px;height:18px;flex:none;color:var(--brand)}
+@keyframes tin{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.empty{text-align:center;padding:48px 20px;color:var(--ink-mute);font-size:14px}
+.empty svg{width:36px;height:36px;opacity:.4;margin-bottom:10px}
+
+@media(max-width:1040px){ .dcols{grid-template-columns:1fr} .daily-grid{grid-template-columns:1fr} }
+@media(max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-260px;z-index:50;transition:left .2s;box-shadow:var(--e3);width:236px}
+  .sidebar.open{left:0}
+  .board{grid-template-columns:1fr}
+  .page,.topbar{padding-left:18px;padding-right:18px}
+  .menu-btn{display:grid!important}
+}
+.menu-btn{display:none;width:34px;height:34px;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:8px;color:var(--ink-soft)}
+</style>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 12h9M4 18h13" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></div>
+      <div class="name">Agent Builder<small>Eko Factory</small></div>
+    </div>
+
+    <div class="nav-label">Operate</div>
+    <button class="nav-item" data-ext="Dashboard"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>Dashboard</button>
+    <button class="nav-item active" data-nav="overview"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M9 9v11M15 9v11" stroke="currentColor" stroke-width="1.8"/></svg>Agent Plans<span class="badge" id="navPending">0</span></button>
+    <button class="nav-item" data-nav="daily"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5M12 11v6m0 0-2.2-2.2M12 17l2.2-2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Daily Plan</button>
+
+    <div class="nav-label">Manage</div>
+    <button class="nav-item" data-ext="Micro-entrepreneurs"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5.2a3 3 0 0 1 0 5.6M18 20a5.5 5.5 0 0 0-3-4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Micro-entrepreneurs</button>
+    <button class="nav-item" data-ext="Goals"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Goals</button>
+    <button class="nav-item" data-ext="Achievements"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M9 20h6M12 13v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Achievements</button>
+
+    <div class="spacer"></div>
+    <div class="side-foot">
+      <button class="themebtn" id="themeToggle"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="themeLabel">Dark theme</span></button>
+      <div class="side-user"><div class="av">AS</div><div class="who"><b>A. Sinha</b><span>Platform Operator</span></div></div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <div class="topbar">
+      <button class="menu-btn" id="menuBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="bizswitch">
+        <button id="bizBtn">
+          <span class="bs-ic" id="bizIc">ALL</span>
+          <span class="bs-lbl"><small>Business scope</small><b id="bizName">All businesses</b></span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bizmenu" id="bizMenu"></div>
+      </div>
+      <div class="grow"></div>
+      <div class="top-pill"><span class="dot"></span>Draft export · cutoff 18:00 IST</div>
+      <button class="iconbtn" id="bellBtn" title="Plans awaiting review"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6ZM9.5 19a2.5 2.5 0 0 0 5 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nb" id="bellCount">0</span></button>
+    </div>
+
+    <div class="page">
+      <section class="view active" id="view-overview"></section>
+      <section class="view" id="view-detail"></section>
+      <section class="view" id="view-daily"></section>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div id="toasts"></div>
+
+<script>
+/* =======================================================================
+   SAMPLE DATA — Eko Bharat network, aligned with docs/product-ia.md
+   ======================================================================= */
+const TODAY="2026-08-14";
+const BUSINESSES=[
+  {code:"BIZ-AEPS",name:"Eko AePS Network",   vertical:"AePS",    cap:3, callGuard:false},
+  {code:"BIZ-DMT", name:"Eko DMT Remittance", vertical:"DMT",     cap:2, callGuard:false},
+  {code:"BIZ-TRD", name:"Eko Trading",        vertical:"Trading", cap:2, callGuard:true},
+  {code:"BIZ-LND", name:"Eko Lending",        vertical:"Lending", cap:3, callGuard:true},
+];
+const BIZ_ABBR={"BIZ-AEPS":"AeP","BIZ-DMT":"DMT","BIZ-TRD":"TRD","BIZ-LND":"LND"};
+
+const CHAN_ICON={
+  SMS:'<svg class="ci" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M6 9l6 4 6-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  WhatsApp:'<svg class="ci" viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  Email:'<svg class="ci" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  Call:'<svg class="ci" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5V17a2 2 0 0 1-2 2A14 14 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+};
+const CHAN_VAR={SMS:"var(--ch-sms)",WhatsApp:"var(--ch-whatsapp)",Email:"var(--ch-email)",Call:"var(--ch-call)"};
+
+const MES={
+  "ME-AEPS-10293":{name:"Rekha Sharma",biz:"BIZ-AEPS",tier:"Gold",region:"Bihar",tenure:19,lang:"hi-IN",pref:"WhatsApp"},
+  "ME-DMT-20515": {name:"Sunita Devi", biz:"BIZ-DMT", tier:"Gold",region:"UP",tenure:24,lang:"hi-IN",pref:"WhatsApp"},
+  "ME-TRD-40021": {name:"Arjun Verma", biz:"BIZ-TRD", tier:"Gold",region:"Delhi",tenure:16,lang:"en-IN",pref:"WhatsApp"},
+  "ME-LND-30122": {name:"Lakshmi Nair",biz:"BIZ-LND", tier:"Silver",region:"Kerala",tenure:9,lang:"ml-IN",pref:"WhatsApp"},
+  "ME-DMT-20876": {name:"Imran Khan",  biz:"BIZ-DMT", tier:"Silver",region:"West Bengal",tenure:8,lang:"hi-IN",pref:"SMS"},
+  "ME-AEPS-10450":{name:"Manoj Kumar", biz:"BIZ-AEPS",tier:"Silver",region:"Jharkhand",tenure:11,lang:"hi-IN",pref:"SMS"},
+  "ME-TRD-40088": {name:"Priya Patel", biz:"BIZ-TRD", tier:"Silver",region:"Gujarat",tenure:13,lang:"en-IN",pref:"Email"},
+  "ME-AEPS-10510":{name:"Geeta Rani",  biz:"BIZ-AEPS",tier:"Bronze",region:"Bihar",tenure:5,lang:"hi-IN",pref:"SMS"},
+};
+
+/* PLANS — one AgentPlan per micro-entrepreneur, each with a nudge SEQUENCE,
+   agent rationale, achievement-driven timeline, and feedback trail. */
+const PLANS=[
+{ id:"PLAN-AEPS-10293", me:"ME-AEPS-10293", biz:"BIZ-AEPS", status:"running", version:4, isNew:true, ackBy:null,
+  goals:[
+    {code:"G-AEPS-88",title:"Monthly AePS GTV",type:"monthly",metric:"AePS GTV",target:50000,progress:48000,unit:"₹",pace:"at_risk",period:"Aug 2026 · 4 days left"},
+    {code:"G-KYC-5",title:"PAN + address-proof KYC",type:"one_time",metric:"Documents",target:2,progress:1,unit:"docs",pace:"at_risk",period:"Due 2026-08-18 · 4 days"},
+  ],
+  rationale:"Rekha is a Gold partner who is normally self-driven and rarely needs pushing. She sits ₹2,000 (4%) from her ₹50,000 monthly AePS target, but her progress went flat after 08-11, so the agent has escalated this goal's priority to High. Because the remaining gap is small and she responds fastest on WhatsApp, the plan front-loads a single warm WhatsApp today and holds one conditional SMS fallback for 08-16 — fired only if the gap persists. Her one-time KYC is time-critical (deadline 08-18) and runs as a separate, higher-urgency SMS track so the two goals don't compete for the same slot.",
+  cadence:"4 nudges over 4 days · WhatsApp-led, SMS fallback",
+  nudges:[
+    {id:"N-2026-08-14-0417",goalRef:"G-AEPS-88",date:"2026-08-14",channel:"WhatsApp",priority:"High",window:"10:00–19:00 IST",
+     what:"You're <span class='cite'>₹2,000</span> short of this month's ₹50,000 AePS target with 4 days left.",
+     how:"WhatsApp — her preferred channel and the least-intrusive fit for a same-day, small-gap nudge.",
+     why:"Aug GTV is <span class='cite'>₹48,000 (96%)</span>; pace slipped after a flat week (last progress <span class='cite'>2026-08-11</span>).",
+     cta:"Do 3 more AePS cash-outs today to close the gap."},
+    {id:"N-2026-08-14-0418",goalRef:"G-KYC-5",date:"2026-08-14",channel:"SMS",priority:"Urgent",window:"09:00–20:00 IST",
+     what:"Your KYC is incomplete — address proof still needed before 2026-08-18.",
+     how:"SMS — a compliance reminder that must land reliably regardless of app usage.",
+     why:"<span class='cite'>1 of 2</span> documents submitted (address proof outstanding since <span class='cite'>2026-08-05</span>); 4 days to the deadline.",
+     cta:"Upload your address proof today via the partner app or nearest distributor point."},
+    {id:"N-2026-08-16-0421",goalRef:"G-AEPS-88",date:"2026-08-16",channel:"SMS",priority:"High",window:"10:00–19:00 IST",
+     what:"Only 2 days left — a couple of cash-outs still gets you to ₹50,000.",
+     how:"SMS fallback — fires only if the 08-14 WhatsApp did not move the gap.",
+     why:"Conditional on progress remaining below ₹50,000 as of the 08-16 planning run.",
+     cta:"Complete the remaining AePS cash-outs before month-end.",conditional:true},
+    {id:"N-2026-08-17-0425",goalRef:"G-KYC-5",date:"2026-08-17",channel:"SMS",priority:"Urgent",window:"09:00–13:00 IST",
+     what:"Final reminder: address proof is due tomorrow (2026-08-18).",
+     how:"SMS — last-mile deadline reminder, morning window for same-day action.",
+     why:"Fires only if the address proof is still outstanding on the 08-17 run.",
+     cta:"Submit your address proof today to avoid a compliance hold.",conditional:true},
+  ],
+  timeline:[
+    {date:"2026-08-01",dir:"flat",val:"₹0",sub:"month opens",eff:"Baseline set from July close. Agent starts a <b>light monthly cadence</b> — one check-in per week."},
+    {date:"2026-08-08",dir:"up",val:"₹41,000",sub:"82% · on pace",eff:"Strong first week. Agent <b>held the plan quiet</b> — no nudge needed while self-driven."},
+    {date:"2026-08-11",dir:"flat",val:"₹48,000",sub:"96% · then flat",eff:"Jumped to 96%, then <b>no new cash-outs for 3 days</b>. Agent detected the stall, raised priority to High and added the 08-16 SMS fallback."},
+    {date:"2026-08-05",dir:"up",val:"1 of 2 docs",sub:"PAN received",eff:"PAN submitted; address proof still pending. Agent <b>opened a separate urgent SMS track</b> for the KYC deadline."},
+  ],
+  feedback:[
+    {type:"Priority change",scope:"This goal",when:"2026-08-11 09:40 IST",by:"A. Sinha",reason:"Month-end is close — treat the AePS gap as high priority.",effect:"Applied — goal priority raised to High; fallback nudge added for 08-16."},
+  ],
+},
+{ id:"PLAN-DMT-20515", me:"ME-DMT-20515", biz:"BIZ-DMT", status:"verified", version:2, isNew:false, ackBy:"A. Sinha", ackAt:"2026-08-14 09:20 IST",
+  goals:[{code:"G-DMT-44",title:"Monthly DMT GTV",type:"monthly",metric:"DMT GTV",target:80000,progress:71200,unit:"₹",pace:"on_track",period:"Aug 2026 · 4 days left"}],
+  rationale:"Sunita is a Gold, long-tenure partner (24 months) tracking comfortably at 89% with steady daily flow. There is no risk to manage, so the agent deliberately keeps the plan to a single reassuring WhatsApp today — reinforcing momentum without adding fatigue. No fallback and no escalation are scheduled; the plan simply re-checks at the next cycle.",
+  cadence:"1 nudge · light-touch, no escalation",
+  nudges:[
+    {id:"N-2026-08-14-0392",goalRef:"G-DMT-44",date:"2026-08-14",channel:"WhatsApp",priority:"Normal",window:"10:00–19:00 IST",
+     what:"You've done <span class='cite'>₹71,200</span> of ₹80,000 this month — ₹8,800 to go, and you're on pace.",
+     how:"WhatsApp — a friendly reinforcement on her preferred channel; nothing more is warranted.",
+     why:"DMT GTV up <span class='cite'>₹6,400</span> over the last 3 days (2026-08-11); tracking at <span class='cite'>89%</span> with steady daily flow.",
+     cta:"Keep the pace — about ₹2,200/day gets you to ₹80,000 by month-end."},
+  ],
+  timeline:[
+    {date:"2026-08-04",dir:"up",val:"₹52,000",sub:"65%",eff:"Ahead of pace early. Agent chose a <b>minimal cadence</b> for a reliable partner."},
+    {date:"2026-08-08",dir:"up",val:"₹64,800",sub:"81%",eff:"Steady climb continues — <b>no nudge sent</b>, momentum is self-sustaining."},
+    {date:"2026-08-11",dir:"up",val:"₹71,200",sub:"89% · on track",eff:"+₹6,400 over 3 days. Agent keeps a <b>single reassurance nudge</b> and no fallback."},
+  ],
+  feedback:[],
+},
+{ id:"PLAN-TRD-40021", me:"ME-TRD-40021", biz:"BIZ-TRD", status:"running", version:3, isNew:true, ackBy:null,
+  goals:[
+    {code:"G-TRD-SAL",title:"Monthly brokerage",type:"monthly",metric:"Brokerage",target:30000,progress:19500,unit:"₹",pace:"at_risk",period:"Aug 2026 · 4 days left"},
+    {code:"G-TRD-12",title:"Add ₹10,000 trading balance",type:"one_time",metric:"Balance",target:10000,progress:4000,unit:"₹",pace:"on_track",period:"Due 2026-09-01 · 18 days"},
+  ],
+  rationale:"Arjun carries two live goals but his business caps nudges at 2/week — so the agent must choose. His brokerage goal is at risk (₹10,500 short and flat for 5 days), while his balance top-up has 18 days of slack and is on track. The agent spends both weekly slots on the at-risk sales goal (a WhatsApp today plus an SMS fallback on 08-17) and explicitly parks the balance goal this cycle. Trading requires operator approval before any Call, so the ladder stops at SMS.",
+  cadence:"2 nudges on sales · balance goal parked (cap)",
+  nudges:[
+    {id:"N-2026-08-14-0401",goalRef:"G-TRD-SAL",date:"2026-08-14",channel:"WhatsApp",priority:"High",window:"09:30–18:00 IST",
+     what:"<span class='cite'>₹10,500</span> to go on your ₹30,000 brokerage target — activity has been flat for 5 days.",
+     how:"WhatsApp — his preferred channel; a direct nudge to break the 5-day lull.",
+     why:"Brokerage at <span class='cite'>₹19,500 (65%)</span>; no new trades logged since <span class='cite'>2026-08-09</span> with 4 days left.",
+     cta:"Place 2 delivery trades today to get back on pace."},
+    {id:"N-2026-08-17-0430",goalRef:"G-TRD-SAL",date:"2026-08-17",channel:"SMS",priority:"High",window:"09:30–13:00 IST",
+     what:"Last working day of the month is close — 2 trades still closes the gap.",
+     how:"SMS fallback — Call is withheld because Trading requires approval; SMS is the next escalation.",
+     why:"Fires only if brokerage is still below ₹30,000 on the 08-17 planning run.",
+     cta:"Log your remaining trades before the month closes.",conditional:true},
+  ],
+  parked:{goal:"G-TRD-12",reason:"fatigue_cap",note:"Both of Arjun's 2 weekly slots went to the at-risk sales goal. The balance top-up has 18 days of slack and stays on track without a nudge — it re-enters the plan next cycle."},
+  timeline:[
+    {date:"2026-08-04",dir:"up",val:"₹12,000",sub:"40%",eff:"Reasonable start. Agent planned a <b>mid-month check-in</b> only."},
+    {date:"2026-08-09",dir:"up",val:"₹19,500",sub:"65%",eff:"Progress to 65%, then trading activity stopped."},
+    {date:"2026-08-14",dir:"flat",val:"₹19,500",sub:"65% · flat 5 days",eff:"<b>5 days with no trades.</b> Agent raised the sales goal to High and <b>parked the balance goal</b> to respect the 2/week cap."},
+  ],
+  feedback:[],
+},
+{ id:"PLAN-LND-30122", me:"ME-LND-30122", biz:"BIZ-LND", status:"running", version:3, isNew:true, ackBy:null, callHold:true,
+  goals:[{code:"G-LND-9",title:"Income-proof documents",type:"one_time",metric:"Documents",target:3,progress:0,unit:"docs",pace:"at_risk",period:"Due 2026-08-16 · 2 days"}],
+  rationale:"Lakshmi's loan disbursal is blocked on income-proof documents — none of the 3 are in, and the cut-off is in 2 days. The agent tried the least-intrusive channel first (a WhatsApp on 08-12) but it went unread. With the deadline critical and softer channels exhausted, the agent has escalated to a Call. Because Lending requires operator approval before any Call is exported, this nudge is held pending your approval — it will not reach the daily export until you approve it.",
+  cadence:"WhatsApp → Call escalation · Call pending approval",
+  nudges:[
+    {id:"N-2026-08-12-0448",goalRef:"G-LND-9",date:"2026-08-12",channel:"WhatsApp",priority:"High",window:"10:00–19:00 IST",
+     what:"Your loan needs 3 income-proof documents — none received yet. Deadline 2026-08-16.",
+     how:"WhatsApp — first, least-intrusive attempt on her preferred channel.",
+     why:"<span class='cite'>0 of 3</span> documents submitted since the application on 2026-08-02.",
+     cta:"Upload salary slips, bank statement and Form-16 in the app.",delivered:"Delivered 2026-08-12 · unread"},
+    {id:"N-2026-08-14-0455",goalRef:"G-LND-9",date:"2026-08-14",channel:"Call",priority:"Urgent",window:"11:00–17:00 IST",
+     what:"A quick call to help you submit your 3 income-proof documents before the 2026-08-16 cut-off.",
+     how:"Call — escalated because the 08-12 WhatsApp went unread and the deadline is 2 days out.",
+     why:"Still <span class='cite'>0 of 3</span> documents; 2 days to the disbursal cut-off — highest-urgency contact justified.",
+     cta:"Answer the assisted call and submit the 3 documents with guidance.",callhold:true},
+  ],
+  timeline:[
+    {date:"2026-08-02",dir:"flat",val:"0 of 3 docs",sub:"application filed",eff:"Loan application filed. Agent scheduled a <b>gentle first reminder</b> for later in the week."},
+    {date:"2026-08-12",dir:"flat",val:"0 of 3 docs",sub:"WhatsApp unread",eff:"First WhatsApp <b>delivered but unread</b>; no documents received. Agent prepared an escalation step."},
+    {date:"2026-08-14",dir:"down",val:"0 of 3 docs",sub:"2 days left",eff:"Deadline critical, softer channel failed. Agent <b>escalated to a Call</b> — now held for operator approval."},
+  ],
+  feedback:[],
+},
+{ id:"PLAN-DMT-20876", me:"ME-DMT-20876", biz:"BIZ-DMT", status:"failed", version:1, isNew:true, ackBy:null,
+  goals:[{code:"G-DMT-77",title:"Monthly DMT GTV",type:"monthly",metric:"DMT GTV",target:60000,progress:41000,unit:"₹",pace:"at_risk",period:"Aug 2026 · 4 days left"}],
+  rationale:"The agent could not generate a nudge for Imran. He is 68% to a ₹60,000 target and would normally receive an at-risk nudge — but his SMS and WhatsApp consent are both false, and this DMT business has Call disabled. With no consented, business-allowed channel available, the plan fails cleanly rather than guessing. This is a data problem, not a planning one: fix contact/consent on the micro-entrepreneur record and the plan re-evaluates next cycle.",
+  cadence:"No deliverable channel — plan failed",
+  nudges:[],
+  failed:{reason:"missing_contact",note:"SMS consent = false, WhatsApp consent = false, and Call is disabled for the DMT business. No export-eligible channel exists."},
+  timeline:[
+    {date:"2026-08-11",dir:"up",val:"₹41,000",sub:"68%",eff:"Progress is fine — but every generation attempt <b>fails at channel selection</b>."},
+    {date:"2026-08-14",dir:"down",val:"channel check",sub:"no consent",eff:"Agent halted: <b>no consented, allowed channel.</b> Needs a consent/contact fix on the ME record."},
+  ],
+  feedback:[],
+},
+{ id:"PLAN-AEPS-10450", me:"ME-AEPS-10450", biz:"BIZ-AEPS", status:"verified", version:2, isNew:false, ackBy:"A. Sinha", ackAt:"2026-08-14 08:55 IST",
+  goals:[{code:"G-AEPS-91",title:"Monthly AePS GTV",type:"monthly",metric:"AePS GTV",target:40000,progress:41800,unit:"₹",pace:"achieved",period:"Aug 2026 · target met"}],
+  rationale:"Manoj has already cleared his ₹40,000 target at 105%. The agent recognises the goal as achieved and deliberately sends nothing further this period — over-nudging a partner who has hit target erodes trust. The plan is verified and quiet; it automatically re-arms at the start of next month with a fresh baseline.",
+  cadence:"Goal achieved · no further nudges this period",
+  nudges:[],
+  parked:{goal:"G-AEPS-91",reason:"goal_achieved",note:"₹41,800 of ₹40,000 (105%) reached on 2026-08-13. The plan re-arms next month; no nudge is sent for the remainder of August."},
+  timeline:[
+    {date:"2026-08-06",dir:"up",val:"₹28,000",sub:"70%",eff:"Well ahead of pace. Agent kept a <b>single light touch</b> planned."},
+    {date:"2026-08-13",dir:"up",val:"₹41,800",sub:"105% · achieved",eff:"Target met early. Agent <b>closed the nudge track</b> for the period to avoid fatigue."},
+  ],
+  feedback:[
+    {type:"Suppress contact",scope:"This goal",when:"2026-08-13 18:10 IST",by:"A. Sinha",reason:"He's already over target — don't keep messaging him.",effect:"Applied — no further nudges scheduled until the goal re-arms next month."},
+  ],
+},
+{ id:"PLAN-TRD-40088", me:"ME-TRD-40088", biz:"BIZ-TRD", status:"running", version:1, isNew:false, ackBy:null,
+  goals:[{code:"G-TRD-30",title:"Monthly brokerage",type:"monthly",metric:"Brokerage",target:25000,progress:15000,unit:"₹",pace:"on_track",period:"Aug 2026 · 4 days left"}],
+  rationale:"Priya is at 60% and on track. She has opted for Email as her preferred channel and reads it reliably, so the agent uses a single Email nudge with a concrete daily target. One optional Email follow-up is planned for 08-18 only if she drifts off pace — otherwise the plan stays a single touch.",
+  cadence:"Email-led · 1 nudge + optional follow-up",
+  nudges:[
+    {id:"N-2026-08-14-0410",goalRef:"G-TRD-30",date:"2026-08-14",channel:"Email",priority:"Normal",window:"09:00–18:00 IST",
+     what:"You're at <span class='cite'>₹15,000</span> of ₹25,000 (60%) — a couple of good trading days closes it.",
+     how:"Email — her chosen channel; suits a longer, planning-style message.",
+     why:"Brokerage grew <span class='cite'>₹3,200</span> over the last week (2026-08-12); steady, on-track pace.",
+     cta:"Aim for about ₹2,500/day to comfortably reach ₹25,000."},
+    {id:"N-2026-08-18-0431",goalRef:"G-TRD-30",date:"2026-08-18",channel:"Email",priority:"Normal",window:"09:00–18:00 IST",
+     what:"Quick check-in on your ₹25,000 brokerage goal for the month.",
+     how:"Email follow-up — fires only if pace slips below track.",
+     why:"Conditional on progress being below the expected pace on the 08-18 run.",
+     cta:"A few more trades keeps you on target.",conditional:true},
+  ],
+  timeline:[
+    {date:"2026-08-05",dir:"up",val:"₹8,000",sub:"32%",eff:"On plan. Agent set an <b>Email-only cadence</b> per her preference."},
+    {date:"2026-08-12",dir:"up",val:"₹15,000",sub:"60% · on track",eff:"+₹3,200 over the week. Agent keeps <b>one nudge plus an optional follow-up</b>."},
+  ],
+  feedback:[],
+},
+{ id:"PLAN-AEPS-10510", me:"ME-AEPS-10510", biz:"BIZ-AEPS", status:"running", version:2, isNew:false, ackBy:null,
+  goals:[{code:"G-AEPS-95",title:"Monthly AePS GTV",type:"monthly",metric:"AePS GTV",target:25000,progress:12500,unit:"₹",pace:"on_track",period:"Aug 2026 · 4 days left"}],
+  rationale:"Geeta is a new Bronze partner (5 months) at exactly 50%. Because she is early-tenure and still forming habits, the agent runs a supportive onboarding cadence — two spaced SMS nudges rather than a single push — reinforcing a simple daily routine. The tone is encouraging, not corrective, since she is on track.",
+  cadence:"Onboarding · 2 spaced SMS, encouraging tone",
+  nudges:[
+    {id:"N-2026-08-14-0405",goalRef:"G-AEPS-95",date:"2026-08-14",channel:"SMS",priority:"Normal",window:"10:00–19:00 IST",
+     what:"Halfway to your ₹25,000 goal — <span class='cite'>₹12,500</span> to go with steady days ahead.",
+     how:"SMS — reliable for a new partner still setting up app habits.",
+     why:"AePS GTV at <span class='cite'>₹12,500 (50%)</span>, tracking with your daily average; new partner, on plan.",
+     cta:"Keep 2–3 cash-outs a day to reach ₹25,000 by month-end."},
+    {id:"N-2026-08-17-0419",goalRef:"G-AEPS-95",date:"2026-08-17",channel:"SMS",priority:"Normal",window:"10:00–19:00 IST",
+     what:"You're doing great — a steady finish gets you to ₹25,000.",
+     how:"SMS — second onboarding touch to reinforce the daily routine.",
+     why:"Planned supportive follow-up for an early-tenure partner on track.",
+     cta:"Keep your daily cash-out rhythm going into month-end."},
+  ],
+  timeline:[
+    {date:"2026-08-07",dir:"up",val:"₹6,000",sub:"24%",eff:"Early days. Agent chose a <b>supportive onboarding cadence</b> for a new partner."},
+    {date:"2026-08-13",dir:"up",val:"₹12,500",sub:"50% · on track",eff:"On pace at the halfway mark. Agent keeps <b>two encouraging SMS touches</b>."},
+  ],
+  feedback:[],
+},
+];
+
+/* =======================================================================
+   HELPERS
+   ======================================================================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const bizOf=c=>BUSINESSES.find(b=>b.code===c);
+const meOf=c=>MES[c];
+const planOf=id=>PLANS.find(p=>p.id===id);
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+const fmtVal=(v,u)=>u==="₹"?inr(v):(Number(v).toLocaleString("en-IN")+" "+u);
+const gpct=g=>Math.round((g.progress/g.target)*100);
+const dnum=d=>Math.round(Date.parse(d+"T00:00:00Z")/86400000);
+const initials=n=>n.split(" ").map(w=>w[0]).slice(0,2).join("");
+const PACE_LBL={on_track:"On track",at_risk:"At risk",achieved:"Achieved",missed:"Missed"};
+const STATUS_LBL={verified:"Verified",running:"Running",parked:"Parked",failed:"Failed"};
+const WITHHELD_LBL={fatigue_cap:"Frequency cap reached",goal_achieved:"Goal already achieved",missing_contact:"No consented channel available"};
+const fmtDate=d=>{const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];const[y,m,dd]=d.split("-");return M[+m-1]+" "+(+dd);};
+
+let SCOPE="all";
+const inScope=p=>SCOPE==="all"||p.biz===SCOPE;
+const scopedPlans=()=>PLANS.filter(inScope);
+
+function statusPill(s){return `<span class="pill st-${s}"><span class="pd"></span>${STATUS_LBL[s]}</span>`;}
+function typeTag(t){return `<span class="tag type-${t}">${t==="monthly"?"Monthly":"One-time"}</span>`;}
+function chanBadge(c){return `<span class="chanbadge ${c}">${CHAN_ICON[c]||""}${c}</span>`;}
+function prioTag(p){return `<span class="prio ${p}">${p}</span>`;}
+
+/* nudge status relative to today */
+function nStatus(n){ if(n.callhold)return "hold"; const a=dnum(n.date),t=dnum(TODAY); return a<t?"past":a===t?"now":"planned"; }
+const nStatusLbl={past:"Sent",now:"Scheduled today",planned:"Planned",hold:"Pending approval"};
+/* the plan's next actionable nudge (today or future, not a passed/held) */
+function nextNudge(p){ return p.nudges.filter(n=>dnum(n.date)>=dnum(TODAY)).sort((a,b)=>dnum(a.date)-dnum(b.date))[0]||null; }
+/* today's export-eligible nudges for a plan */
+function todayNudges(p){ return (p.status==="verified"||p.status==="running")?p.nudges.filter(n=>n.date===TODAY&&!n.callhold):[]; }
+
+function toast(msg,ok=true){
+  const t=document.createElement("div");t.className="toast";
+  const icon=ok?'<path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M12 8v5m0 3h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>';
+  t.innerHTML=`<svg class="ti" viewBox="0 0 24 24" fill="none">${icon}</svg><span>${msg}</span>`;
+  $("#toasts").appendChild(t);
+  setTimeout(()=>{t.style.transition="opacity .3s,transform .3s";t.style.opacity="0";t.style.transform="translateY(8px)";setTimeout(()=>t.remove(),300);},3200);
+}
+function openSheet(html){$("#sheet").innerHTML=html;$("#scrim").classList.add("on");}
+function closeSheet(){$("#scrim").classList.remove("on");}
+$("#scrim").addEventListener("click",e=>{if(e.target===$("#scrim"))closeSheet();});
+
+/* =======================================================================
+   NAVIGATION
+   ======================================================================= */
+let CURRENT_PLAN=null;
+const RENDER={overview:renderOverview,daily:renderDaily};
+function nav(v){
+  $$(".view").forEach(x=>x.classList.remove("active"));
+  $("#view-"+v).classList.add("active");
+  $$(".nav-item[data-nav]").forEach(n=>n.classList.toggle("active",n.dataset.nav===v));
+  $("#sidebar").classList.remove("open");
+  window.scrollTo(0,0);
+  RENDER[v]&&RENDER[v]();
+}
+$$(".nav-item[data-nav]").forEach(n=>n.addEventListener("click",()=>nav(n.dataset.nav)));
+$$(".nav-item[data-ext]").forEach(n=>n.addEventListener("click",()=>toast(n.dataset.ext+" lives in the full platform — this build focuses on the Agent Plans surface.",false)));
+$("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+$("#bellBtn").addEventListener("click",()=>nav("overview"));
+
+$("#themeToggle").addEventListener("click",()=>{
+  const dark=document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme",dark?"light":"dark");
+  $("#themeLabel").textContent=dark?"Dark theme":"Light theme";
+});
+
+/* business switcher */
+function renderBizMenu(){
+  const items=[`<div class="mh">Platform scope</div>`,
+    `<button class="mi ${SCOPE==="all"?"on":""}" data-b="all"><span class="mm">ALL</span><span>All businesses</span><small>${BUSINESSES.length} tenants</small></button>`,
+    `<div class="sep"></div><div class="mh">Single business</div>`,
+    ...BUSINESSES.map(b=>`<button class="mi ${SCOPE===b.code?"on":""}" data-b="${b.code}"><span class="mm">${BIZ_ABBR[b.code]}</span><span>${b.name}</span><small>${PLANS.filter(p=>p.biz===b.code).length} plans</small></button>`)];
+  $("#bizMenu").innerHTML=items.join("");
+  $$("#bizMenu .mi").forEach(mi=>mi.addEventListener("click",()=>{setScope(mi.dataset.b);$("#bizMenu").classList.remove("on");}));
+}
+function setScope(code){
+  SCOPE=code;const b=code==="all"?null:bizOf(code);
+  $("#bizName").textContent=b?b.name:"All businesses";
+  $("#bizIc").textContent=b?BIZ_ABBR[code]:"ALL";
+  renderBizMenu();updatePending();
+  const active=$$(".view.active")[0].id.replace("view-","");
+  if(active==="detail"){ if(CURRENT_PLAN&&inScope(planOf(CURRENT_PLAN)))renderDetail(CURRENT_PLAN); else nav("overview"); }
+  else nav(active);
+}
+$("#bizBtn").addEventListener("click",e=>{e.stopPropagation();$("#bizMenu").classList.toggle("on");});
+document.addEventListener("click",e=>{if(!$("#bizMenu").contains(e.target)&&e.target!==$("#bizBtn"))$("#bizMenu").classList.remove("on");});
+
+function updatePending(){
+  const n=scopedPlans().filter(p=>p.status==="running").length;
+  $("#navPending").textContent=n;$("#bellCount").textContent=n;
+}
+
+/* =======================================================================
+   OVERVIEW  — scannable board of per-entrepreneur agent plans
+   ======================================================================= */
+let OV_STATUS="all";
+function renderOverview(){
+  const all=scopedPlans();
+  const list=all.filter(p=>OV_STATUS==="all"||p.status===OV_STATUS);
+  const statuses=["all","running","verified","parked","failed"];
+  const statChips=statuses.map(s=>{
+    const n=s==="all"?all.length:all.filter(p=>p.status===s).length;
+    const cdot=s!=="all"?`<span class="cdot ${s}"></span>`:"";
+    return `<button class="chip${OV_STATUS===s?" on":""}${s!=="all"?" stat-"+s:""}" data-bs="${s}">${cdot}${s==="all"?"All plans":STATUS_LBL[s]}<span class="ct">${n}</span></button>`;
+  }).join("");
+  const newN=all.filter(p=>p.isNew).length;
+
+  // group by business
+  const order=["BIZ-AEPS","BIZ-DMT","BIZ-TRD","BIZ-LND"];
+  const groupsHtml=order.filter(bc=>list.some(p=>p.biz===bc)).map(bc=>{
+    const b=bizOf(bc);const ps=list.filter(p=>p.biz===bc);
+    return `<div class="grp"><div class="grp-head">
+      <span class="tag" style="color:var(--brand-strong);background:var(--brand-soft);border-color:var(--brand-soft)">${b.vertical}</span>
+      <h3>${b.name}</h3>
+      <span class="gsub">${ps.length} plan${ps.length!==1?"s":""} · cap ${b.cap}/wk${b.callGuard?" · Call needs approval":""}</span></div>
+      <div class="board">${ps.map(planCard).join("")}</div></div>`;
+  }).join("");
+
+  $("#view-overview").innerHTML=`
+    <div class="overview-head">
+      <div style="flex:1;min-width:280px">
+        <div class="eyebrow">Operations · The hero surface</div>
+        <div class="h2" style="margin-top:6px">Agent Plans</div>
+        <p>One card per micro-entrepreneur — the exact nudge plan its agent is building to move them toward their goals. Scan the <b>plan strip</b> to see each agent's cadence at a glance; open any card for the full reasoning, then adjust the agent or compile the day's plan.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end;margin-top:24px">
+        <div class="top-pill" style="background:var(--brand-soft);color:var(--brand-strong);border-color:var(--brand-soft)">
+          <span style="width:7px;height:7px;border-radius:50%;background:var(--brand)"></span>${newN} new / changed since last review</div>
+        <button class="btn sm primary" onclick="nav('daily')"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8"/></svg>Compile today's plan →</button>
+      </div>
+    </div>
+
+    <div class="chan-legend" style="margin-bottom:18px">
+      <span style="font-weight:600;color:var(--ink-mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em">Channels</span>
+      <div class="lg"><i style="background:var(--ch-whatsapp)"></i>WhatsApp</div>
+      <div class="lg"><i style="background:var(--ch-sms)"></i>SMS</div>
+      <div class="lg"><i style="background:var(--ch-email)"></i>Email</div>
+      <div class="lg"><i style="background:var(--ch-call)"></i>Call · higher scrutiny</div>
+      <span style="width:1px;height:16px;background:var(--line)"></span>
+      <div class="lg" style="color:var(--ink-mute)">● sent&nbsp;&nbsp;◉ today&nbsp;&nbsp;○ planned</div>
+    </div>
+
+    <div class="filters"><div class="filter-row"><span class="lbl">Plan status</span><div class="seg">${statChips}</div></div></div>
+    ${list.length?groupsHtml:`<div class="empty">No plans in this filter.</div>`}`;
+
+  $$("#view-overview .chip[data-bs]").forEach(c=>c.addEventListener("click",()=>{OV_STATUS=c.dataset.bs;renderOverview();}));
+  $$("#view-overview .pcard").forEach(c=>c.addEventListener("click",e=>{ if(e.target.closest("[data-stop]"))return; openDetail(c.dataset.plan);}));
+  $$("#view-overview [data-ack]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();ackPlan(b.dataset.ack);renderOverview();}));
+  updatePending();
+}
+
+function planStrip(p){
+  if(!p.nudges.length) return `<div class="strip" style="height:20px;display:flex;align-items:center;color:var(--ink-mute);font-size:11.5px">No nudges scheduled</div>`;
+  const nums=p.nudges.map(n=>dnum(n.date));
+  let min=Math.min(...nums),max=Math.max(...nums);
+  const tN=dnum(TODAY); min=Math.min(min,tN);max=Math.max(max,tN);
+  const span=(max-min)||1;
+  const posOf=d=>10+((dnum(d)-min)/span)*80; // keep 10%..90%
+  const dots=p.nudges.map(n=>{
+    const st=nStatus(n);const cls=st==="now"||st==="hold"?"now":st==="past"?"past":"planned";
+    return `<div class="nd ${cls}" style="left:${posOf(n.date)}%;--dotc:${CHAN_VAR[n.channel]}" title="${n.channel} · ${fmtDate(n.date)}"><i></i><span class="dt">${fmtDate(n.date)}</span></div>`;
+  }).join("");
+  const todayPos=10+((tN-min)/span)*80;
+  return `<div class="strip"><div class="rail"></div><div class="todayline" style="left:${todayPos}%"></div>${dots}</div>`;
+}
+
+function planCard(p){
+  const me=meOf(p.me);
+  const goalsHtml=p.goals.map(g=>{
+    const isHold=p.status==="failed";
+    const pctv=Math.min(100,gpct(g));
+    return `<div class="goalrow">
+      <div class="gr-top"><span class="gr-name">${typeTag(g.type)}<span>${g.title}</span></span>
+        <span class="gr-pct pace-lbl ${g.pace}">${isHold?"—":pctv+"%"}</span></div>
+      <div class="track pace-${g.pace}"><i style="width:${isHold?0:pctv}%"></i></div>
+      <div class="gr-foot"><span>${fmtVal(g.progress,g.unit)} / ${fmtVal(g.target,g.unit)}</span><span>${g.period}</span></div></div>`;
+  }).join("");
+
+  const nn=nextNudge(p);
+  let nextHtml="";
+  if(p.status==="failed"){
+    nextHtml=`<div class="withheld fail"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><path d="M12 8v5m0 3h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <div><b>Plan failed · ${WITHHELD_LBL[p.failed.reason]}</b><div style="margin-top:3px;font-weight:500;opacity:.92">${p.failed.note}</div></div></div>`;
+  } else if(!nn){
+    const pk=p.parked;
+    nextHtml=`<div class="withheld"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><path d="M12 8v5m0 3h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <div><b>No nudge this cycle · ${pk?WITHHELD_LBL[pk.reason]:"held"}</b><div style="margin-top:3px;font-weight:500;opacity:.92">${pk?pk.note:""}</div></div></div>`;
+  } else {
+    const st=nStatus(nn);
+    nextHtml=`<div class="pc-next">
+      <div class="nx-ic" style="background:${CHAN_VAR[nn.channel]}">${CHAN_ICON[nn.channel]}</div>
+      <div class="nx-body"><div class="nx-k">Next nudge · ${nStatusLbl[st]}</div>
+        <div class="nx-t">${nn.what.replace(/<[^>]+>/g,"")}</div>
+        <div class="nx-when">${chanBadge(nn.channel)}${prioTag(nn.priority)}<span>${fmtDate(nn.date)} · ${nn.window}</span>${nn.callhold?'<span class="prio Urgent">Call · awaiting approval</span>':""}</div>
+      </div></div>`;
+  }
+
+  const acked=p.status==="verified"&&p.ackBy;
+  const foot=`<div class="pc-foot">
+    ${acked?`<span class="ack-state" data-stop><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Acknowledged · ${p.ackBy}</span>`
+      :(p.status==="failed"?`<span style="font-size:11.5px;color:var(--failed-fg);font-weight:600" data-stop>Needs a data fix</span>`
+      :`<button class="btn sm primary" data-stop data-ack="${p.id}">Acknowledge</button>`)}
+    <div class="grow"></div><span class="openx">Open plan →</span></div>`;
+
+  return `<div class="pcard acc-${p.status}" data-plan="${p.id}">
+    ${p.isNew?'<span class="new-flag">New</span>':""}
+    <div class="pc-head"><div class="pc-top">
+        <div class="pc-me">${me.name}<small>${p.me}</small></div>${statusPill(p.status)}</div>
+      <div class="pc-attrs"><span class="tag">${bizOf(p.biz).vertical}</span><span class="tag">${me.tier}</span><span class="pc-attrs mut" style="align-self:center">${me.region} · ${me.lang}</span></div>
+    </div>
+    <div class="pc-goals">${goalsHtml}</div>
+    <div class="pc-strip"><div class="strip-lbl"><span>Plan · ${p.nudges.length} nudge${p.nudges.length!==1?"s":""}</span><span class="cad">${p.cadence}</span></div>${planStrip(p)}</div>
+    ${nextHtml}
+    ${foot}</div>`;
+}
+
+function ackPlan(id){
+  const p=planOf(id);p.status="verified";p.ackBy="A. Sinha";p.ackAt=TODAY+" (now)";p.isNew=false;
+  toast("Plan acknowledged for "+meOf(p.me).name+" · version v"+p.version);
+  updatePending();
+}
+
+/* =======================================================================
+   DETAIL  — the plan workspace
+   ======================================================================= */
+function openDetail(id){CURRENT_PLAN=id;$$(".view").forEach(x=>x.classList.remove("active"));$("#view-detail").classList.add("active");$$(".nav-item[data-nav]").forEach(n=>n.classList.toggle("active",n.dataset.nav==="overview"));window.scrollTo(0,0);renderDetail(id);}
+
+function nudgeBlock(n,seq,chg){
+  const st=nStatus(n);
+  const goalOfRef=g=>g;
+  const chgTag=chg?`<span class="chgtag ${chg}">${chg==="changed"?"Changed":chg==="added"?"New step":chg==="removed"?"Removed":"Unchanged"}</span>`:"";
+  return `<div class="nblock lchan-${n.channel} ${chg||""}">
+    <div class="nb-top">
+      <span class="nb-seq">${seq}</span>
+      <span class="nb-when">${fmtDate(n.date)} <small>· ${n.date>=TODAY?"":"sent "}${n.window}</small></span>
+      ${chanBadge(n.channel)}${prioTag(n.priority)}<span class="tag">${n.goalRef}</span>
+      <span class="grow"></span>
+      <span class="nb-status ${st}">${nStatusLbl[st]}</span>${chgTag}
+    </div>
+    <div class="nb-body">
+      ${n.wasChannel?`<div class="was">was: ${n.wasChannel} · ${n.wasWhy||""}</div>`:""}
+      <div class="nx what"><span class="k">What</span><span class="txt">${n.what}</span></div>
+      <div class="nx"><span class="k">How</span><span class="txt">${n.how}</span></div>
+      <div class="nx"><span class="k">Why</span><span class="txt">${n.why}</span></div>
+      <div class="nx"><span class="k">CTA</span><span class="txt">${n.cta}</span></div>
+    </div>
+    <div class="nb-foot">
+      <span class="sw"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Send window ${n.window}</span>
+      ${n.conditional?`<span class="sw" style="color:var(--parked-fg)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Conditional — fires only if still off-target</span>`:""}
+      ${n.delivered?`<span class="sw" style="color:var(--ink-mute)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${n.delivered}</span>`:""}
+      <span class="sw mono" style="margin-left:auto">${n.id}</span>
+    </div>
+    ${n.callhold?`<div class="callhold"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><path d="M12 2 2 20h20L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><div><b>Call · pending operator approval.</b> Lending requires approval before a Call is exported — this nudge is withheld from today's .md until you approve it.</div></div>`:""}
+  </div>`;
+}
+
+function renderDetail(id){
+  const p=planOf(id);const me=meOf(p.me);const b=bizOf(p.biz);
+
+  const goalsHtml=p.goals.map(g=>{
+    const pctv=Math.min(100,gpct(g));const isHold=p.status==="failed";
+    return `<div class="dgoal">
+      <div class="dg-top">${typeTag(g.type)}<span class="dg-name">${g.title}</span><span class="mono" style="font-size:11px;color:var(--ink-mute)">${g.code}</span></div>
+      <div class="dg-nums"><span><b>${fmtVal(g.progress,g.unit)}</b> <em>/ ${fmtVal(g.target,g.unit)}</em></span><span class="pace-lbl ${g.pace}">${isHold?"—":pctv+"%"}</span></div>
+      <div class="track pace-${g.pace}"><i style="width:${isHold?0:pctv}%"></i></div>
+      <div class="dg-foot"><span class="pace-lbl ${g.pace}">${PACE_LBL[g.pace]}</span><span>${g.period}</span></div>
+    </div>`;
+  }).join("");
+
+  const capTag=`<span class="mtag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/></svg>Freq. cap <b>${b.cap}/week</b></span>`;
+  const prefTag=`<span class="mtag">${CHAN_ICON[me.pref]}Preferred <b>${me.pref}</b></span>`;
+  const langTag=`<span class="mtag">Language <b>${me.lang}</b></span>`;
+  const callTag=b.callGuard?`<span class="mtag" style="color:var(--failed-fg)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2 2 20h20L12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Call needs approval</span>`:"";
+
+  // nudge sequence area (or regen states)
+  let seqArea;
+  if(p.pendingRegen){
+    seqArea=`<div class="regen"><div class="spin"></div><div><div class="rg-t">Agent is re-planning…</div><div class="rg-s">Applying your feedback and recomputing the nudge sequence for ${me.name}.</div></div></div>
+      <div class="skel"></div><div class="skel" style="width:88%"></div><div class="skel" style="width:94%"></div>`;
+  } else if(p.regenerated){
+    const view=p.diffView||"after";
+    const banner=`<div class="diffbanner">
+      <div class="db-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="db-t">Plan regenerated from your feedback</div><div class="db-s">${p.regenSummary} · was v${p.version-1}, now v${p.version}. Today's .md export will reflect the new plan.</div></div>
+      <span class="grow"></span>
+      <div class="difftoggle"><button class="${view==="after"?"on":""}" data-diff="after">After (v${p.version})</button><button class="${view==="before"?"on":""}" data-diff="before">Before (v${p.version-1})</button></div></div>`;
+    let blocks;
+    if(view==="before"){
+      blocks=p.beforeNudges.map((n,i)=>nudgeBlock(n,i+1,"same")).join("");
+    } else {
+      blocks=p.nudges.map((n,i)=>nudgeBlock(n,i+1,n._chg||"same")).join("");
+      // removed steps (present before, absent now) appended as ghosts
+      p.removedNudges&&p.removedNudges.forEach((n,i)=>{blocks+=nudgeBlock(n,"–","removed");});
+    }
+    seqArea=banner+blocks;
+  } else {
+    seqArea=p.nudges.length?p.nudges.map((n,i)=>nudgeBlock(n,i+1)).join(""):
+      `<div class="empty" style="padding:30px"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><div>No nudges in this plan — see the reason below.</div></div>`;
+  }
+
+  // parked / failed note under the sequence
+  let holdNote="";
+  if(p.parked){holdNote=`<div class="withheld" style="margin:6px 0 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><path d="M12 8v5m0 3h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><div><b>${p.parked.goal} withheld · ${WITHHELD_LBL[p.parked.reason]}</b><div style="margin-top:3px;font-weight:500;opacity:.92">${p.parked.note}</div></div></div>`;}
+  if(p.failed){holdNote=`<div class="withheld fail" style="margin:6px 0 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><path d="M12 8v5m0 3h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><div><b>Plan failed · ${WITHHELD_LBL[p.failed.reason]}</b><div style="margin-top:3px;font-weight:500;opacity:.92">${p.failed.note}</div><button class="btn sm" style="margin-top:9px" onclick="toast('Opens the Micro-entrepreneur record to fix consent/contact — full platform.',false)">Fix contact &amp; consent →</button></div></div>`;}
+
+  const timelineHtml=p.timeline.map((e,i)=>{
+    const isNow=i===p.timeline.length-1&&(e.date===TODAY||p.status!=="verified");
+    return `<div class="ev ${e.dir}${isNow?" now":""}"><div class="dt">${e.date}</div><div class="val">${e.val} <em>· ${e.sub}</em></div><div class="eff">${e.eff}</div></div>`;
+  }).join("");
+
+  const fb=p.feedback.length?p.feedback.map(f=>`<div class="fitem">
+      <div class="ft-top"><span class="tag" style="color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)">${f.type}</span><b>${f.scope}</b><span class="ft-when">${f.when}</span></div>
+      <div class="ft-reason">“${f.reason}”</div>
+      <div class="ft-effect"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:2px"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${f.effect}</div>
+    </div>`).join(""):`<div class="fnone">No feedback applied yet. Use <b>Nudge the agent</b> to steer future planning — every directive's effect is traced here.</div>`;
+
+  const acked=p.status==="verified"&&p.ackBy;
+
+  $("#view-detail").innerHTML=`
+    <div class="crumbs"><button onclick="nav('overview')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Agent Plans</button><span class="sep">/</span><span>${me.name}</span></div>
+
+    <div class="dhead">
+      <div class="av">${initials(me.name)}</div>
+      <div class="dh-main">
+        <div class="dh-title">${me.name} ${statusPill(p.status)} ${p.isNew?'<span class="tag" style="color:var(--brand-strong);background:var(--brand-soft);border-color:var(--brand-soft)">New / changed</span>':""}</div>
+        <div class="dh-sub"><span class="mono">${p.me}</span><span>·</span><span>${b.name}</span><span>·</span><span>${me.tier} · ${me.region}</span><span>·</span><span class="verc">plan ${p.id} · v${p.version}</span></div>
+      </div>
+      <div class="dh-actions">
+        ${acked?`<span class="ack-state" style="font-size:12.5px;color:var(--verified-fg);font-weight:600;display:flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Acknowledged · ${p.ackBy}</span>`
+          :(p.status!=="failed"?`<button class="btn" id="ackBtn"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Acknowledge</button>`:"")}
+        <button class="btn primary" id="adjustBtn"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M4 6h11M4 12h7M4 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="6" r="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="14" cy="12" r="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.4" stroke="currentColor" stroke-width="1.8"/></svg>Nudge the agent</button>
+      </div>
+    </div>
+
+    <div class="dgoals">${goalsHtml}</div>
+
+    <div class="rationale">
+      <h3><span class="aic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.7.7-1 1.2-1 2.5H9c0-1.3-.3-1.8-1-2.5A6 6 0 0 1 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>Agent's rationale — why this plan</h3>
+      <div class="r-body">${p.rationale}</div>
+      <div class="r-meta"><span class="mtag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 12h9M4 18h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Cadence <b>${p.cadence}</b></span>${prefTag}${capTag}${langTag}${callTag}</div>
+    </div>
+
+    <div class="dcols">
+      <div>
+        <div class="p-head" style="margin-bottom:12px"><h3><svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="color:var(--brand-strong)"><path d="M4 6h13M4 12h9M4 18h13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>Planned nudge sequence</h3><span class="grow"></span></div>
+        <div class="p-sub" style="margin-top:-6px">Each step is fully self-contained — <b>what</b> the partner sees, <b>how</b> (channel choice), <b>why</b> (tied to real progress) and the <b>CTA</b>, with its send window.</div>
+        <div class="nseq">${seqArea}</div>
+        ${holdNote}
+      </div>
+      <div>
+        <div class="panel" style="margin-bottom:16px">
+          <div class="p-head"><h3><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 17l5-5 4 3 6-8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>How progress shaped this plan</h3></div>
+          <div class="p-sub">Each Achievement the agent received — and the exact planning move it triggered.</div>
+          <div class="tl">${timelineHtml}</div>
+        </div>
+        <div class="panel">
+          <div class="p-head"><h3><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 6h11M4 12h7M4 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="6" r="2.2" stroke="currentColor" stroke-width="1.7"/></svg>Applied feedback</h3></div>
+          <div class="p-sub">Directives you've sent the agent, and their traced effect.</div>
+          <div class="ftrail">${fb}</div>
+        </div>
+      </div>
+    </div>`;
+
+  const ab=$("#ackBtn");if(ab)ab.addEventListener("click",()=>{ackPlan(p.id);renderDetail(id);});
+  $("#adjustBtn").addEventListener("click",()=>openAdjust(p.id));
+  $$("#view-detail [data-diff]").forEach(b=>b.addEventListener("click",()=>{p.diffView=b.dataset.diff;renderDetail(id);}));
+}
+
+/* =======================================================================
+   NUDGE THE AGENT  — feedback -> regeneration -> before/after
+   ======================================================================= */
+const DIRECTIVES=[
+  {key:"channel_restriction",label:"Channel restriction"},
+  {key:"suppress_contact",label:"Suppress contact"},
+  {key:"priority_change",label:"Priority change"},
+  {key:"tone",label:"Tone / wording"},
+];
+let ADJ={dir:"channel_restriction",scope:"This plan",dur:"This cycle",restrictChan:"SMS"};
+function openAdjust(id){
+  const p=planOf(id);const me=meOf(p.me);
+  ADJ={dir:"channel_restriction",scope:"This plan",dur:"This cycle",restrictChan:"SMS"};
+  const dirBtns=DIRECTIVES.map(d=>`<button class="opt ${ADJ.dir===d.key?"on":""}" data-dir="${d.key}">${d.label}</button>`).join("");
+  openSheet(`<div class="sheet-head"><div><h3>Nudge the agent</h3><div class="ctx">${me.name} · ${p.goals.map(g=>g.code).join(" + ")} · plan ${p.id} v${p.version}</div></div><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="sheet-body">
+      <div class="field"><label>Directive</label><div class="optrow" id="optDir">${dirBtns}</div></div>
+      <div id="dirExtra"></div>
+      <div class="field"><label>Scope</label><div class="optrow" id="optScope">
+        ${["This plan","This goal","This partner (all goals)","Whole business"].map(s=>`<button class="opt ${ADJ.scope===s?"on":""}" data-scope="${s}">${s}</button>`).join("")}</div></div>
+      <div class="field"><label>Duration</label><div class="optrow" id="optDur">
+        ${["This cycle","7 days","30 days","Until I revert"].map(s=>`<button class="opt ${ADJ.dur===s?"on":""}" data-dur="${s}">${s}</button>`).join("")}</div></div>
+      <div class="field"><label>Reason (traced on the plan)</label><textarea rows="2" class="inp" id="adjReason" placeholder="e.g. Partner asked to avoid SMS this week."></textarea></div>
+      <div class="preview-box" id="adjPreview"></div>
+      <div class="hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Changes future planning. The agent re-plans immediately here so you can preview the effect before it reaches the daily export.</div>
+    </div>
+    <div class="sheet-foot"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" id="adjSend"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M4 6h11M4 12h7M4 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Send &amp; re-plan</button></div>`);
+  function renderExtra(){
+    let ex="";
+    if(ADJ.dir==="channel_restriction"){
+      ex=`<div class="field"><label>Do not use channel</label><div class="optrow" id="optChan">${["SMS","WhatsApp","Email","Call"].map(c=>`<button class="opt ${ADJ.restrictChan===c?"on":""}" data-chan="${c}">${c}</button>`).join("")}</div></div>`;
+    }
+    $("#dirExtra").innerHTML=ex;
+    $$("#optChan .opt").forEach(o=>o.addEventListener("click",()=>{ADJ.restrictChan=o.dataset.chan;renderExtra();renderPrev();}));
+  }
+  function renderPrev(){
+    const map={
+      channel_restriction:`The agent will re-route any <b>${ADJ.restrictChan}</b> steps in this plan to the next allowed, consented channel — or drop them if none fits.`,
+      suppress_contact:`The agent will withhold all future nudges for the selected scope, keeping only steps already sent. The plan moves toward <b>parked</b>.`,
+      priority_change:`The agent will raise this goal's priority and may add an earlier fallback step to close the gap sooner.`,
+      tone:`The agent will keep the same schedule and channels but soften the wording of each <b>what</b>/<b>CTA</b>.`,
+    };
+    $("#adjPreview").innerHTML=`<b>Preview:</b> ${map[ADJ.dir]}`;
+  }
+  $$("#optDir .opt").forEach(o=>o.addEventListener("click",()=>{ADJ.dir=o.dataset.dir;$$("#optDir .opt").forEach(x=>x.classList.remove("on"));o.classList.add("on");renderExtra();renderPrev();}));
+  $$("#optScope .opt").forEach(o=>o.addEventListener("click",()=>{ADJ.scope=o.dataset.scope;$$("#optScope .opt").forEach(x=>x.classList.remove("on"));o.classList.add("on");}));
+  $$("#optDur .opt").forEach(o=>o.addEventListener("click",()=>{ADJ.dur=o.dataset.dur;$$("#optDur .opt").forEach(x=>x.classList.remove("on"));o.classList.add("on");}));
+  $("#adjSend").addEventListener("click",()=>{applyFeedback(id,{...ADJ,reason:$("#adjReason").value.trim()});});
+  renderExtra();renderPrev();
+}
+
+/* deep clone a nudge list */
+const clone=o=>JSON.parse(JSON.stringify(o));
+const nextAllowed=(from,pref)=>{const order=["WhatsApp","SMS","Email"];return order.find(c=>c!==from)||"SMS";};
+
+function applyFeedback(id,adj){
+  const p=planOf(id);const me=meOf(p.me);
+  closeSheet();
+  // capture "before"
+  const before=clone(p.nudges);
+  // enter pending state
+  p.pendingRegen=true;p.regenerated=false;
+  if($("#view-detail").classList.contains("active"))renderDetail(id);
+  toast("Feedback sent — agent is re-planning "+me.name+"'s plan…");
+
+  setTimeout(()=>{
+    p.pendingRegen=false;p.regenerated=true;p.beforeNudges=before;p.diffView="after";
+    p.removedNudges=[];
+    const reasonSuffix=adj.reason?" · “"+adj.reason+"”":"";
+    let newNudges=clone(before);
+
+    if(adj.dir==="channel_restriction"){
+      newNudges=newNudges.map(n=>{
+        if(n.channel===adj.restrictChan){
+          const to=nextAllowed(adj.restrictChan,me.pref);
+          return {...n,wasChannel:n.channel,wasWhy:"routed off "+adj.restrictChan,channel:to,
+            how:to+" — re-routed from "+adj.restrictChan+" per your directive; next allowed, consented channel.",_chg:"changed"};
+        }
+        return {...n,_chg:"same"};
+      });
+      p.regenSummary=`Re-routed ${adj.restrictChan} steps to the next allowed channel`;
+    } else if(adj.dir==="suppress_contact"){
+      const kept=newNudges.filter(n=>dnum(n.date)<dnum(TODAY));
+      p.removedNudges=newNudges.filter(n=>dnum(n.date)>=dnum(TODAY)).map(n=>({...n,_chg:"removed"}));
+      newNudges=kept.map(n=>({...n,_chg:"same"}));
+      p.regenSummary=`Suppressed all upcoming nudges (${p.removedNudges.length} removed)`;
+      if(!newNudges.length){p.status="parked";p.parked={goal:p.goals[0].code,reason:"fatigue_cap",note:"Contact suppressed by operator directive"+reasonSuffix+". The plan is parked; it re-arms when the directive expires ("+adj.dur+")."};}
+    } else if(adj.dir==="priority_change"){
+      newNudges=newNudges.map((n,i)=>i===0?{...n,priority:"Urgent",_chg:"changed",how:n.how+" Priority raised to Urgent."}:{...n,_chg:"same"});
+      // add an earlier fallback
+      const first=newNudges[0];
+      const added={id:first.id.replace(/\d{4}$/,"9001"),goalRef:first.goalRef,date:TODAY,channel:me.pref==="Call"?"WhatsApp":me.pref,priority:"Urgent",window:"09:00–13:00 IST",
+        what:"Priority reminder — let's close this gap today.",how:"Added earlier same-day touch on the priority raise.",why:"New step created by your priority-change directive.",cta:first.cta,_chg:"added"};
+      newNudges=[added,...newNudges];
+      p.regenSummary="Raised priority to Urgent and added an earlier same-day step";
+    } else if(adj.dir==="tone"){
+      newNudges=newNudges.map((n,i)=>i===0?{...n,_chg:"changed",what:n.what.replace(/short of/,"just shy of").replace(/flat/,"a little quiet"),cta:"When you get a moment — "+n.cta.charAt(0).toLowerCase()+n.cta.slice(1)}:{...n,_chg:"same"});
+      p.regenSummary="Softened the tone of the wording";
+    }
+
+    p.nudges=newNudges;
+    p.version+=1;p.isNew=true;
+    // a plan changed after ack is auto un-acknowledged
+    if(p.status==="verified"){p.status="running";p.ackBy=null;}
+    p.feedback=[{type:DIRECTIVES.find(d=>d.key===adj.dir).label,scope:adj.scope,when:TODAY+" (now)",by:"A. Sinha",
+      reason:adj.reason||"(no reason given)",effect:"Applied — "+p.regenSummary+". Plan re-generated to v"+p.version+"."},...p.feedback];
+
+    if($("#view-detail").classList.contains("active"))renderDetail(id);
+    updatePending();
+    toast("Plan re-generated to v"+p.version+" — review the before/after.");
+  },1500);
+}
+
+/* =======================================================================
+   DAILY PLAN  — compile today's nudges into the daily-plan.v1 .md
+   ======================================================================= */
+function collectToday(){
+  const rows=[];const withheld=[];
+  scopedPlans().forEach(p=>{
+    const me=meOf(p.me);
+    const tn=todayNudges(p);
+    if(tn.length){rows.push({p,me,nudges:tn});}
+    // withheld: parked/failed plans, plus held call nudges, plus parked goals within running plans
+    if(p.status==="failed"){withheld.push({me,goal:p.goals[0].code,reason:p.failed.reason});}
+    if(p.status==="verified"&&p.parked){withheld.push({me,goal:p.parked.goal,reason:p.parked.reason});}
+    if(p.parked&&p.status==="running"){withheld.push({me,goal:p.parked.goal,reason:p.parked.reason});}
+    p.nudges.forEach(n=>{if(n.callhold&&n.date===TODAY)withheld.push({me,goal:n.goalRef,reason:"call_approval"});});
+  });
+  return {rows,withheld};
+}
+const REASON_TXT={fatigue_cap:"fatigue_cap — weekly nudge cap reached",goal_achieved:"goal_achieved — target already met",missing_contact:"missing_contact — no consented, allowed channel",call_approval:"call_approval — Call awaiting operator approval"};
+
+function renderDaily(){
+  const {rows,withheld}=collectToday();
+  const scopeVal=SCOPE==="all"?"platform":"business";
+  const scopeRef=SCOPE==="all"?"":bizOf(SCOPE).vertical;
+  const chanCount={sms:0,whatsapp:0,email:0,call:0};
+  let nudgeN=0;
+  rows.forEach(r=>r.nudges.forEach(n=>{nudgeN++;chanCount[n.channel.toLowerCase()]++;}));
+  const entN=rows.length;
+  const chanSummary=Object.entries(chanCount).filter(([k,v])=>v).map(([k,v])=>`${k==="sms"?"SMS":k==="whatsapp"?"WhatsApp":k==="email"?"Email":"Call"} ${v}`).join(", ")||"none";
+
+  const esc=s=>s.replace(/<[^>]+>/g,"");
+  const B=t=>`<span class="bold">${t}</span>`;
+  const fm=`<span class="hr">---</span>
+<span class="fm">schema: daily-plan.v1</span>
+<span class="fm">export_id: 7e2a9f10-4c3b-4e2a-9c1a-6d0f8b2e5a41</span>
+<span class="fm">plan_date: ${TODAY}</span>
+<span class="fm">generated_at: ${TODAY}T04:30:00Z</span>
+<span class="fm">scope: ${scopeVal}${scopeRef?"\nbusiness_ref: "+scopeRef:""}</span>
+<span class="fm">totals:</span>
+<span class="fm">  entrepreneurs: ${entN}</span>
+<span class="fm">  nudges: ${nudgeN}</span>
+<span class="fm">  by_channel: { sms: ${chanCount.sms}, whatsapp: ${chanCount.whatsapp}, email: ${chanCount.email}, call: ${chanCount.call} }</span>
+<span class="fm">checksum: sha256:9f1c2e…</span>
+<span class="hr">---</span>`;
+
+  const body=rows.map(r=>{
+    const goalsRef=r.p.goals.map(g=>`${g.code} (${g.type})`).join(", ");
+    const blocks=r.nudges.map(n=>`<span class="h4">#### Nudge ${n.id}</span>
+- ${B("goal_ref:")} ${n.goalRef}
+- ${B("plan_status:")} ${r.p.status}
+- ${B("channel:")} ${n.channel.toLowerCase()}
+- ${B("priority:")} ${n.priority.toLowerCase()}
+- ${B("language:")} ${r.me.lang}
+- ${B("what:")} ${esc(n.what)}
+- ${B("why:")} ${esc(n.why)}
+- ${B("cta:")} ${n.cta}
+- ${B("send_window:")} { window: "${n.window}", tz: "Asia/Kolkata" }`).join("\n\n");
+    return `<span class="h3">### ${r.me.name} (${r.p.me})</span>
+- business: ${bizOf(r.p.biz).vertical}
+- preferred_language: ${r.me.lang}
+- goals_referenced: [${goalsRef}]
+
+${blocks}`;
+  }).join("\n\n");
+
+  const withheldTbl=withheld.length?`
+<span class="h2">## Withheld</span>
+| Entrepreneur | Goal | Reason |
+|---|---|---|
+${withheld.map(w=>`| ${w.me.name} (${w.me.biz?"":""}${Object.keys(MES).find(k=>MES[k]===w.me)}) | ${w.goal} | ${REASON_TXT[w.reason]||w.reason} |`).join("\n")}`:"";
+
+  const md=`${fm}
+
+<span class="h1"># Daily Nudge Plan — ${TODAY}</span>
+
+<span class="h2">## Summary</span>
+${entN} entrepreneurs, ${nudgeN} nudges scheduled today. Channel mix: ${chanSummary}.
+Generated ${TODAY} 04:30 UTC, after the 04:00 IST review cutoff.${withheld.length?" "+withheld.length+" plan"+(withheld.length!==1?"s":"")+" withheld (see below).":""}
+
+<span class="h2">## Nudges by Entrepreneur</span>
+
+${body}
+${withheldTbl}
+
+<span class="h2">## Notes</span>
+None.
+
+<span class="hr">---</span>
+<span class="fm">*This file is machine-generated by the Goal-Based Agent Builder Platform. Do not edit
+manually — corrections must be made in the platform and will be reflected in the next
+export cycle.*</span>`;
+
+  const fname=`daily-plan-${TODAY}${scopeRef?"-"+scopeRef.toLowerCase():""}.md`;
+  const cmax=Math.max(1,...Object.values(chanCount));
+  const chanRow=(k,lbl,v)=>`<div class="cs-row"><span class="nm"><i style="background:var(--ch-${k})"></i>${lbl}</span><span class="bar"><i style="width:${chanCount[k]/cmax*100}%;background:var(--ch-${k})"></i></span><span class="n">${chanCount[k]}</span></div>`;
+
+  $("#view-daily").innerHTML=`
+    <div class="overview-head">
+      <div style="flex:1;min-width:280px">
+        <div class="eyebrow">Operations · Communication Platform hand-off</div>
+        <div class="h2" style="margin-top:6px">Daily Plan — ${fmtDate(TODAY)}, 2026</div>
+        <p>Every export-eligible nudge across ${SCOPE==="all"?"all businesses":bizOf(SCOPE).name}, compiled into one schema-versioned <code class="mono">.md</code> the Communication Platform executes verbatim. Verified &amp; Running plans export; Parked, Failed and Call-pending steps appear only under <b>Withheld</b>. Edits you make on any plan flow straight into this file.</p>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:24px;flex-wrap:wrap">
+        <button class="btn sm" onclick="toast('Regeneration queued — recompiles from current plans.')"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 14-5m2-3v5h-5M20 12a8 8 0 0 1-14 5m-2 3v-5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Re-generate</button>
+        <button class="btn sm primary" onclick="toast('${fname} downloaded — handed to the Communication Platform.')"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 4v12m0 0-4-4m4 4 4-4M5 20h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Export .md</button>
+      </div>
+    </div>
+
+    <div class="daily-grid">
+      <div class="md-doc">
+        <div class="md-bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">${fname}</span><span class="grow"></span><span class="cs">daily-plan.v1 · read-only</span></div>
+        <div class="md-body">${md}</div>
+      </div>
+      <div>
+        <div class="side-stat"><h3>Today's export</h3>
+          <div class="ss-row"><span class="mut">Entrepreneurs</span><b>${entN}</b></div>
+          <div class="ss-row"><span class="mut">Nudges</span><b>${nudgeN}</b></div>
+          <div class="ss-row"><span class="mut">Withheld</span><b>${withheld.length}</b></div>
+        </div>
+        <div class="side-stat"><h3>Channel mix</h3>
+          <div class="chan-split">${chanRow("whatsapp","WhatsApp")}${chanRow("sms","SMS")}${chanRow("email","Email")}${chanRow("call","Call")}</div>
+          ${chanCount.call?`<div class="hint" style="margin-top:10px;color:var(--failed-fg)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><path d="M12 2 2 20h20L12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Call steps require operator approval before they leave the platform.</div>`:""}
+        </div>
+        <div class="side-stat"><h3>Status</h3>
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px"><span class="pill st-parked"><span class="pd"></span>Draft</span><span style="font-size:12px;color:var(--ink-mute)">finalizes 18:00 IST</span></div>
+          <div style="font-size:12px;color:var(--ink-mute);line-height:1.5"><code class="mono">checksum</code> &amp; <code class="mono">export_id</code> let the Comms Platform de-dupe and detect corruption.</div>
+        </div>
+        <div class="side-stat" style="margin-bottom:0"><h3>Withheld this cycle</h3>
+          ${withheld.length?withheld.map(w=>`<div class="ss-row"><span class="mut">${w.me.name}</span><span class="tag" style="font-size:10.5px">${w.reason.replace("_"," ")}</span></div>`).join(""):`<div class="fnone">Nothing withheld.</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* =======================================================================
+   INIT
+   ======================================================================= */
+renderBizMenu();
+updatePending();
+renderOverview();
+</script>

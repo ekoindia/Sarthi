@@ -1,0 +1,12 @@
+-- 0039_agent_plan_withheld_reason.sql — a real, stored withheld_reason
+-- column on agent_plan. Until now this was only ever recovered by
+-- ports/sqliteDataStore.js#deriveWithheldReason regex-matching a
+-- "(<token>)" pattern out of the free-text `rationale` — real, fragile
+-- data recovery that already broke once (2026-08-31: planner.js's
+-- withheldRationale() never actually wrote that token, so every real
+-- parked/failed plan silently returned withheld_reason: null in the API
+-- until fixed). That fix keeps the token in `rationale` for backward
+-- compatibility with historical rows, but this column is now the real,
+-- primary source of truth going forward — see sqliteDataStore.js's
+-- attachDerived() for how the two combine.
+ALTER TABLE agent_plan ADD COLUMN withheld_reason TEXT;

@@ -1,0 +1,12 @@
+.wd-card { margin-top: 14px; }
+.wd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.wd-item { border: 1px solid var(--cd-line, #e5e9f0); border-left: 4px solid var(--cd-blue, #2f6fed); border-radius: 12px; padding: 10px 14px; background: var(--cd-card-2, #f7f9fc); }
+.wd-item.bad { border-left-color: var(--cd-red, #d64545); }
+.wd-item.warn { border-left-color: var(--cd-orange, #e08a1e); }
+.wd-item.good { border-left-color: var(--cd-green, #1f9d55); }
+.wd-item-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wd-item-top .cd-badge { text-transform: uppercase; font-size: 11px; }
+.wd-since { margin-left: auto; font-size: 12px; color: var(--cd-mute, #6b7686); }
+.wd-detail { margin-top: 6px; }
+.wd-tick { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--cd-green-bg, #e3f5ea); color: var(--cd-green, #1f9d55); font-size: 13px; font-weight: 700; }
+@media (max-width: 720px) { .wd-since { margin-left: 0; } }

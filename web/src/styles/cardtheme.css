@@ -1,0 +1,180 @@
+/* ============================================================
+   One look for every page: soft canvas, white rounded cards, pill controls, filled status chips.
+   It only changes the shared design tokens and the shared component classes, so every page that uses them
+   (Partners, Agents, Plans, RM calls, Settings, Workspace, …) picks the look up without being edited.
+   The Today/Dashboard cards, Messages and Schedule already use the same values (ui/cards.css).
+   ============================================================ */
+.app-frame .content {
+  --efd-r-card: 16px;
+  --efd-r-ctrl: 10px;
+  --efd-r-chip: 999px;
+  --efd-e1: 0 1px 2px rgba(16, 26, 38, 0.04), 0 6px 18px rgba(16, 26, 38, 0.05);
+  --efd-bg: #f3f6fa;
+  --efd-line: #dde4ec;
+  --efd-line-strong: #d3dce6;
+  --efd-surface-2: #f4f6fa;
+  background: radial-gradient(1200px 360px at 8% -8%, #e3f1fa, transparent 60%), #f3f6fa;
+}
+
+/* cards */
+.app-frame .efd-panel,
+.app-frame .efd-tablewrap,
+.app-frame .efd-kpi {
+  border-color: var(--efd-line);
+  border-radius: 16px;
+  box-shadow: var(--efd-e1);
+}
+.app-frame .efd-panel h3 { font-size: 15px; letter-spacing: 0; }
+
+/* buttons: pills */
+.app-frame .efd-btn { border-radius: 999px; padding: 9px 18px; border-color: var(--efd-line-strong); }
+.app-frame .efd-btn.efd-sm { padding: 6px 14px; }
+.app-frame .efd-btn:hover:not(:disabled) { border-color: var(--efd-brand); color: var(--efd-brand-strong); }
+.app-frame .efd-btn.efd-primary { box-shadow: 0 4px 12px rgba(0, 146, 204, 0.28); color: #fff; }
+.app-frame .efd-btn.efd-primary:hover:not(:disabled) { color: #fff; border-color: var(--efd-brand-strong); }
+.app-frame .efd-btn.efd-ghost:hover:not(:disabled) { color: var(--efd-brand-strong); }
+
+/* search and filters: pills */
+.app-frame .efd-search input { border-radius: 999px; padding: 10px 16px; }
+.app-frame .efd-tb-filter select { border-radius: 999px; padding: 9px 14px; }
+.app-frame .efd-toolbar { background: var(--efd-surface); border: 1px solid var(--efd-line); border-radius: 16px; padding: 10px 14px; box-shadow: var(--efd-e1); }
+
+/* tables */
+.app-frame .efd-table th { background: transparent; padding: 14px 16px 10px; letter-spacing: 0.07em; color: var(--efd-ink-mute); }
+.app-frame .efd-table td { padding: 14px 16px; }
+.app-frame .efd-table tbody tr:hover td { background: #f6f9fc; }
+
+/* status chips: filled, no hard outline */
+.app-frame .efd-pill { border-color: transparent; padding: 3px 11px; }
+
+/* form controls inside pages */
+.app-frame .efd-root input[type='text'],
+.app-frame .efd-root input[type='email'],
+.app-frame .efd-root input[type='number'],
+.app-frame .efd-root input[type='search'],
+.app-frame .efd-root input[type='password'],
+.app-frame .efd-root select,
+.app-frame .efd-root textarea { border-radius: 10px; border-color: var(--efd-line-strong); }
+.app-frame .efd-root input:focus-visible,
+.app-frame .efd-root select:focus-visible,
+.app-frame .efd-root textarea:focus-visible { outline: 2px solid var(--efd-brand); outline-offset: 1px; }
+
+/* page titles */
+.app-frame .efd-root h1, .app-frame .efd-root h2 { letter-spacing: -0.01em; }
+
+/* Partners and goals: the section list is a row of pills under the page tabs, not a second sidebar */
+.app-frame .efd-vnav-pills { display: block; }
+.app-frame .efd-vnav-pills > .efd-vnav { flex-direction: row; flex-wrap: wrap; gap: 6px; width: auto; position: static; margin-bottom: 18px; padding: 0; border: 0; }
+.app-frame .efd-vnav-pills .efd-vnav-item { width: auto; border: 1px solid var(--efd-line-strong); background: var(--efd-surface); border-radius: 999px; padding: 8px 18px; border-left-width: 1px; }
+.app-frame .efd-vnav-pills .efd-vnav-item:hover { border-color: var(--efd-brand); }
+.app-frame .efd-vnav-pills .efd-vnav-item.efd-on { background: var(--efd-brand); border-color: var(--efd-brand); color: #fff; font-weight: 600; }
+
+/* the business cards on Partners and goals */
+.app-frame .efd-biz-card { display: grid; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: inherit; background: var(--efd-surface); border: 1px solid var(--efd-line); border-radius: 16px; box-shadow: var(--efd-e1); padding: 18px; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.app-frame .efd-biz-card:hover, .app-frame .efd-biz-card:focus-visible { transform: translateY(-2px); border-color: var(--efd-brand); box-shadow: 0 10px 26px rgba(10, 132, 198, .16); outline: none; }
+.app-frame .efd-biz-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.app-frame .efd-biz-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--efd-brand-soft); color: var(--efd-brand-strong); display: grid; place-items: center; font-weight: 700; }
+.app-frame .efd-biz-status { padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--efd-verified-soft); color: var(--efd-verified-fg); }
+.app-frame .efd-biz-status.suspended { background: var(--efd-parked-soft); color: var(--efd-parked-fg); }
+.app-frame .efd-biz-name { font-size: 17px; font-weight: 700; }
+.app-frame .efd-biz-ref { font-size: 12px; color: var(--efd-ink-mute); }
+.app-frame .efd-biz-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.app-frame .efd-biz-go { margin-top: 10px; color: var(--efd-brand-strong); font-weight: 600; font-size: 13px; }
+
+/* Partners and goals: business cards -> section cards -> one section on its own */
+.app-frame .efd-ent-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--efd-surface); border: 1px solid var(--efd-line); border-radius: 16px; box-shadow: var(--efd-e1); padding: 10px 14px; margin-bottom: 18px; }
+.app-frame .efd-ent-back { border: 1px solid var(--efd-line-strong); background: var(--efd-surface); color: var(--efd-brand-strong); border-radius: 999px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.app-frame .efd-ent-back:hover, .app-frame .efd-ent-back:focus-visible { border-color: var(--efd-brand); background: var(--efd-brand-soft); outline: none; }
+.app-frame .efd-ent-title { font-size: 18px; font-weight: 700; }
+.app-frame .efd-sec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.app-frame .efd-sec-card { display: grid; gap: 6px; text-align: left; cursor: pointer; font: inherit; color: inherit; background: var(--efd-surface); border: 1px solid var(--efd-line); border-radius: 16px; box-shadow: var(--efd-e1); padding: 18px; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.app-frame .efd-sec-card:hover, .app-frame .efd-sec-card:focus-visible { transform: translateY(-2px); border-color: var(--efd-brand); box-shadow: 0 10px 26px rgba(10, 132, 198, .16); outline: none; }
+.app-frame .efd-sec-top { display: flex; align-items: center; gap: 10px; }
+.app-frame .efd-sec-ico { width: 38px; height: 38px; border-radius: 10px; background: var(--efd-brand-soft); display: grid; place-items: center; font-size: 18px; }
+.app-frame .efd-sec-label { font-weight: 700; font-size: 15px; }
+.app-frame .efd-sec-count { font-size: 34px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.app-frame .efd-sec-desc { color: var(--efd-ink-mute); font-size: 13px; line-height: 1.45; }
+.app-frame .efd-sec-go { margin-top: 6px; color: var(--efd-brand-strong); font-weight: 600; font-size: 13px; }
+
+/* the logo of a business that has one (SBI Kiosk) replaces its initials */
+.app-frame .efd-biz-ico.efd-biz-logo { width: 84px; height: 52px; background: #fff; border: 1px solid var(--efd-line); padding: 4px 8px; }
+.app-frame .efd-biz-ico.efd-biz-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.app-frame .efd-h2-logo { display: flex; align-items: center; gap: 12px; }
+.app-frame .efd-h2-img { height: 38px; width: auto; }
+
+/* every list page in Partners and goals (and Settings): the heading is a card, with its buttons on the right */
+.app-frame .efd-sec-intro { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; background: var(--efd-surface); border: 1px solid var(--efd-line); border-radius: 16px; box-shadow: var(--efd-e1); padding: 16px 20px; margin-bottom: 16px; }
+.app-frame .efd-sec-intro .efd-eyebrow { font-size: 11px; letter-spacing: .12em; color: var(--efd-brand-strong); }
+.app-frame .efd-sec-intro .efd-h2 { font-size: 24px; letter-spacing: -.01em; }
+.app-frame .efd-sec-intro p { margin: 4px 0 0; color: var(--efd-ink-mute); }
+.app-frame .efd-sec-intro > div:last-child:not(:first-child) { margin-top: 0 !important; }
+
+/* Partners list: a face for each row, readable tiers and contact channels */
+.app-frame .efd-person { display: flex; align-items: center; gap: 12px; }
+.app-frame .efd-avatar { width: 38px; height: 38px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.app-frame .efd-person b { display: block; }
+.app-frame .efd-person-ref { display: block; font-size: 11px; color: var(--efd-ink-mute); }
+.app-frame .efd-tier { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--efd-surface-2); color: var(--efd-ink-soft); }
+.app-frame .efd-tier-gold, .app-frame .efd-tier-diamond { background: #fdf0cf; color: #8a5f00; }
+.app-frame .efd-tier-silver { background: #eceff3; color: #4b5563; }
+.app-frame .efd-tier-bronze { background: #f9e5d6; color: #8a4b1f; }
+.app-frame .efd-tier-basic { background: #e1f1fa; color: #00719e; }
+.app-frame .efd-consent-words { display: flex; flex-wrap: wrap; gap: 4px; }
+.app-frame .efd-consent-words i { font-style: normal; width: auto; height: auto; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; background: var(--efd-surface-2); color: var(--efd-ink-mute); border: 1px solid transparent; text-decoration: line-through; opacity: .7; }
+.app-frame .efd-consent-words i.efd-on { background: var(--efd-verified-soft); color: var(--efd-verified-fg); text-decoration: none; opacity: 1; font-weight: 600; }
+.app-frame .efd-consent-words i.efd-call.efd-on { background: var(--efd-brand-soft); color: var(--efd-brand-strong); }
+
+/* Products, Activities, Achievements: the same finish as the Partners list */
+.app-frame .efd-thing { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex: none; }
+.app-frame .efd-thing-product { background: var(--efd-brand-soft); }
+.app-frame .efd-thing-activity { background: var(--efd-verified-soft); }
+.app-frame .efd-metric { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--efd-surface-2); color: var(--efd-ink-soft); font-size: 12.5px; font-weight: 600; }
+.app-frame .efd-unit { color: var(--efd-ink-mute); font-size: 12.5px; }
+.app-frame .efd-count { display: inline-block; min-width: 28px; padding: 3px 10px; border-radius: 999px; background: var(--efd-surface-2); color: var(--efd-ink-mute); font-weight: 600; }
+.app-frame .efd-count.on { background: var(--efd-brand-soft); color: var(--efd-brand-strong); }
+.app-frame .efd-value { font-size: 15px; }
+.app-frame .efd-src { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--efd-surface-2); color: var(--efd-ink-soft); text-transform: capitalize; }
+.app-frame .efd-src-sheet_sync, .app-frame .efd-src-import, .app-frame .efd-src-sync { background: var(--efd-verified-soft); color: var(--efd-verified-fg); }
+.app-frame .efd-src-manual, .app-frame .efd-src-correction { background: var(--efd-parked-soft); color: var(--efd-parked-fg); }
+
+.app-frame .efd-sec-sub { margin: 26px 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--efd-ink-mute); }
+.app-frame a.efd-sec-card { text-decoration: none; }
+
+/* Targets: a thicker progress bar with the number beside it, and a readable status */
+.app-frame .efd-track { height: 9px; border-radius: 999px; }
+.app-frame .efd-track > i { border-radius: 999px; }
+.app-frame .efd-goal-nums { display: flex; align-items: baseline; gap: 8px; margin-top: 5px; }
+.app-frame .efd-goal-nums b { font-size: 15px; }
+.app-frame .efd-goal-nums span { color: var(--efd-ink-mute); font-size: 12px; }
+.app-frame .efd-gstatus { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: capitalize; background: var(--efd-surface-2); color: var(--efd-ink-soft); }
+.app-frame .efd-gstatus-active, .app-frame .efd-gstatus-in_progress { background: var(--efd-brand-soft); color: var(--efd-brand-strong); }
+.app-frame .efd-gstatus-achieved { background: var(--efd-verified-soft); color: var(--efd-verified-fg); }
+.app-frame .efd-gstatus-missed { background: var(--efd-failed-soft); color: var(--efd-failed-fg); }
+.app-frame .efd-gstatus-cancelled { background: var(--efd-surface-2); color: var(--efd-ink-mute); text-decoration: line-through; }
+
+/* Achievements summary */
+.app-frame .efd-ach { margin: 0 0 22px; }
+.app-frame .efd-ach .efd-sec-sub { margin-top: 4px; }
+.app-frame .efd-ach section + section { margin-top: 18px; }
+.app-frame .efd-ach-big { font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin-top: 6px; }
+.app-frame .efd-ach-big small { font-size: 18px; color: var(--efd-ink-mute); margin-left: 2px; }
+.app-frame .efd-ach-nums { color: var(--efd-ink-mute); font-size: 12.5px; }
+.app-frame .efd-ach-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.app-frame .efd-ach-board { background: var(--efd-surface); border: 1px solid var(--efd-line); border-radius: 16px; box-shadow: var(--efd-e1); padding: 6px 0; }
+.app-frame .efd-ach-row { display: grid; grid-template-columns: 34px 38px minmax(150px, 1.2fr) minmax(100px, 2fr) 56px auto; gap: 12px; align-items: center; padding: 10px 18px; }
+.app-frame .efd-ach-row + .efd-ach-row { border-top: 1px solid var(--efd-line); }
+.app-frame .efd-ach-rank { text-align: center; font-size: 20px; color: var(--efd-ink-mute); font-weight: 700; }
+.app-frame .efd-ach-row .efd-avatar { background: var(--efd-brand); }
+.app-frame .efd-ach-who { display: grid; }
+.app-frame .efd-ach-pct { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .app-frame .efd-ach-row { grid-template-columns: 30px 1fr auto; } .app-frame .efd-ach-row .efd-avatar, .app-frame .efd-ach-bar { display: none; } }
+
+/* ---- pages without their own card styling (Plans, Automation rules, Settings, Workspace, Sheet syncs…): plain controls get the same finish ---- */
+.app-frame .app-main :where(button:not([class]):not([role])) { border: 1px solid var(--efd-line-strong); background: var(--efd-surface); color: var(--efd-ink); border-radius: 999px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.app-frame .app-main :where(button:not([class]):not([role]):hover:not(:disabled)) { border-color: var(--efd-brand); color: var(--efd-brand-strong); }
+.app-frame .app-main :where(button:not([class]):not([role]):disabled) { opacity: .55; cursor: default; }
+.app-frame .app-main :where(input:not([class]):not([type='checkbox']):not([type='radio']), select:not([class]), textarea:not([class])) { border: 1px solid var(--efd-line-strong); border-radius: 10px; padding: 8px 12px; font: inherit; background: var(--efd-surface); color: var(--efd-ink); }
+.app-frame .app-main :where(input:not([class]):focus-visible, select:not([class]):focus-visible, textarea:not([class]):focus-visible) { outline: 2px solid var(--efd-brand); outline-offset: 1px; }
+.app-frame .ws-btn, .app-frame .ws-send, .app-frame .ws-chip { border-radius: 999px; }
+.app-frame .eko-settings, .app-frame .eko-plans { background: transparent; }
+.app-frame .ws-card, .app-frame .ws-msg, .app-frame .ws-proposal, .app-frame .ws-side { border-radius: 16px; }

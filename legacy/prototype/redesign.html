@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Eko — Context-grounded planning (redesign prototype)</title>
+<style>
+/* ============================================================
+   Eko design-change mockup — Context-grounded planning.
+   NOT product code. Self-contained: inline CSS, static mock data,
+   the REAL Eko logo embedded, hash-based screen switch. No build,
+   no external assets, no fonts loaded. Demonstrates docs/DESIGN-CHANGE.md:
+   (1) scheduled context refresh + freshness, (2) grounded rationale
+   with cited evidence, (3) completeness gate (block + generic fallback).
+   Palette/spacing/radii mirror web/src/styles/tokens.css.
+   ============================================================ */
+:root{
+  --brand:#e5670f; --brand-strong:#c1520a; --brand-soft:#fdecdd; --gold:#b98811;
+  --bg:#f6f6f7; --surface:#ffffff; --surface-2:#f1f1f3;
+  --ink:#1a1613; --ink-soft:#4b443d; --ink-mute:#8a8078;
+  --line:#ececee; --line-strong:#e2e2e5; --hairline:rgba(26,22,19,.08);
+  --material:rgba(255,255,255,.72);
+  --verified-fg:#127a38; --verified-soft:#e6f4ec; --verified-line:#c5e6d1;
+  --running-fg:#2452c0; --running-soft:#e8eefb; --running-line:#ccd8f4;
+  --parked-fg:#8a6410; --parked-soft:#faf1dd; --parked-line:#ecdcae;
+  --failed-fg:#c0392b; --failed-soft:#fbe9e5; --failed-line:#eec2ba;
+  /* semantic aliases (DESIGN-CHANGE §4) */
+  --fresh-fg:var(--verified-fg); --fresh-soft:var(--verified-soft); --fresh-line:var(--verified-line);
+  --stale-fg:var(--parked-fg); --stale-soft:var(--parked-soft); --stale-line:var(--parked-line);
+  --generic-fg:var(--running-fg); --generic-soft:var(--running-soft); --generic-line:var(--running-line);
+  --blocked-fg:var(--failed-fg); --blocked-soft:var(--failed-soft); --blocked-line:var(--failed-line);
+  --e1:0 1px 2px rgba(26,22,19,.05);
+  --e2:0 2px 6px rgba(26,22,19,.06),0 8px 24px rgba(26,22,19,.06);
+  --r-chip:4px; --r-ctrl:10px; --r-card:14px;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,Roboto,sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3,h4{margin:0}
+
+/* ---------------- App frame + rail ---------------- */
+.frame{min-height:100vh;display:grid;grid-template-columns:76px 1fr}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;
+  background:var(--material);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-right:1px solid var(--hairline);z-index:20}
+.rail__logo{margin:2px 0 14px;display:grid;place-items:center;width:44px}
+.rail__logo img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.rnav{position:relative;width:52px;height:52px;border:none;background:transparent;border-radius:14px;color:var(--ink-mute);
+  display:grid;place-items:center;gap:2px;text-decoration:none;cursor:pointer;transition:.12s;font:inherit}
+.rnav svg{width:22px;height:22px}
+.rnav small{font-size:9.5px;font-weight:600;letter-spacing:.02em}
+.rnav:hover{background:var(--surface-2);color:var(--ink)}
+.rnav.on{background:var(--brand-soft);color:var(--brand-strong)}
+.rnav.on::before{content:'';position:absolute;left:-16px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--brand)}
+.rail__spacer{flex:1}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.rail__signout{border:none;background:transparent;color:var(--ink-mute);font-size:9.5px;font-weight:600;padding:4px 6px;cursor:pointer}
+
+.content{min-width:0;display:flex;flex-direction:column;max-height:100vh;overflow:hidden}
+.screen{display:none;min-height:0;flex:1}
+.screen.on{display:flex;flex-direction:column}
+
+/* ---------------- Generic bits ---------------- */
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-strong)}
+.muted{color:var(--ink-mute)}
+.mono{font-family:var(--mono)}
+.btn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--r-ctrl);
+  padding:8px 14px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;cursor:pointer;box-shadow:var(--e1);text-decoration:none}
+.btn:hover{border-color:var(--ink-mute)}
+.btn--primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn--primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
+.btn--sm{padding:6px 11px;font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:20px;border:1px solid}
+.pill--verified{background:var(--verified-soft);color:var(--verified-fg);border-color:var(--verified-line)}
+.pill--running{background:var(--running-soft);color:var(--running-fg);border-color:var(--running-line)}
+.pill--parked{background:var(--parked-soft);color:var(--parked-fg);border-color:var(--parked-line)}
+.pill--failed{background:var(--failed-soft);color:var(--failed-fg);border-color:var(--failed-line)}
+.pill--generic{background:var(--generic-soft);color:var(--generic-fg);border-color:var(--generic-line)}
+.tag{font-size:11px;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-chip);padding:2px 8px}
+.chanb{font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--r-chip);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-soft)}
+
+/* ---- Freshness badge (NEW §5) ---- */
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
+.fresh .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.fresh--fresh{color:var(--fresh-fg)} .fresh--fresh .dot{background:var(--fresh-fg)}
+.fresh--stale{color:var(--stale-fg)} .fresh--stale .dot{background:var(--stale-fg)}
+.fresh--refresh{color:var(--running-fg)} .fresh--refresh .dot{background:var(--running-fg);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.fresh--refresh .dot{animation:none}}
+
+/* ---- Evidence chip (NEW §5) ---- */
+.evid{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-soft);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-chip);padding:4px 9px}
+.evid b{color:var(--ink);font-weight:600}
+.evid .g{font-size:12.5px;line-height:1}
+.evid--up b{color:var(--verified-fg)} .evid--down b{color:var(--failed-fg)}
+
+/* ---- Completeness meter (NEW §5) ---- */
+.meter{display:inline-flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font:inherit;color:inherit}
+.meter__cells{display:inline-flex;gap:2px}
+.meter__cells i{width:9px;height:14px;border-radius:2px;background:var(--line-strong)}
+.meter__cells i.f{background:var(--brand)}
+.meter__lbl{font-size:11.5px;font-weight:700}
+.meter--low .meter__lbl{color:var(--stale-fg)}
+.meter--low .meter__cells i.f{background:var(--gold)}
+
+/* ---------------- Three-pane inbox ---------------- */
+.inbox{display:grid;grid-template-columns:400px 1fr;flex:1;min-height:0}
+.list{border-right:1px solid var(--hairline);display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.list__head{position:sticky;top:0;padding:16px 18px 12px;background:var(--material);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--hairline);z-index:2}
+.list__title{font-size:17px;font-weight:700}
+.list__sub{font-size:12px;color:var(--ink-mute);margin-top:2px}
+.list__body{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.read{overflow-y:auto;flex:1;background:var(--bg);min-width:0}
+.read__inner{padding:22px 26px;max-width:900px}
+
+/* plan card */
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e1);
+  overflow:hidden;cursor:pointer;transition:.15s;position:relative}
+.pcard:hover{box-shadow:var(--e2);border-color:var(--line-strong);transform:translateY(-1px)}
+.pcard.sel{outline:2px solid var(--brand);outline-offset:-1px}
+.pcard--acc-verified{border-top:3px solid var(--verified-fg)}
+.pcard--acc-running{border-top:3px solid var(--running-fg)}
+.pcard--acc-failed{border-top:3px solid var(--failed-fg)}
+.pcard__new{position:absolute;top:0;right:0;background:var(--brand);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:2px 9px;border-bottom-left-radius:9px;text-transform:uppercase}
+.pcard__head{padding:14px 16px 10px}
+.pcard__top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pcard__me{font-weight:600;font-size:15px;line-height:1.15}
+.pcard__me small{display:block;color:var(--ink-mute);font-weight:500;font-size:11px;font-family:var(--mono);margin-top:3px}
+.pcard__attrs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.pcard__ctx{padding:0 16px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pcard__strip{padding:10px 16px;background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink-mute)}
+.pcard__foot{padding:11px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.withheld{margin:12px 16px 0;background:var(--parked-soft);border:1px solid var(--parked-line);border-radius:var(--r-ctrl);padding:10px 12px;font-size:12px;color:var(--parked-fg)}
+.withheld--fail{background:var(--failed-soft);border-color:var(--failed-line);color:var(--failed-fg)}
+.withheld--generic{background:var(--generic-soft);border-color:var(--generic-line);color:var(--generic-fg)}
+.grow{flex:1}
+.openx{font-size:12px;font-weight:600;color:var(--brand-strong)}
+
+/* reading pane content */
+.crumbs{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-mute);margin-bottom:14px}
+.crumbs a{color:var(--brand-strong);text-decoration:none;font-weight:600}
+.dhead{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}
+.dhead__av{width:46px;height:46px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.dhead__title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dhead__sub{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-mute);margin-top:5px;align-items:center}
+.dhead__actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+.rationale{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--e1);margin-bottom:16px}
+.rationale h3{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--brand-strong)}
+.rationale__grounded{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.rationale__body{font-size:13.5px;color:var(--ink-soft);line-height:1.55;margin-top:6px}
+.rationale__meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}
+.mtag{font-size:11.5px;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-chip);padding:3px 9px;display:inline-flex;align-items:center;gap:6px}
+.mtag b{color:var(--ink);font-weight:600}
+.subhead{font-size:11.5px;font-weight:700;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--e1);margin-bottom:16px}
+.panel h3{font-size:14px;font-weight:600}
+.panel__sub{font-size:12px;color:var(--ink-mute);margin:2px 0 14px}
+
+.nblock{border:1px solid var(--line);border-radius:var(--r-ctrl);padding:12px 14px;margin-bottom:10px;background:var(--surface)}
+.nblock__top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.nseq{width:22px;height:22px;border-radius:50%;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;font-size:12px;font-weight:700}
+.nx{display:flex;gap:10px;padding:5px 0;border-top:1px dashed var(--line)}
+.nx:first-of-type{border-top:none}
+.nx__k{width:44px;flex:none;font-size:11px;font-weight:700;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
+.nx__t{font-size:13px;color:var(--ink-soft);line-height:1.5}
+.nx__cite{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nx__cite .lbl{font-size:10.5px;font-weight:700;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.04em}
+
+/* gate banner (blocked) */
+.gate{background:var(--blocked-soft);border:1px solid var(--blocked-line);border-radius:var(--r-card);padding:18px 20px;margin-bottom:16px}
+.gate h3{color:var(--blocked-fg);font-size:15px;display:flex;align-items:center;gap:9px}
+.gate p{font-size:13px;color:var(--ink-soft);margin:8px 0 14px;line-height:1.55}
+.gate__missing{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.miss{font-size:11.5px;font-weight:600;color:var(--blocked-fg);background:var(--surface);border:1px solid var(--blocked-line);border-radius:var(--r-chip);padding:4px 9px}
+.gate__row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+
+/* generic banner */
+.genb{background:var(--generic-soft);border:1px solid var(--generic-line);border-radius:var(--r-card);padding:14px 18px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start}
+.genb .g{font-size:20px;line-height:1}
+.genb h3{color:var(--generic-fg);font-size:14px}
+.genb p{font-size:12.5px;color:var(--ink-soft);margin-top:4px;line-height:1.5}
+
+.readempty{padding:60px 40px;max-width:420px;color:var(--ink-mute)}
+.readempty h3{font-size:16px;color:var(--ink);margin-bottom:8px}
+
+/* ---------------- Standard page (dashboard/settings/entities) ---------------- */
+.page{overflow-y:auto;flex:1;padding:24px 30px}
+.page__intro{display:flex;gap:16px;align-items:flex-start;margin-bottom:20px}
+.h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.page__intro p{font-size:13px;color:var(--ink-mute);margin-top:6px;max-width:640px}
+
+.kpirow{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px;box-shadow:var(--e1)}
+.kpi.alert{border-color:var(--parked-line);background:linear-gradient(0deg,var(--parked-soft),var(--surface) 60%)}
+.kpi.clickable{cursor:pointer} .kpi.clickable:hover{box-shadow:var(--e2)}
+.kpi__l{font-size:12px;color:var(--ink-mute);font-weight:600}
+.kpi__v{font-size:26px;font-weight:700;margin:6px 0 3px;letter-spacing:-.02em}
+.kpi__s{font-size:11.5px;color:var(--ink-mute)}
+.kpi.alert .kpi__v{color:var(--parked-fg)}
+
+.slices{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.slice{font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer}
+.slice.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-strong)}
+.slice b{margin-left:5px}
+
+.tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e1);overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-mute);font-weight:700;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.tname{font-weight:600} .tname small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-mute);font-weight:500}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e1);padding:20px 22px;margin-bottom:16px;max-width:720px}
+.card h3{font-size:16px;font-weight:700}
+.card .sub{font-size:12.5px;color:var(--ink-mute);margin-top:4px}
+.field{margin-top:18px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:7px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-ctrl);overflow:hidden}
+.seg button{border:none;background:var(--surface);padding:8px 16px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;border-right:1px solid var(--line-strong);color:var(--ink-soft)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--brand);color:#fff}
+.sel{border:1px solid var(--line-strong);border-radius:var(--r-ctrl);padding:8px 12px;font:inherit;font-size:13px;background:var(--surface)}
+.runrow{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.runrow:first-of-type{border-top:none}
+.statchip{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+.statchip--ok{background:var(--verified-soft);color:var(--verified-fg)}
+.statchip--part{background:var(--parked-soft);color:var(--parked-fg)}
+.statchip--fail{background:var(--failed-soft);color:var(--failed-fg)}
+
+.note{max-width:900px;margin:18px 26px 30px;font-size:12px;color:var(--ink-mute);border-top:1px dashed var(--line);padding-top:12px}
+.badge-caption{display:inline-block;background:var(--brand-soft);color:var(--brand-strong);font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 9px;margin-left:8px;text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="frame">
+  <!-- ---------------- Rail ---------------- -->
+  <nav class="rail" aria-label="Primary">
+    <div class="rail__logo"><img alt="Eko" id="ekologo" /></div>
+    <a class="rnav" data-nav="dashboard" href="#dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><small>Dash</small></a>
+    <a class="rnav" data-nav="entities" href="#entities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M4 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M16 4a3 3 0 0 1 0 6"/></svg><small>People</small></a>
+    <a class="rnav on" data-nav="plans" href="#plans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v14H4z"/><path d="M4 8l8 5 8-5"/></svg><small>Plans</small></a>
+    <a class="rnav" data-nav="settings" href="#settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1l-.3-2.5H10l-.3 2.5a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7 7 0 0 0 .1-1z"/></svg><small>Settings</small></a>
+    <div class="rail__spacer"></div>
+    <div class="avatar" title="Operator">OP</div>
+    <button class="rail__signout">Sign out</button>
+  </nav>
+
+  <div class="content">
+
+    <!-- ============ SCREEN: PLANS (grounded / blocked / generic in one list) ============ -->
+    <section class="screen on" data-screen="plans">
+      <div class="inbox">
+        <!-- list -->
+        <div class="list">
+          <div class="list__head">
+            <div class="list__title">Agent Plan Review</div>
+            <div class="list__sub">6 plans today · newest &amp; most-changed first</div>
+          </div>
+          <div class="list__body" id="planlist">
+            <!-- grounded (selected) -->
+            <div class="pcard pcard--acc-verified sel" data-plan="grounded" onclick="openPlan('grounded')">
+              <span class="pcard__new">New</span>
+              <div class="pcard__head">
+                <div class="pcard__top">
+                  <div class="pcard__me">Sunita Devi<small>ME-4821</small></div>
+                  <span class="pill pill--verified">Verified</span>
+                </div>
+                <div class="pcard__attrs"><span class="tag">Reliance JioMart</span><span class="tag">Gold</span><span class="muted" style="font-size:12px">Jaipur, RJ</span></div>
+              </div>
+              <div class="pcard__ctx">
+                <span class="fresh fresh--fresh"><span class="dot"></span>Refreshed 2h ago</span>
+                <span class="tag">✦ Grounded · 4 signals</span>
+              </div>
+              <div class="pcard__strip"><span class="chanb">WhatsApp</span><span>2 nudges · planned for Aug 1</span></div>
+              <div class="pcard__foot"><button class="btn btn--sm btn--primary" onclick="event.stopPropagation()">Acknowledge</button><span class="grow"></span><span class="openx">Open plan →</span></div>
+            </div>
+
+            <!-- blocked -->
+            <div class="pcard pcard--acc-failed" data-plan="blocked" onclick="openPlan('blocked')">
+              <div class="pcard__head">
+                <div class="pcard__top">
+                  <div class="pcard__me">Ramesh Kumar<small>ME-5510</small></div>
+                  <span class="pill pill--failed">Blocked</span>
+                </div>
+                <div class="pcard__attrs"><span class="tag">Reliance JioMart</span><span class="muted" style="font-size:12px">— region</span></div>
+              </div>
+              <div class="pcard__ctx">
+                <span class="fresh fresh--stale"><span class="dot"></span>Stale · 41d</span>
+                <button class="meter meter--low"><span class="meter__cells"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="meter__lbl">5 / 8</span></button>
+              </div>
+              <div class="withheld withheld--fail"><b>Blocked · 3 required context fields missing</b> — no plan generated this cycle.</div>
+              <div class="pcard__foot"><span class="muted" style="font-size:12px;font-weight:600;color:var(--failed-fg)">Needs a data fix</span><span class="grow"></span><span class="openx">Open plan →</span></div>
+            </div>
+
+            <!-- generic -->
+            <div class="pcard pcard--acc-running" data-plan="generic" onclick="openPlan('generic')">
+              <div class="pcard__head">
+                <div class="pcard__top">
+                  <div class="pcard__me">Anita Sharma<small>ME-3092</small></div>
+                  <span style="display:flex;gap:6px"><span class="pill pill--generic">Generic</span><span class="pill pill--running">Running</span></span>
+                </div>
+                <div class="pcard__attrs"><span class="tag">Bharti Airtel</span><span class="tag">Silver</span></div>
+              </div>
+              <div class="pcard__ctx"><span class="fresh fresh--stale"><span class="dot"></span>Stale · 12d</span></div>
+              <div class="withheld withheld--generic"><b>Generic plan</b> — built from Silver-tier defaults, not this partner's own trend.</div>
+              <div class="pcard__foot"><button class="btn btn--sm btn--primary" onclick="event.stopPropagation()">Acknowledge</button><span class="grow"></span><span class="openx">Open plan →</span></div>
+            </div>
+
+            <!-- filler cards -->
+            <div class="pcard pcard--acc-verified" onclick="openPlan('grounded')">
+              <div class="pcard__head"><div class="pcard__top"><div class="pcard__me">Meena Bai<small>ME-4410</small></div><span class="pill pill--verified">Verified</span></div>
+              <div class="pcard__attrs"><span class="tag">HDFC Bank</span><span class="tag">Gold</span></div></div>
+              <div class="pcard__ctx"><span class="fresh fresh--fresh"><span class="dot"></span>Refreshed 2h ago</span><span class="tag">✦ Grounded · 3 signals</span></div>
+              <div class="pcard__strip"><span class="chanb">SMS</span><span>1 nudge · planned for Aug 1</span></div>
+            </div>
+            <div class="pcard pcard--acc-running" onclick="openPlan('grounded')">
+              <div class="pcard__head"><div class="pcard__top"><div class="pcard__me">Farhan Ali<small>ME-6001</small></div><span class="pill pill--running">Running</span></div>
+              <div class="pcard__attrs"><span class="tag">Bharti Airtel</span><span class="tag">Bronze</span></div></div>
+              <div class="pcard__ctx"><span class="fresh fresh--refresh"><span class="dot"></span>Refreshing…</span></div>
+              <div class="pcard__strip"><span class="chanb">Call</span><span>pending approval</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- reading pane -->
+        <div class="read"><div class="read__inner" id="readpane"><!-- filled by JS --></div></div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN: DASHBOARD ============ -->
+    <section class="screen" data-screen="dashboard">
+      <div class="page">
+        <div class="page__intro">
+          <div>
+            <div class="eyebrow">Platform-wide</div>
+            <div class="h2">Dashboard</div>
+            <p>Everything the platform is doing today. Two new tiles surface whether plans are built on <b>current</b>, <b>complete</b> context <span class="badge-caption">new</span></p>
+          </div>
+        </div>
+        <div class="kpirow">
+          <div class="kpi"><div class="kpi__l">Partners nudged today</div><div class="kpi__v">1,284</div><div class="kpi__s">71.4% of active partners with a goal</div></div>
+          <div class="kpi"><div class="kpi__l">Plans generated today</div><div class="kpi__v">1,340</div><div class="kpi__s">86 pending acknowledgment</div></div>
+          <!-- NEW tiles -->
+          <div class="kpi alert clickable" title="New tile"><div class="kpi__l">Context freshness</div><div class="kpi__v">82.6%</div><div class="kpi__s">233 stale · last job 03:00</div></div>
+          <div class="kpi alert clickable" onclick="location.hash='#plans'" title="New tile — click to filter blocked plans"><div class="kpi__l">Blocked on incomplete context</div><div class="kpi__v">47</div><div class="kpi__s">partners below required-field threshold →</div></div>
+          <div class="kpi"><div class="kpi__l">Nudge-fatigue guardrail</div><div class="kpi__v">0.0%</div><div class="kpi__s">Cap: 3/window</div></div>
+          <div class="kpi"><div class="kpi__l">Operator trust signal</div><div class="kpi__v">7</div><div class="kpi__s">per 1,000 plans</div></div>
+        </div>
+
+        <div class="panel" style="max-width:none">
+          <h3>Agent plans — see, notice, acknowledge</h3>
+          <div class="panel__sub">Newest / most-changed first. Two new slices — <b>Blocked</b> and <b>Generic</b> — join the status filter. <span class="badge-caption">new</span></div>
+          <div class="slices">
+            <span class="slice on">All <b>1,340</b></span>
+            <span class="slice">Verified <b>1,101</b></span>
+            <span class="slice">Running <b>92</b></span>
+            <span class="slice">Parked <b>153</b></span>
+            <span class="slice">Failed <b>21</b></span>
+            <span class="slice" style="border-color:var(--failed-line);color:var(--failed-fg)">Blocked <b>47</b></span>
+            <span class="slice" style="border-color:var(--generic-line);color:var(--generic-fg)">Generic <b>68</b></span>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Partner</th><th>Business</th><th>Status</th><th>Context</th><th>Channel</th></tr></thead>
+              <tbody>
+                <tr><td class="tname">Sunita Devi<small>ME-4821</small></td><td>Reliance JioMart</td><td><span class="pill pill--verified">Verified</span></td><td><span class="fresh fresh--fresh"><span class="dot"></span>2h · ✦4</span></td><td><span class="chanb">WhatsApp</span></td></tr>
+                <tr><td class="tname">Ramesh Kumar<small>ME-5510</small></td><td>Reliance JioMart</td><td><span class="pill pill--failed">Blocked</span></td><td><span class="fresh fresh--stale"><span class="dot"></span>41d · 5/8</span></td><td class="muted">—</td></tr>
+                <tr><td class="tname">Anita Sharma<small>ME-3092</small></td><td>Bharti Airtel</td><td><span class="pill pill--generic">Generic</span></td><td><span class="fresh fresh--stale"><span class="dot"></span>12d</span></td><td><span class="chanb">SMS</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="note">Mock data. New surfaces here: the two amber KPI tiles (context freshness &amp; blocked-on-incomplete-context) and the Blocked/Generic plan slices + Context column. Everything else is the shipped dashboard, unchanged.</div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN: SETTINGS ============ -->
+    <section class="screen" data-screen="settings">
+      <div class="page">
+        <div class="page__intro"><div><div class="eyebrow">Operator · Settings</div><div class="h2">Settings</div><p>Provider &amp; automation. The new <b>Scheduled Context Refresh</b> job keeps every partner's performance, achievement and award data current so plans aren't built on stale onboarding data.</p></div></div>
+
+        <div class="card">
+          <h3>Scheduled Context Refresh <span class="badge-caption">new</span></h3>
+          <div class="sub">Re-pull each partner's latest performance, achievements and awards into their profile so plans use current context.</div>
+          <div class="field"><label>Cadence</label>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+              <div class="seg"><button>Off</button><button class="on">Daily</button><button>Weekly</button></div>
+              <span class="muted">at</span><select class="sel"><option>03:00</option><option>midnight</option><option>06:00</option></select>
+            </div>
+          </div>
+          <div class="field"><label>Last run</label>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+              <span class="statchip statchip--ok">Succeeded 03:00</span>
+              <span class="muted">Next run: tomorrow 03:00</span>
+              <button class="btn btn--sm" style="margin-left:auto">Run now</button>
+            </div>
+          </div>
+          <div class="field"><label>Run history</label>
+            <div class="runrow"><span class="mono muted">Aug 1, 03:00</span><span class="statchip statchip--ok">OK</span><span class="muted">1,341 refreshed · 462 unchanged · 0 failed</span><span class="grow"></span><span class="muted">2m 18s</span></div>
+            <div class="runrow"><span class="mono muted">Jul 31, 03:00</span><span class="statchip statchip--part">Partial</span><span class="muted">1,290 refreshed · 480 unchanged · 33 failed</span><span class="grow"></span><span class="muted">2m 41s</span></div>
+            <div class="runrow"><span class="mono muted">Jul 30, 03:00</span><span class="statchip statchip--ok">OK</span><span class="muted">1,355 refreshed · 448 unchanged · 0 failed</span><span class="grow"></span><span class="muted">2m 09s</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>LLM Provider</h3>
+          <div class="sub">Unchanged — the existing provider settings card sits below the new refresh card.</div>
+          <div class="field"><label>Active provider</label><span class="statchip statchip--ok">Anthropic · connected</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN: ENTITIES ============ -->
+    <section class="screen" data-screen="entities">
+      <div class="page">
+        <div class="page__intro"><div><div class="eyebrow">Manage · Micro-entrepreneurs</div><div class="h2">Micro-entrepreneurs</div><p>The partners the agents nudge. Two new columns — <b>Context</b> completeness and <b>Freshness</b> — surface exactly where an operator can fix a below-threshold profile. <span class="badge-caption">new</span></p></div><a class="btn btn--primary" style="margin-left:auto">＋ Micro-entrepreneur</a></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Partner</th><th>Tier</th><th>Region</th><th>Context</th><th>Freshness</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="tname">Sunita Devi<small>ME-4821</small></td><td>Gold</td><td>Jaipur, RJ</td><td><button class="meter"><span class="meter__cells"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span><span class="meter__lbl">8 / 8</span></button></td><td><span class="fresh fresh--fresh"><span class="dot"></span>2h ago</span></td><td><span class="pill pill--verified">Active</span></td></tr>
+              <tr><td class="tname">Ramesh Kumar<small>ME-5510</small></td><td class="muted">—</td><td class="muted">— missing</td><td><button class="meter meter--low"><span class="meter__cells"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="meter__lbl">5 / 8</span></button></td><td><span class="fresh fresh--stale"><span class="dot"></span>41d ago</span></td><td><span class="pill pill--verified">Active</span></td></tr>
+              <tr><td class="tname">Anita Sharma<small>ME-3092</small></td><td>Silver</td><td>Pune, MH</td><td><button class="meter meter--low"><span class="meter__cells"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="meter__lbl">6 / 8</span></button></td><td><span class="fresh fresh--stale"><span class="dot"></span>12d ago</span></td><td><span class="pill pill--verified">Active</span></td></tr>
+              <tr><td class="tname">Meena Bai<small>ME-4410</small></td><td>Gold</td><td>Indore, MP</td><td><button class="meter"><span class="meter__cells"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span><span class="meter__lbl">8 / 8</span></button></td><td><span class="fresh fresh--fresh"><span class="dot"></span>2h ago</span></td><td><span class="pill pill--verified">Active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">A below-threshold Context meter (gold) is the same partner the dashboard counts as “blocked” and whose plan shows the gate banner — one truth, three surfaces.</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+/* Real Eko brand asset, embedded verbatim (scaled only, never redrawn). */
+var EKO_LOGO="data:image/jpeg;base64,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KduzVSGmsAAAAAAADzRQj2DDpas1kTfqpsxEJAAAAAAD3vPG3bOMu2vK+vVtL6wkAAAAxjuVS5qvXlu0N2fE1O7PRWGisAAAAAAABhm45+PR0ZLpW/yuWnKjfZHXtNVISAAAAAYz1Id53nR0ZrZWzXTYEegAAAHu2UdOVW6+ueg01hLgAAAAAAAAAAAGGsh3DArlj4Uz88Kp++nXuRfXlmWw2Zk4+iQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4ca9ZCWOJDoR776S5nsJxz9J8DoAAAAAD//aAAwDAQACAAMAAAAh888888888888888888888888zNMv28888888888888888888888888888888888888888888888888888888888u9+++K88888888888888888888888888888888888888888888888888888888886++++78888888888888888888888888888888888888888888888888888888888q++++q8888888888888888888888888888888888888888888888888888888888q++++q8888888888888888888888888888888888888888888888888888888888q++++q8888888888888888888888888888888888888888888888888888888888q++++q8888888888888888888888888888888888888888888834y98888888888q++++q888888888888888888886E83PK8/wDvPPPPPPPPPPPrPHvvvvva+PPPPPPPKvvvvqvPPPPPPPOfH/8Azzzzzzzyz5Xv6P3/AJ8888888888mN++++++++++b/8APPPPKvvvvqvPPPPPPInPvr8PPPPMiPOPt+fvdfsOnPfPPPPPMPfvvvvvvvvvvvrPfPPPKvvvvqvPPPPPMfvvvvh/PPPNPmKd/wDv57/1bz6rzzzzzn/77777TjrPf7777jbzzyr7776rzzzzzD37777vfzzrTDb9rr4b5bfDt38Xz7zyn/7777uzzzzx1T7775vzzyr7776rzzzyn37777+zzzxW9x73+7e/7T4FzuXX03zxX7777vXzzzzzz1b777/7zyr7776rzzzx37777oXzzzzf/wDbP1/2f82qf/Ecf+q8/wDvvvu1/PPPPPPPG/vvvlPPKvvvvqvPPf8A7777hzzzzzzxzzWzH3vA73nvcz/+7zxX77777zzzzzzzzzz3775jzyr7776rg3777772Xzzzzx9yzWVu37zzzzyvnBTaa7977776Tzzzzzzzzzz3777rzy77776xT777777bzzzzzxb776+2x7zzzzz7c/7776l/77767zzzzzzzzzx7776rzyv7777777777N3zzzzzzz656xxHjzzzzzzzJNe982z37777777777777777777vzyv7777777774jjzzzzzzz9zzHzzzzzzzzzzzzyR9/b/AO++++++++++++++++++h88r++++++++++++y888888W++r8888888888886/wDvvdPvvvk//wD/AP8A/wD/AP8A/wD/AP8A7XPPK/vvvvvvvvvvvm9PPPPLtfvrvPPPPPPPPPPPO/vvrtfvvviPPPPPPPPPPPPPPPPPK/vvvvuddfvvvvnPPPPPPfvvl/PPPPPPPPPPPPvvutfvvvr/ADzzzzzzzzzzzzzzzyv77775Txj/AO++++48888e+++e888888888888+++k6+++++d8888888888888888q++++o888Z+++++te888e+++sO888888888/8+++d+d++++/x888888888QEd+88q++++q8888Y+++++/788s2+++528888888+F+++9e8t+++++8Z388888739++b88u++++q88888Q+++++s788s++++Yx88888q2++++X88sa++++++te8c+9+++++p88+++++q88888u9+++++r88u8++++vv0zH8d++++j8888s3++++++++++++++++M88/++++r888888uU+++++e888Z+++++++++++++l+88888ue/8AvvvvvvvvvvvuFvPPO/vvvlPPPPPPPPnfvvtfPPPPsffvvvvvvvvv43PPPPPPPPPE8fvvvvvvuc9//PPPPKus4PPPPPPPPPONtYv/ADzzzzz3fz77777PuzzzzzzzzzzzzyAB+B8KD1/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzyJx0N0P7zzzzzzz/2gAMAwEAAgADAAAAEPPPPPPPPPPPPPPPPPPPPPPPPDAAYSvPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPEoQgguvPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPAAggglfPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPAAggglPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPAAggglPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPAAggglPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPAAggglPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPOBhyVPPPPPPPPPPAAggglPPPPPPPPPPPPPPPPPPPPAMvDQMPCQfPPPPPPPPPPAmYgAgggsgCvPPPPPPAAggglPPPPPPPPDMkjvPPPPPPPAgqlAtR45/PPPPPPPPPB8wggggggggktyvPPPPAAggglPPPPPPPFwAgkz/ADzzw/QuMI5MIl0IoAATzzzzzwOEIIIIIIIIIIILQPzzzwAIIIJTzzzzzwGMIIILjzzzwkLBMAAEKgsEEMJDzzzzwGMIIIIIQIQIMIIILUDzzwAIIIJTzzzzwIIIIIICXzwBEwFMyEPkI+kZyEdoMDzxCAIIIIjDzzzxAUIIIKHzzwAIIIJTzzzxWEIIIICHzzxMGLIIF0MML0JAsdhVLDzxIIIIIKrzzzzzwAEIIIUHzwAIIIJTzzx8EIIIIfDzzzw8NPTMJAdUxxYEEZIMJ3wOIIIIOnzzzzzzzxAIIIKLzwAIIIJTzxuMIIIIajzzzzzxKkHO0RUzINY1NAcSHzzoIIIIbzzzzzzzzxMIIIJbzwAIIIJTygIIIIIAjzzzzwnNMJu8pHzzzzxeZaw1MIQIIIILjzzzzzzzzzysIIJbzwAIIIIJAIIIII8rzzzzzwIIIIAFQLzzzzxI5CMIIJcsIIILEMMMMMMMMMOMIIJbzxcIIIIMIIIIJEfzzzzzzwiEOmEoHzzzzzzwzppACbcEIIIIIIIIIIIIIIIIIIIbzxcIIIIIIIIIJMfzzzzzzwtGIbzzzzzzzzzzzzwwKcosIIIIIIIIIIIIIIIIIIILzxcIIIIIIIIIIKcTzzzzzioIJLzzzzzzzzzzzwasIJcEIIIKcIIIIIIIIIIIIJMPzxcIIIIIIIIIIIJTzzzzwKkIJfzzzzzzzzzzzwEIIIUsIIILPzzzzzzzzzzzzzzzzxcIIIIIXEEIIIIIfzzzzyAIIKnzzzzzzzzzzxQIIISIIIIILzzzzzzzzzzzzzzzzxcIIIIOLxMsIIIIInzzzwMIIK7zzzzzzzzzzxMIIIJMIIIII3zzzzzzzzzzzzzzzygIIIJbzzyMIIIIJGvzzxYIIJDHzzzzzzzzwWIIIIIAAIIIJMrzzzzzzzzyeSkrzwAIIIJTzzzycIIIIJAzzxOAIILZLzzzzzzwEoIIIcbxEIIIIJC83zzzwcOOMIK7zwQIIIJTzzzyyYIIIIIG/wA8DCCCC2D88888dwCCCGz888oCCCCCCBxDjhBCCCCCV888CCCCU88888KMCCCCCR88KlCCCCQDPI+xDCCCCB8888DMCCCCCCCCCCCCCCCCp88HCCCCR888888SiCCCCCg88zrCCCCCCCCCCCCCCC88888SGICCCCCCCCCCCCEQ888FDCCCJ8888888EKCCCN8888SsBCCCCCCCCCA2888888888wPACCCCCCCBGxi88888BKKt888888888HrHJi888888gEFCCCCCJRg8888888888888fc/9gc9/8888888888888888888888888888888888Beceei+8888888/8QAPhEAAQMCAgQKCQQCAQUAAAAAAQIDBAAFESASITFBBhATIjAyUWFxgRUWMzRCUpGhsRQjQFDR8MEkQ0RT4f/aAAgBAgEBPwD+RcrsmMeTb1q/FPTH3jitRNNvuNHFCiKg3xQIRI1jtoEEYj+7lPBhlTnYKUoqJUrbksUguMltXw/3d6P/AEavLLwe66/D+7vXuavLLwe9ovw/u717mryy8HvaL8P7u9e5q8svB72i/D+7vXuavLLwe9ovw/rVvtI6ygKM6N84+tCbGPxj60l1C+qQejvXuavLLwe9ovw/iqUEjE0LnFK9ALGPFdZ6oiBoDWa9Ny+0fSrTPVLQdMaxxLuMZC+TUvXSVhQxScR0hIGs1JvUdrUnnHup6+yV9TBIpyS8511E5WpshrqLNMX91Op0Y1FuUeTqScD2HoL17mryy8HvaL8OhlzWoqdJZ17hT19krPMwSKZvcpB52sVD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";
+document.getElementById('ekologo').src=EKO_LOGO;
+
+/* ---- Reading-pane content for the three plan states ---- */
+var PANES={
+  grounded:`
+    <div class="crumbs"><a href="#plans">← Review Queue</a><span>/</span><span>Sunita Devi</span></div>
+    <div class="dhead">
+      <div class="dhead__av">SD</div>
+      <div>
+        <div class="dhead__title">Sunita Devi <span class="pill pill--verified">Verified</span></div>
+        <div class="dhead__sub"><span class="mono">ME-4821</span><span>Reliance JioMart</span><span>Planned for Aug 1</span><span class="fresh fresh--fresh"><span class="dot"></span>Context refreshed 2h ago</span></div>
+      </div>
+      <div class="dhead__actions"><button class="btn btn--primary">Acknowledge plan</button><button class="btn">Nudge the Agent</button></div>
+    </div>
+
+    <div class="rationale">
+      <h3>✦ Agent rationale — grounded</h3>
+      <div class="subhead" style="margin-top:12px">Grounded in</div>
+      <div class="rationale__grounded">
+        <span class="evid evid--up"><span class="g">📈</span>Sales trend <b>+12% MoM</b></span>
+        <span class="evid"><span class="g">🏆</span>Won <b>Gold-tier award</b> (Jul)</span>
+        <span class="evid"><span class="g">📍</span><b>Jaipur, RJ</b></span>
+        <span class="evid"><span class="g">🗓</span><b>14-mo</b> tenure</span>
+      </div>
+      <p class="rationale__body">Sunita's recharge volume is up 12% month-on-month and she just earned a Gold-tier award, so the plan reinforces momentum rather than recovering a lapse. WhatsApp is chosen because her last three opens were on WhatsApp within business hours for the Jaipur region. A single, celebratory nudge respects her strong self-drive and the 3/window fatigue cap.</p>
+      <div class="rationale__meta">
+        <span class="mtag">Recommended channel <span class="chanb">WhatsApp</span></span>
+        <span class="mtag">Nudges this window <b>1</b></span>
+        <span class="mtag">Context freshness <b>2h</b></span>
+        <span class="mtag">Version <b>v3</b></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Nudge sequence</h3>
+      <div class="panel__sub">2 nudges · what / how / why / CTA — the “Why” now cites the driving signal.</div>
+      <div class="nblock">
+        <div class="nblock__top"><span class="nseq">1</span><span class="muted mono" style="font-size:12px">Aug 1</span><span class="chanb">WhatsApp</span><span class="tag">Normal</span></div>
+        <div class="nx"><span class="nx__k">What</span><span class="nx__t">Congratulate on the Gold-tier award and nudge toward the ₹50k monthly recharge target (₹38k so far).</span></div>
+        <div class="nx"><span class="nx__k">How</span><span class="nx__t"><span class="chanb">WhatsApp</span> · Hindi</span></div>
+        <div class="nx"><span class="nx__k">Why</span><span class="nx__t">Momentum is the lever, not recovery — she is ahead of pace.
+          <div class="nx__cite"><span class="lbl">Grounded in</span><span class="evid evid--up"><span class="g">📈</span>Sales trend <b>+12% MoM</b></span><span class="evid"><span class="g">🏆</span><b>Gold-tier award</b></span></div>
+        </span></div>
+        <div class="nx"><span class="nx__k">CTA</span><span class="nx__t">“See your award &amp; top-up now” · <a href="#plans" onclick="return false" style="color:var(--brand-strong)">link</a></span></div>
+      </div>
+      <div class="nblock">
+        <div class="nblock__top"><span class="nseq">2</span><span class="muted mono" style="font-size:12px">Aug 4</span><span class="chanb">WhatsApp</span><span class="tag">Low</span></div>
+        <div class="nx"><span class="nx__k">What</span><span class="nx__t">Gentle progress check-in three days later.</span></div>
+        <div class="nx"><span class="nx__k">Why</span><span class="nx__t">Spacing respects the fatigue cap.
+          <div class="nx__cite"><span class="lbl">Grounded in</span><span class="evid"><span class="g">🗓</span><b>14-mo</b> tenure · high self-drive</span></div>
+        </span></div>
+      </div>
+    </div>`,
+
+  blocked:`
+    <div class="crumbs"><a href="#plans">← Review Queue</a><span>/</span><span>Ramesh Kumar</span></div>
+    <div class="dhead">
+      <div class="dhead__av" style="background:var(--failed-fg)">RK</div>
+      <div>
+        <div class="dhead__title">Ramesh Kumar <span class="pill pill--failed">Blocked</span></div>
+        <div class="dhead__sub"><span class="mono">ME-5510</span><span>Reliance JioMart</span><span class="fresh fresh--stale"><span class="dot"></span>Context stale · 41d</span></div>
+      </div>
+    </div>
+
+    <div class="gate">
+      <h3>⛔ Plan generation blocked — incomplete context</h3>
+      <p>This partner is below the required-field threshold, so no individualised plan can be generated this cycle. Complete the profile, or generate a clearly-labelled generic plan instead.</p>
+      <div class="subhead">Context completeness</div>
+      <button class="meter meter--low" style="margin:6px 0 4px"><span class="meter__cells"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="meter__lbl">5 / 8 fields</span></button>
+      <div class="subhead" style="margin-top:14px">Missing required fields</div>
+      <div class="gate__missing"><span class="miss">Region / geo</span><span class="miss">Performance rollup</span><span class="miss">Preferred channel</span></div>
+      <div class="gate__row">
+        <a class="btn btn--primary" href="#entities">Fix in Entities →</a>
+        <button class="btn">Generate a generic plan instead</button>
+        <button class="btn">Refresh context now</button>
+      </div>
+    </div>
+    <div class="note" style="margin:0">No skeleton nudges and no rationale are shown — a blocked plan never fabricates a body. The primary action takes the operator to the exact partner drawer to fix the data.</div>`,
+
+  generic:`
+    <div class="crumbs"><a href="#plans">← Review Queue</a><span>/</span><span>Anita Sharma</span></div>
+    <div class="dhead">
+      <div class="dhead__av" style="background:var(--running-fg)">AS</div>
+      <div>
+        <div class="dhead__title">Anita Sharma <span class="pill pill--generic">Generic</span> <span class="pill pill--running">Running</span></div>
+        <div class="dhead__sub"><span class="mono">ME-3092</span><span>Bharti Airtel</span><span>Planned for Aug 1</span><span class="fresh fresh--stale"><span class="dot"></span>Context stale · 12d</span></div>
+      </div>
+      <div class="dhead__actions"><button class="btn btn--primary">Acknowledge plan</button></div>
+    </div>
+
+    <div class="genb">
+      <span class="g">ⓘ</span>
+      <div>
+        <h3>Generic plan — not individualised</h3>
+        <p>Built from <b>Silver-tier defaults</b> because this partner's own performance/award context is incomplete (6/8 fields). Treat this as a segment template, not a tailored plan. Complete the profile to get a grounded plan next cycle.</p>
+      </div>
+    </div>
+
+    <div class="rationale" style="border-left-color:var(--running-fg)">
+      <h3 style="color:var(--running-fg)">Segment rationale</h3>
+      <p class="rationale__body">Standard Silver-tier monthly-recharge cadence: one SMS reminder mid-cycle toward the tier's default target. <b>No partner-specific evidence chips are shown</b> — this plan is intentionally not claiming individualisation it does not have.</p>
+      <div class="rationale__meta"><span class="mtag">Basis <b>Silver-tier default</b></span><span class="mtag">Recommended channel <span class="chanb">SMS</span></span><span class="mtag">Version <b>v1</b></span></div>
+    </div>
+
+    <div class="panel">
+      <h3>Nudge sequence</h3>
+      <div class="panel__sub">1 nudge · templated from segment defaults.</div>
+      <div class="nblock">
+        <div class="nblock__top"><span class="nseq">1</span><span class="muted mono" style="font-size:12px">Aug 2</span><span class="chanb">SMS</span><span class="tag">Normal</span></div>
+        <div class="nx"><span class="nx__k">What</span><span class="nx__t">Standard mid-cycle recharge reminder toward the Silver-tier monthly target.</span></div>
+        <div class="nx"><span class="nx__k">Why</span><span class="nx__t">Segment default — no individual signal available.</span></div>
+      </div>
+    </div>`
+};
+
+function openPlan(id){
+  document.getElementById('readpane').innerHTML=PANES[id]||'';
+  document.querySelectorAll('#planlist .pcard').forEach(function(c){c.classList.toggle('sel',c.getAttribute('data-plan')===id);});
+  document.querySelector('.read').scrollTop=0;
+}
+
+/* ---- Screen switch via hash + rail ---- */
+function show(screen){
+  if(!screen) screen='plans';
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.getAttribute('data-screen')===screen);});
+  document.querySelectorAll('.rnav').forEach(function(n){n.classList.toggle('on',n.getAttribute('data-nav')===screen);});
+}
+window.addEventListener('hashchange',function(){show(location.hash.replace('#',''));});
+show(location.hash.replace('#','')||'plans');
+openPlan('grounded');
+</script>
+</body>
+</html>

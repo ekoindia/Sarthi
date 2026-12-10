@@ -1,0 +1,122 @@
+.eko-settings {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.eko-settings-card {
+  border: 1px solid #d8dee4;
+  border-radius: 8px;
+  padding: 20px 24px;
+  background: #fff;
+}
+
+.eko-settings-card h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.eko-settings-banner {
+  background: #fdecea;
+  color: #7a271a;
+  border: 1px solid #f5c6c0;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.eko-settings-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.eko-settings-provider {
+  border: 1px solid #e5e9ee;
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+
+.eko-settings-provider--selected {
+  border-color: #2f6fed;
+  background: #f4f8ff;
+}
+
+.eko-settings-provider__radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.eko-settings-provider__label {
+  font-weight: 600;
+  flex: 1;
+}
+
+.eko-settings-provider__help {
+  margin: 6px 0 0 24px;
+  color: #57606a;
+  font-size: 13px;
+}
+
+.eko-settings-provider__key,
+.eko-settings-provider__model {
+  margin: 10px 0 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eko-settings-provider__saved {
+  color: #1a7f37;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.eko-settings-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.eko-settings-chip--ok {
+  background: #dafbe1;
+  color: #1a7f37;
+}
+
+.eko-settings-chip--warn {
+  background: #fff8c5;
+  color: #9a6700;
+}
+
+.eko-settings-chip--error {
+  background: #fdecea;
+  color: #a40e26;
+}
+
+.eko-settings-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.eko-settings-detail {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #57606a;
+}
+
+.eko-settings-active {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e9ee;
+  font-size: 14px;
+}
+
+.eko-settings-error {
+  color: #a40e26;
+}

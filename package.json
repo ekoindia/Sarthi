@@ -1,0 +1,29 @@
+{
+  "name": "goal-based-agent-builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Goal-Based Agent Builder platform — entity CRUD APIs, agent planning, payments + messaging seams, served with a zero-config local SQLite backend.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "build:web": "npm --prefix web install && npm --prefix web run build",
+    "predev": "npm run setup",
+    "dev": "node src/server/index.js",
+    "prestart": "npm run setup && npm run build:web",
+    "start": "node src/server/index.js",
+    "build": "npm run setup && npm run build:web && node scripts/build-check.js",
+    "test": "node --test \"src/server/**/*.test.js\" \"migrations/**/*.test.js\"",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "googleapis": "^144.0.0",
+    "nodemailer": "^6.9.15"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

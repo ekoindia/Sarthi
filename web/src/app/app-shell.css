@@ -1,0 +1,264 @@
+/* App shell chrome — left-hand nav + layout only. Feature CSS is scoped per feature.
+   Reuses the shared design tokens from entities/design-tokens.css. */
+
+/* Global box-model reset. Without this, elements sized to fill a grid/flex
+   track (like .app-main below, which combines a computed width with
+   horizontal padding) render wider than their allotted track under the
+   browser's content-box default, pushing the whole shell into horizontal
+   overflow on every route. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Sideways overflow is hidden on the page itself (html) only. Putting it on body as well made body a scroll box of its own,
+   so the left menu (position: sticky) stuck to a box that never scrolls and moved with the page. `clip` hides the overflow
+   without creating a scroll box, so the menu stays where it is. */
+html {
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: clip;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 236px 1fr;
+  background: var(--efd-bg, #f6f7f9);
+  color: var(--efd-ink, #1a1d21);
+  font-family: var(--efd-sans, system-ui, -apple-system, sans-serif);
+}
+
+.app-shell h1,
+.app-shell h2,
+.app-shell h3 {
+  font-family: var(--efd-sans-heading, var(--efd-sans));
+}
+
+.app-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--efd-s2, 8px);
+  padding: var(--efd-s4, 16px) var(--efd-s3, 12px);
+  background: var(--efd-surface, #fff);
+  border-right: 1px solid var(--efd-line, #e3e6ea);
+  border-bottom: none;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.app-brand {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--efd-brand-strong, var(--efd-brand, #2b5cff));
+  padding: var(--efd-s2, 8px) var(--efd-s2, 8px) var(--efd-s4, 16px);
+  line-height: 1.3;
+}
+
+.app-nav nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--efd-s1, 4px);
+}
+
+.app-nav nav a {
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: var(--efd-r-chip, 8px);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--efd-ink-soft, #4a5058);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.app-nav nav a:hover {
+  background: var(--efd-surface-2, #f0f2f5);
+  color: var(--efd-ink, #1a1d21);
+}
+
+.app-nav nav a.active {
+  background: var(--efd-brand-soft, #e8eeff);
+  color: var(--efd-brand-strong, var(--efd-brand, #2b5cff));
+  font-weight: 600;
+}
+
+.app-nav-spacer {
+  flex: 1;
+  min-height: var(--efd-s4, 16px);
+}
+
+.app-nav-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--efd-s2, 8px);
+  border-top: 1px solid var(--efd-line, #e3e6ea);
+  padding-top: var(--efd-s3, 12px);
+}
+
+.app-main {
+  padding: var(--efd-s6, 24px);
+  max-width: 1800px;
+  min-width: 0;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app-user {
+  font-size: 13px;
+  color: var(--efd-ink-soft, #4a5058);
+  padding: 0 var(--efd-s2, 8px);
+}
+
+.app-signout {
+  border: 1px solid var(--efd-line-strong, #ddd4c6);
+  background: var(--efd-surface, #fff);
+  color: var(--efd-ink-soft, #4a5058);
+  border-radius: var(--efd-r-ctrl, 8px);
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-signout:hover {
+  border-color: var(--efd-failed-line, #eebcb4);
+  color: var(--efd-failed-fg, #c0392b);
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .app-nav {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid var(--efd-line, #e3e6ea);
+  }
+
+  .app-brand {
+    padding: var(--efd-s2, 8px);
+  }
+
+  .app-nav nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .app-nav-spacer {
+    display: none;
+  }
+
+  .app-nav-foot {
+    flex-direction: row;
+    align-items: center;
+    border-top: none;
+    padding-top: 0;
+    margin-left: auto;
+  }
+}
+
+/* Agent Activity consolidated sub-nav (4 former top-level rail items, now
+   one entry + these tabs) — plain underline tabs, matching the brand accent. */
+.agent-activity-subnav {
+  display: flex;
+  gap: var(--efd-s5, 24px);
+  padding: 0 var(--efd-s6, 32px);
+  margin-bottom: var(--efd-s6, 32px);
+  border-bottom: 1px solid var(--efd-line, #ececee);
+  background: var(--efd-surface, #fff);
+  /* On a narrow/mobile viewport the 5 tabs don't fit — without this, flex's
+     default `min-width: auto` on each tab let them shrink below their own
+     text width instead of the row scrolling, so "Scheme Digest" wrapped
+     into two lines and "Journey" spilled out past the visible edge. Scroll
+     horizontally instead, same pattern a real browser tab strip uses. */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.agent-activity-subnav__tab {
+  display: inline-block;
+  padding: var(--efd-s3, 12px) 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--efd-ink-soft, #4b443d);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.agent-activity-subnav__tab:hover {
+  color: var(--efd-ink, #1a1613);
+}
+
+.agent-activity-subnav__tab.on {
+  color: var(--efd-brand, #0092cc);
+  border-bottom-color: var(--efd-brand, #0092cc);
+}
+
+/* "More" menu in the Agents tab strip */
+.agent-activity-subnav__more { position: relative; display: inline-block; }
+.agent-activity-subnav__more > button { cursor: pointer; font: inherit; background: transparent; border: 0; }
+.agent-activity-subnav__menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 170px; padding: 6px; display: grid; gap: 2px;
+  background: var(--efd-surface, #fff); border: 1px solid var(--efd-line-strong, #ddd); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+.agent-activity-subnav__item { padding: 8px 12px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 14px; }
+.agent-activity-subnav__item:hover, .agent-activity-subnav__item:focus-visible { background: var(--efd-surface-2, #f1f1f3); outline: none; }
+.agent-activity-subnav__item.on { background: var(--efd-brand-soft, #e2f3fa); color: var(--efd-brand-strong, #00719e); font-weight: 600; }
+
+/* Messages page opened for one day */
+.ml-day { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px; border-radius: 12px;
+  background: var(--efd-brand-soft, #e2f3fa); color: var(--efd-ink, #1a1613); }
+.ml-day-nums { margin-left: 10px; color: var(--efd-ink-soft, #4b443d); }
+.ml-day-failed { color: var(--efd-failed-fg, #c0392b); font-weight: 600; }
+.ml-day-clear { border: 1px solid var(--efd-line-strong, #ddd); background: var(--efd-surface, #fff); border-radius: 9px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.ml-day-clear:hover, .ml-day-clear:focus-visible { outline: 2px solid var(--efd-brand-strong, #00719e); outline-offset: 1px; }
+
+/* ---- the tab strip at the top of every page: section name, its question, and the pages inside it ---- */
+.section-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 20px; border-bottom: 1px solid var(--efd-line-strong, #e2e2e5); background: var(--efd-surface, #fff); position: sticky; top: 0; z-index: 5; }
+.section-tabs__title { display: flex; flex-direction: column; line-height: 1.2; margin-right: 6px; }
+.section-tabs__title b { font-size: 16px; }
+.section-tabs__title span { font-size: 12px; color: var(--efd-ink-mute, #8a8078); }
+.section-tabs__row { display: flex; flex-wrap: wrap; gap: 4px; }
+.section-tabs__tab { padding: 8px 14px; border-radius: 999px; text-decoration: none; color: var(--efd-ink-soft, #4b443d); font-size: 14px; white-space: nowrap; }
+.section-tabs__tab:hover, .section-tabs__tab:focus-visible { background: var(--efd-surface-2, #f1f1f3); outline: none; }
+.section-tabs__tab.on { background: var(--efd-brand-soft, #e2f3fa); color: var(--efd-brand-strong, #00719e); font-weight: 700; }
+@media (max-width: 760px) { .section-tabs { padding: 8px 12px; } .section-tabs__row { overflow-x: auto; flex-wrap: nowrap; } }
+
+/* ---- Find a page ---- */
+.rnav--button { background: transparent; border: 0; cursor: pointer; font: inherit; color: inherit; }
+.find-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(15, 28, 43, .45); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.find-box { width: min(620px, 92vw); background: var(--efd-surface, #fff); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); overflow: hidden; }
+.find-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--efd-line-strong, #e2e2e5); padding: 18px 20px; font: inherit; font-size: 17px; outline: none; background: transparent; color: var(--efd-ink, #1a1613); }
+.find-list { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+.find-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; padding: 11px 14px; border-radius: 10px; cursor: pointer; color: var(--efd-ink, #1a1613); }
+.find-item.on { background: var(--efd-brand-soft, #e2f3fa); }
+.find-title { font-weight: 600; }
+.find-section { color: var(--efd-ink-mute, #8a8078); font-size: 12px; white-space: nowrap; }
+.find-empty { padding: 18px 14px; color: var(--efd-ink-mute, #8a8078); }
+.find-foot { padding: 8px 16px; font-size: 12px; color: var(--efd-ink-mute, #8a8078); border-top: 1px solid var(--efd-line-strong, #e2e2e5); }
+
+.section-tabs--back { padding: 8px 20px; }
+.section-tabs__back { display: inline-block; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--efd-line-strong, #e2e2e5); color: var(--efd-brand-strong, #00719e); font-weight: 600; text-decoration: none; background: var(--efd-surface, #fff); }
+.section-tabs__back:hover, .section-tabs__back:focus-visible { border-color: var(--efd-brand, #0092cc); background: var(--efd-brand-soft, #e2f3fa); outline: none; }

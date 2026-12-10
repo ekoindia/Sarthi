@@ -1,0 +1,3 @@
+# Who gets the daily report at 12:00 IST. One per line: email, Name. Add or remove a line to change who gets it.
+kiosk@eko.co.in, Kiosk team
+sumit.kumar.intern@eko.co.in, Sumit

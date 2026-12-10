@@ -1,0 +1,2 @@
+# Product owner(s) who get the passbook printer and MATM mails (morning 11:00 and noon 12:00 IST). One per line: email, Name.
+amit.singh@eko.co.in, Amit

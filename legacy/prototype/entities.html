@@ -1,0 +1,1386 @@
+<title>Eko Factory · Entity Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============================================================
+   EKO FACTORY DESIGN LANGUAGE — tokens v1.0  (implemented verbatim)
+   ============================================================ */
+:root{
+  /* brand */
+  --brand:#e5670f; --brand-strong:#c1520a; --brand-soft:#fce9d9; --gold:#b98811;
+  /* neutrals (light) */
+  --bg:#fbf8f5; --surface:#ffffff; --surface-2:#f4f0eb;
+  --ink:#1a1613; --ink-soft:#4b443d; --ink-mute:#7a6f64;
+  --line:#e9e2d9; --line-strong:#ddd4c6;
+  /* semantic states */
+  --verified-fg:#127a38; --verified-soft:#e2f2e7; --verified-line:#bfe0cb;
+  --running-fg:#2452c0;  --running-soft:#e4eafa;  --running-line:#c7d3f2;
+  --parked-fg:#8a6410;   --parked-soft:#faf1dd;   --parked-line:#ecdcae;
+  --failed-fg:#c0392b;   --failed-soft:#fbe7e3;   --failed-line:#eebcb4;
+  /* type */
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --f-display:40px; --f-h1:32px; --f-h2:24px; --f-body:15px; --f-label:11px;
+  /* space scale: 4 8 12 16 24 32 48 (unit 8) */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  /* radii */
+  --r-chip:4px; --r-ctrl:8px; --r-card:12px; --r-sheet:16px;
+  /* elevation */
+  --e1:0 1px 2px rgba(26,22,19,.06);
+  --e2:0 1px 2px rgba(26,22,19,.05),0 4px 14px rgba(26,22,19,.07);
+  --e3:0 10px 34px rgba(26,22,19,.14);
+}
+[data-theme="dark"]{
+  --bg:#16120f; --surface:#201a15; --surface-2:#2a231d;
+  --ink:#f3ede5; --ink-soft:#d6cabb; --ink-mute:#9a8e80;
+  --line:#332a22; --line-strong:#3f342a;
+  --brand:#f0752a; --brand-soft:#3a2413;
+  --verified-soft:#15271c; --verified-line:#255a3a;
+  --running-soft:#161f34; --running-line:#2c447e;
+  --parked-soft:#2c2413; --parked-line:#5a4a1f;
+  --failed-soft:#301813; --failed-line:#6b3229;
+  --e1:0 1px 2px rgba(0,0,0,.3);
+  --e2:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.35);
+  --e3:0 10px 34px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);
+  font-size:var(--f-body);line-height:1.45;-webkit-font-smoothing:antialiased;
+  transition:background .2s,color .2s}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit}
+::selection{background:var(--brand-soft);color:var(--brand-strong)}
+.mono{font-family:var(--mono)}
+
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);
+  padding:16px 12px;display:flex;flex-direction:column;gap:2px;
+  position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px}
+.brand .mark{width:32px;height:32px;border-radius:9px;background:var(--brand);
+  display:grid;place-items:center;box-shadow:var(--e1);flex:none}
+.brand .mark svg{width:19px;height:19px}
+.brand .name{font-weight:600;font-size:14px;letter-spacing:-.01em;line-height:1.1}
+.brand .name small{display:block;color:var(--ink-mute);font-weight:500;font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.09em;margin-top:2px}
+.nav-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--ink-mute);font-weight:600;padding:14px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-ctrl);
+  color:var(--ink-soft);font-weight:500;font-size:14px;border:none;background:none;
+  width:100%;text-align:left;transition:background .12s}
+.nav-item:hover{background:var(--surface-2)}
+.nav-item.active{background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.nav-item .ic{width:18px;height:18px;flex:none;opacity:.9}
+.nav-item .badge{margin-left:auto;font-size:11px;font-weight:600;background:var(--running-soft);
+  color:var(--running-fg);border-radius:20px;padding:1px 7px;border:1px solid var(--running-line);
+  font-variant-numeric:tabular-nums}
+.sidebar .spacer{flex:1;min-height:12px}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.themebtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r-ctrl);
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);font-size:13px;font-weight:500}
+.themebtn:hover{border-color:var(--line-strong)}
+.side-user{display:flex;align-items:center;gap:9px;padding:8px 10px;margin-top:6px}
+.side-user .av{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.side-user .who{font-size:12.5px;line-height:1.2}
+.side-user .who b{font-weight:600}
+.side-user .who span{color:var(--ink-mute);font-size:11px}
+
+/* ---------- Main / top bar ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  padding:12px 32px;display:flex;align-items:center;gap:16px}
+.crumbs{font-size:12.5px;color:var(--ink-mute);display:flex;align-items:center;gap:6px}
+.crumbs b{color:var(--ink-soft);font-weight:600}
+.topbar h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin:2px 0 0}
+.topbar .grow{flex:1}
+
+/* business switcher */
+.bizswitch{position:relative}
+.bizswitch>button{display:flex;align-items:center;gap:9px;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--r-ctrl);padding:7px 11px;
+  font-size:13px;font-weight:600;color:var(--ink);box-shadow:var(--e1)}
+.bizswitch>button:hover{border-color:var(--ink-mute)}
+.bizswitch .bs-ic{width:22px;height:22px;border-radius:6px;background:var(--brand-soft);
+  color:var(--brand-strong);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.bizswitch .bs-lbl small{display:block;font-size:10px;color:var(--ink-mute);font-weight:600;
+  text-transform:uppercase;letter-spacing:.06em;text-align:left}
+.bizswitch .bs-lbl b{font-weight:600}
+.bizswitch .chev{width:15px;height:15px;color:var(--ink-mute)}
+.bizmenu{position:absolute;top:calc(100% + 6px);left:0;min-width:260px;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--r-card);box-shadow:var(--e3);
+  padding:6px;z-index:40;display:none}
+.bizmenu.on{display:block}
+.bizmenu .mi{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;
+  padding:9px 10px;border-radius:var(--r-ctrl);text-align:left;font-size:13px;color:var(--ink-soft)}
+.bizmenu .mi:hover{background:var(--surface-2)}
+.bizmenu .mi.on{background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.bizmenu .mi .mm{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;
+  font-size:11px;font-weight:700;flex:none;background:var(--surface-2);color:var(--ink-mute)}
+.bizmenu .mi.on .mm{background:var(--brand);color:#fff}
+.bizmenu .mi span{flex:1}
+.bizmenu .mi small{color:var(--ink-mute);font-size:11px;font-weight:500}
+.bizmenu .sep{height:1px;background:var(--line);margin:5px 4px}
+.bizmenu .mh{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-mute);
+  font-weight:700;padding:8px 10px 4px}
+
+.top-pill{font-size:12px;color:var(--ink-mute);display:flex;align-items:center;gap:7px;
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--verified-fg);flex:none}
+.iconbtn{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);
+  background:var(--surface);border-radius:var(--r-ctrl);color:var(--ink-soft);position:relative}
+.iconbtn:hover{border-color:var(--line-strong);color:var(--ink)}
+.iconbtn .nb{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;
+  background:var(--brand);color:#fff;font-size:10px;font-weight:700;border-radius:9px;
+  display:grid;place-items:center;border:2px solid var(--bg)}
+
+.page{padding:24px 32px 64px;max-width:1300px;width:100%}
+.view{display:none}
+.view.active{display:block}
+
+/* ---------- Section scaffolding ---------- */
+.sec-intro{max-width:680px;margin-bottom:22px}
+.sec-intro p{color:var(--ink-soft);font-size:13.5px;margin:6px 0 0}
+.h2{font-size:var(--f-h2);font-weight:600;letter-spacing:-.02em;margin:0}
+.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--brand-strong)}
+
+/* ---------- Buttons ---------- */
+.btn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  border-radius:var(--r-ctrl);padding:8px 14px;font-size:13.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:7px;transition:.12s;box-shadow:var(--e1)}
+.btn:hover{border-color:var(--ink-mute)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
+.btn.ghost{box-shadow:none;background:transparent;border-color:transparent;color:var(--ink-soft)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger{color:var(--failed-fg);border-color:var(--failed-line);background:var(--failed-soft)}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+.btn.lg{padding:10px 18px;font-size:14.5px}
+.btn .ic{width:15px;height:15px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* ---------- Segmented controls / chips ---------- */
+.filters{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filter-row > .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--ink-mute);font-weight:600;width:92px;flex:none}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r-ctrl);padding:3px;gap:2px;flex-wrap:wrap}
+.chip{border:none;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:500;
+  padding:5px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;transition:.1s;white-space:nowrap}
+.chip:hover{color:var(--ink)}
+.chip.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--e1)}
+.chip .cdot{width:8px;height:8px;border-radius:2px;flex:none}
+.chip.on.stat-verified{color:var(--verified-fg)} .chip .cdot.verified{background:var(--verified-fg)}
+.chip.on.stat-running{color:var(--running-fg)}   .chip .cdot.running{background:var(--running-fg)}
+.chip.on.stat-parked{color:var(--parked-fg)}     .chip .cdot.parked{background:var(--parked-fg)}
+.chip.on.stat-failed{color:var(--failed-fg)}     .chip .cdot.failed{background:var(--failed-fg)}
+.chip .ct{font-size:11px;color:var(--ink-mute);font-variant-numeric:tabular-nums;
+  background:var(--surface-2);border-radius:10px;padding:0 6px;margin-left:2px}
+.reset{font-size:12.5px;color:var(--brand-strong);background:none;border:none;font-weight:600;padding:5px 6px}
+.reset:hover{text-decoration:underline}
+
+/* ---------- KPI tiles ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:16px 16px 14px;box-shadow:var(--e1);position:relative;overflow:hidden}
+.kpi .k-lbl{font-size:11.5px;color:var(--ink-mute);font-weight:600;text-transform:uppercase;
+  letter-spacing:.05em;display:flex;align-items:center;gap:6px}
+.kpi .k-val{font-size:30px;font-weight:600;letter-spacing:-.03em;margin-top:8px;line-height:1;
+  font-variant-numeric:tabular-nums}
+.kpi .k-val small{font-size:14px;color:var(--ink-mute);font-weight:500}
+.kpi .k-sub{font-size:12px;color:var(--ink-mute);margin-top:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kpi .k-spark{position:absolute;right:12px;bottom:10px;width:96px;height:34px;opacity:.9}
+.trend-up{color:var(--verified-fg);font-weight:600}
+.trend-dn{color:var(--failed-fg);font-weight:600}
+.pillmini{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  border-radius:var(--r-chip);padding:1px 7px;border:1px solid}
+
+/* ---------- Panels & charts ---------- */
+.grid-2{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-bottom:22px}
+.grid-2b{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:18px;box-shadow:var(--e1)}
+.panel h3{margin:0 0 3px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.panel .p-sub{font-size:12px;color:var(--ink-mute);margin-bottom:14px}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:var(--sans)}
+.axis{fill:var(--ink-mute);font-size:10.5px}
+.axis-title{fill:var(--ink-mute);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.gridline{stroke:var(--line);stroke-width:1}
+.gridline.zero{stroke:var(--line-strong)}
+.val-lbl{fill:var(--ink);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.chart .dotpt{transition:r .12s}
+.chart .dotpt:hover{r:5}
+.chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--ink-soft)}
+.chart-legend .lg{display:flex;align-items:center;gap:7px}
+.chart-legend .lg .sw{width:11px;height:11px;border-radius:3px;flex:none}
+.chart-legend .lg b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.chart-legend .lg.line .sw{height:3px;width:16px;border-radius:2px}
+
+/* status stacked bar (component reused across screens) */
+.statusbar{display:flex;height:14px;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+.statusbar span{display:block}
+.sb-verified{background:var(--verified-fg)} .sb-running{background:var(--running-fg)}
+.sb-parked{background:var(--parked-fg)} .sb-failed{background:var(--failed-fg)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:16px}
+.legend .lg{display:flex;align-items:center;gap:8px;font-size:13px}
+.legend .lg .sw{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px;align-self:flex-start}
+.legend .lg b{margin-left:auto;font-variant-numeric:tabular-nums;align-self:flex-start}
+.legend .lg small{color:var(--ink-mute);display:block;font-size:11px}
+
+/* horizontal bar rows */
+.hbars{display:flex;flex-direction:column;gap:13px}
+.hbar .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.hbar .top b{font-weight:600}
+.hbar .top .n{color:var(--ink-mute);font-variant-numeric:tabular-nums}
+.bar{height:9px;background:var(--surface-2);border-radius:20px;overflow:hidden;position:relative}
+.bar > i{display:block;height:100%;border-radius:20px;transition:width .5s}
+.hbar .flag{font-size:10px;color:var(--failed-fg);background:var(--failed-soft);
+  border:1px solid var(--failed-line);border-radius:var(--r-chip);padding:0 5px;margin-left:6px;font-weight:600}
+
+/* ---------- Data tables ---------- */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);box-shadow:var(--e1)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-mute);
+  font-weight:600;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);position:sticky;top:0}
+td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .1s}
+tbody tr.clickable:hover{background:var(--surface-2);cursor:pointer}
+td .mono{font-size:12px;color:var(--ink-soft)}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+
+/* ---------- Status chips & badges ---------- */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;
+  border-radius:var(--r-chip);padding:2px 9px;border:1px solid;white-space:nowrap}
+.pill .pd{width:7px;height:7px;border-radius:50%}
+.st-verified{color:var(--verified-fg);background:var(--verified-soft);border-color:var(--verified-line)}
+.st-verified .pd{background:var(--verified-fg)}
+.st-running{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)}
+.st-running .pd{background:var(--running-fg)}
+.st-parked{color:var(--parked-fg);background:var(--parked-soft);border-color:var(--parked-line)}
+.st-parked .pd{background:var(--parked-fg)}
+.st-failed{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)}
+.st-failed .pd{background:var(--failed-fg)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+  border-radius:var(--r-chip);padding:2px 8px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft)}
+.tag.type-monthly{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)}
+.tag.type-one_time{color:var(--parked-fg);background:var(--parked-soft);border-color:var(--parked-line)}
+.chanbadge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+  border-radius:var(--r-chip);padding:2px 8px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft)}
+.chanbadge .ci{width:13px;height:13px}
+.chanbadge.call{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)}
+
+/* progress track (reused) */
+.track{height:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.track > i{display:block;height:100%;border-radius:20px;transition:width .4s}
+.pace-on_track > i,.pace-achieved > i{background:var(--verified-fg)}
+.pace-at_risk > i{background:var(--parked-fg)} .pace-missed > i{background:var(--failed-fg)}
+.pace-lbl{font-weight:600}
+.pace-lbl.on_track,.pace-lbl.achieved{color:var(--verified-fg)}
+.pace-lbl.at_risk{color:var(--parked-fg)} .pace-lbl.missed{color:var(--failed-fg)}
+
+/* ---------- Plan cards (Agent Plans) ---------- */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  box-shadow:var(--e1);display:flex;flex-direction:column;overflow:hidden;transition:.15s;position:relative}
+.pcard:hover{box-shadow:var(--e2);border-color:var(--line-strong)}
+.pcard.acc-verified{border-left:3px solid var(--verified-fg)}
+.pcard.acc-running{border-left:3px solid var(--running-fg)}
+.pcard.acc-parked{border-left:3px solid var(--parked-fg)}
+.pcard.acc-failed{border-left:3px solid var(--failed-fg)}
+.pcard .new-flag{position:absolute;top:0;right:0;background:var(--brand);color:#fff;font-size:9.5px;
+  font-weight:700;letter-spacing:.05em;padding:2px 8px;border-bottom-left-radius:8px;text-transform:uppercase}
+.pc-head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.pc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pc-me{font-weight:600;font-size:14.5px;line-height:1.15}
+.pc-me small{display:block;color:var(--ink-mute);font-weight:500;font-size:11px;font-family:var(--mono);margin-top:2px}
+.pc-goal{font-size:13px;color:var(--ink-soft)}
+.pc-goal .gt{font-weight:600;color:var(--ink)}
+.pc-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.pc-prog{padding:11px 16px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.pc-prog .pr-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:6px}
+.pc-prog .val{font-weight:600;color:var(--ink);font-size:12.5px}
+.pc-prog .val em{font-style:normal;color:var(--ink-mute);font-weight:500}
+.pc-prog .pct{font-variant-numeric:tabular-nums;font-weight:700}
+.pc-prog .pr-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-mute);margin-top:6px}
+.pc-body{padding:12px 16px;display:flex;flex-direction:column;gap:9px;flex:1}
+.nx{font-size:12.5px;line-height:1.4}
+.nx .k{font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--ink-mute);
+  display:inline-block;width:34px}
+.nx.what .k{color:var(--brand-strong)}
+.nx .txt{color:var(--ink-soft)} .nx.what .txt{color:var(--ink);font-weight:500}
+.withheld{background:var(--parked-soft);border:1px solid var(--parked-line);border-radius:var(--r-ctrl);
+  padding:9px 11px;font-size:12px;color:var(--parked-fg);display:flex;gap:8px;align-items:flex-start}
+.withheld.fail{background:var(--failed-soft);border-color:var(--failed-line);color:var(--failed-fg)}
+.withheld b{font-weight:700}
+.pc-foot{padding:11px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;background:var(--surface)}
+.pc-foot .ack-state{font-size:11.5px;color:var(--verified-fg);font-weight:600;display:flex;align-items:center;gap:5px}
+.pc-foot .grow{flex:1}
+
+/* ---------- Cards (styleguide + generic) ---------- */
+.cardrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  box-shadow:var(--e1);padding:16px}
+.card h4{margin:0 0 4px;font-size:14px;font-weight:600}
+.card p{margin:0;font-size:12.5px;color:var(--ink-mute)}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tab{border:none;background:none;padding:9px 14px;font-size:13.5px;font-weight:600;color:var(--ink-mute);
+  border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:var(--brand-strong);border-bottom-color:var(--brand)}
+.tab:hover{color:var(--ink)}
+
+/* ---------- Fields / inputs ---------- */
+.field{margin-bottom:16px}
+.field > label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:7px}
+.optrow{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-ctrl);
+  padding:7px 12px;font-size:13px;font-weight:500;color:var(--ink-soft)}
+.opt.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.inp,.field textarea,.field select,.field input{width:100%;border:1px solid var(--line-strong);border-radius:var(--r-ctrl);
+  padding:9px 11px;font-family:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);resize:vertical}
+.inp:focus,.field textarea:focus,.field select:focus,.field input:focus{outline:none;border-color:var(--brand);
+  box-shadow:0 0 0 3px var(--brand-soft)}
+.hint{font-size:11.5px;color:var(--ink-mute);margin-top:6px;display:flex;gap:6px;align-items:flex-start}
+.switch{position:relative;width:38px;height:22px;background:var(--line-strong);border-radius:20px;border:none;transition:.15s;flex:none}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s;box-shadow:var(--e1)}
+.switch.on{background:var(--brand)} .switch.on::after{left:18px}
+
+/* ---------- Modal / sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(26,22,19,.42);backdrop-filter:blur(2px);z-index:60;
+  display:none;align-items:center;justify-content:center;padding:24px}
+.scrim.on{display:flex}
+.sheet{background:var(--surface);border-radius:var(--r-sheet);box-shadow:var(--e3);
+  width:100%;max-width:520px;max-height:88vh;overflow-y:auto;border:1px solid var(--line)}
+.sheet-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
+.sheet-head h3{margin:0;font-size:16px;font-weight:600}
+.sheet-head .ctx{font-size:12px;color:var(--ink-mute);margin-top:3px}
+.sheet-head .x{margin-left:auto;border:none;background:var(--surface-2);border-radius:8px;width:30px;height:30px;
+  display:grid;place-items:center;color:var(--ink-mute);flex:none}
+.sheet-head .x:hover{color:var(--ink)}
+.sheet-body{padding:18px 20px}
+.sheet-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;
+  position:sticky;bottom:0;background:var(--surface)}
+
+/* ---------- Daily plan (.md) preview ---------- */
+.md-doc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e2);overflow:hidden}
+.md-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.md-bar .fn{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);font-weight:500}
+.md-bar .dots{display:flex;gap:6px;margin-right:6px}
+.md-bar .dots i{width:11px;height:11px;border-radius:50%;display:block}
+.md-bar .dots i:nth-child(1){background:#e5675f}.md-bar .dots i:nth-child(2){background:#e0b64a}.md-bar .dots i:nth-child(3){background:#5fb872}
+.md-body{padding:20px 22px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--ink-soft);
+  white-space:pre-wrap;overflow-x:auto;max-height:560px;overflow-y:auto}
+.md-body .h1{color:var(--brand-strong);font-weight:700}.md-body .h2{color:var(--ink);font-weight:700}
+.md-body .h3{color:var(--gold);font-weight:700}.md-body .bold{color:var(--ink);font-weight:700}.md-body .hr{color:var(--line-strong)}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:80;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--ink);color:var(--surface);border-radius:var(--r-ctrl);padding:11px 15px;
+  font-size:13px;box-shadow:var(--e3);display:flex;align-items:center;gap:10px;max-width:360px;animation:tin .25s ease}
+[data-theme="dark"] .toast{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
+.toast .ti{width:18px;height:18px;flex:none;color:var(--brand)}
+@keyframes tin{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* ---------- Styleguide specifics ---------- */
+.sg-block{margin-bottom:38px}
+.sg-block > h3{font-size:15px;font-weight:600;margin:0 0 3px;display:flex;align-items:center;gap:8px}
+.sg-block > .desc{font-size:12.5px;color:var(--ink-mute);margin:0 0 16px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw-card{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface);box-shadow:var(--e1)}
+.sw-chip{height:64px}
+.sw-meta{padding:9px 11px}
+.sw-meta b{font-size:12.5px;font-weight:600;display:block}
+.sw-meta code{font-family:var(--mono);font-size:11px;color:var(--ink-mute)}
+.type-row{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.type-row:last-child{border-bottom:none}
+.type-row .tk{width:130px;flex:none;font-size:11px;color:var(--ink-mute);font-family:var(--mono)}
+.space-demo{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.space-demo .sp{text-align:center}
+.space-demo .sp .box{background:var(--brand-soft);border:1px solid var(--brand);border-radius:4px}
+.space-demo .sp code{font-family:var(--mono);font-size:10.5px;color:var(--ink-mute);display:block;margin-top:6px}
+.demo-shelf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:16px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e1)}
+.elev-demo{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.elev-demo .ev{height:90px;border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);
+  display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--ink-mute)}
+
+.empty{text-align:center;padding:48px 20px;color:var(--ink-mute);font-size:14px}
+.empty svg{width:36px;height:36px;opacity:.4;margin-bottom:10px}
+.detail-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:22px}
+.detail-head .biz-ic{width:52px;height:52px;border-radius:var(--r-card);background:var(--brand-soft);
+  color:var(--brand-strong);display:grid;place-items:center;font-size:20px;font-weight:700;flex:none}
+
+@media(max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-260px;z-index:50;transition:left .2s;box-shadow:var(--e3);width:236px}
+  .sidebar.open{left:0}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-2b{grid-template-columns:1fr}
+  .page,.topbar{padding-left:18px;padding-right:18px}
+  .menu-btn{display:grid!important}
+  .topbar h1{display:none}
+}
+.menu-btn{display:none;width:34px;height:34px;place-items:center;border:1px solid var(--line);
+  background:var(--surface);border-radius:8px;color:var(--ink-soft)}
+
+/* ============================================================
+   ENTITY-MANAGEMENT ADDITIONS  (built on the verbatim tokens above)
+   ============================================================ */
+.subnav{display:flex;gap:2px;flex-wrap:wrap;margin:2px 0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab .cnt{font-size:10.5px;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink-mute);
+  border-radius:10px;padding:0 6px;margin-left:6px;font-weight:600}
+.tab.on .cnt{background:var(--brand-soft);color:var(--brand-strong)}
+
+/* toolbar: search + filters + count */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.search{position:relative;flex:1;min-width:190px;max-width:320px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--ink-mute)}
+.search input{width:100%;border:1px solid var(--line-strong);border-radius:var(--r-ctrl);
+  padding:8px 11px 8px 34px;font-family:inherit;font-size:13.5px;background:var(--surface);color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.tb-filter{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-mute);font-weight:600}
+.tb-filter select{border:1px solid var(--line-strong);border-radius:var(--r-ctrl);padding:7px 8px;
+  font-family:inherit;font-size:12.5px;font-weight:500;background:var(--surface);color:var(--ink)}
+.tb-filter select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.tb-count{font-size:12px;color:var(--ink-mute);margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* sortable header */
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.sortable:hover{color:var(--ink)}
+th .sarr{display:inline-block;width:10px;margin-left:2px;opacity:.4;font-size:9px}
+th.sorted{color:var(--brand-strong)} th.sorted .sarr{opacity:1}
+
+/* row actions */
+.rowacts{display:flex;gap:5px;justify-content:flex-end}
+.actbtn{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);
+  background:var(--surface);border-radius:7px;color:var(--ink-mute)}
+.actbtn:hover{border-color:var(--line-strong);color:var(--ink)}
+.actbtn.del:hover{color:var(--failed-fg);border-color:var(--failed-line);background:var(--failed-soft)}
+.actbtn svg{width:15px;height:15px}
+
+/* consent dots (per-channel) */
+.consent{display:inline-flex;gap:3px}
+.consent i{width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font-size:8.5px;font-weight:700;
+  background:var(--surface-2);color:var(--ink-mute);border:1px solid var(--line);font-style:normal}
+.consent i.on{background:var(--verified-soft);color:var(--verified-fg);border-color:var(--verified-line)}
+.consent i.call.on{background:var(--failed-soft);color:var(--failed-fg);border-color:var(--failed-line)}
+
+/* target cell (goals) */
+.tgt{white-space:nowrap} .tgt b{font-variant-numeric:tabular-nums}
+.tgt .met{display:block;font-size:11px;color:var(--ink-mute)}
+.prog-cell{min-width:132px}
+.prog-cell .lb{font-size:11px;color:var(--ink-mute);margin-top:3px;font-variant-numeric:tabular-nums}
+
+/* drawer variant of the sheet */
+.scrim.right{padding:0;align-items:stretch;justify-content:flex-end}
+.sheet.drawer{max-width:560px;width:100%;height:100vh;max-height:100vh;border-radius:0;
+  border-left:1px solid var(--line-strong);animation:slidein .22s cubic-bezier(.2,.7,.3,1)}
+@keyframes slidein{from{transform:translateX(34px);opacity:.5}to{transform:none;opacity:1}}
+.sheet.wide{max-width:860px}
+
+/* forms + validation */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.form-grid .full{grid-column:1/-1}
+.field.err .inp,.field.err input,.field.err select,.field.err textarea{border-color:var(--failed-line);background:var(--failed-soft)}
+.field.err .inp:focus,.field.err input:focus{box-shadow:0 0 0 3px var(--failed-soft)}
+.field.ok .inp,.field.ok input{border-color:var(--verified-line)}
+.field .msg{display:none;font-size:11.5px;margin-top:6px;align-items:flex-start;gap:5px;line-height:1.35}
+.field .msg svg{width:13px;height:13px;flex:none;margin-top:1px}
+.field.err .msg.err{display:flex;color:var(--failed-fg)}
+.field.ok .msg.ok{display:flex;color:var(--verified-fg)}
+.req{color:var(--failed-fg);font-weight:700}
+.form-sec{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-mute);font-weight:700;
+  margin:8px 0 13px;padding-top:15px;border-top:1px solid var(--line);grid-column:1/-1}
+.form-sec.first{border-top:none;padding-top:0;margin-top:0}
+
+/* live preview / statement box */
+.previewbox{background:var(--brand-soft);border:1px solid var(--brand);border-radius:var(--r-ctrl);
+  padding:12px 14px;font-size:13px;color:var(--ink);line-height:1.5}
+.previewbox .lead{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--brand-strong);
+  font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.previewbox b{font-weight:700}
+.projbox{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-ctrl);padding:12px 14px}
+.projbox .pr{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-mute);margin-bottom:7px}
+.projbox .pr b{color:var(--ink);font-variant-numeric:tabular-nums}
+.delta-up{color:var(--verified-fg);font-weight:700}
+
+/* stepper */
+.stepper{display:flex;align-items:center;margin-bottom:20px}
+.stepper .stp{display:flex;align-items:center;gap:9px}
+.stepper .stp .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+  font-weight:700;background:var(--surface-2);color:var(--ink-mute);border:1px solid var(--line-strong);flex:none}
+.stepper .stp.on .n{background:var(--brand);color:#fff;border-color:var(--brand)}
+.stepper .stp.done .n{background:var(--verified-soft);color:var(--verified-fg);border-color:var(--verified-line)}
+.stepper .stp .lb{font-size:12.5px;font-weight:600;color:var(--ink-mute);white-space:nowrap}
+.stepper .stp.on .lb,.stepper .stp.done .lb{color:var(--ink)}
+.stepper .bar{height:2px;background:var(--line);flex:1;margin:0 8px;min-width:14px}
+.stepper .bar.done{background:var(--verified-line)}
+
+/* dropzone */
+.dropzone{border:1.6px dashed var(--line-strong);border-radius:var(--r-card);padding:34px 20px;text-align:center;
+  color:var(--ink-mute);transition:.15s;background:var(--surface-2)}
+.dropzone.hot{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-strong)}
+.dropzone svg{width:34px;height:34px;opacity:.5;margin-bottom:8px}
+.linkbtn{background:none;border:none;color:var(--brand-strong);font-weight:600;font-size:inherit;text-decoration:underline;padding:0}
+.filechip{display:flex;align-items:center;gap:11px;border:1px solid var(--line-strong);border-radius:var(--r-ctrl);
+  padding:11px 12px;background:var(--surface);margin-top:12px}
+.filechip .fi{width:34px;height:34px;border-radius:7px;background:var(--verified-soft);color:var(--verified-fg);
+  display:grid;place-items:center;flex:none}
+.filechip .meta{flex:1}.filechip .meta b{font-size:13px;font-weight:600;display:block}
+.filechip .meta span{font-size:11.5px;color:var(--ink-mute)}
+
+/* column mapping */
+.maptbl{width:100%;border-collapse:collapse;font-size:13px;min-width:0}
+.maptbl th{background:none;border:none;padding:5px 8px;font-size:10.5px;position:static}
+.maptbl td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.maptbl tr:last-child td{border-bottom:none}
+.maptbl .csvcol{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.maptbl .csvcol small{display:block;color:var(--ink-mute);font-size:10.5px}
+.maptbl select{width:100%;border:1px solid var(--line-strong);border-radius:7px;padding:6px 8px;
+  font-family:inherit;font-size:12.5px;background:var(--surface);color:var(--ink)}
+.mapok{color:var(--verified-fg);display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600}
+.mapkey{font-size:9.5px;font-weight:700;color:var(--brand-strong);background:var(--brand-soft);
+  border:1px solid var(--brand);border-radius:var(--r-chip);padding:0 5px;margin-left:6px;letter-spacing:.03em}
+
+/* preview + commit */
+.bw-summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bw-stat{border:1px solid var(--line);border-radius:var(--r-ctrl);padding:9px 15px;background:var(--surface);min-width:92px}
+.bw-stat b{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+.bw-stat span{font-size:10.5px;color:var(--ink-mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.bw-stat.new b{color:var(--verified-fg)} .bw-stat.upd b{color:var(--running-fg)} .bw-stat.err b{color:var(--failed-fg)}
+tr.row-err td{background:var(--failed-soft)}
+tr.row-err td:first-child{box-shadow:inset 3px 0 var(--failed-fg)}
+.rowtag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:var(--r-chip);
+  padding:1px 6px;border:1px solid;white-space:nowrap}
+.rowtag.new{color:var(--verified-fg);background:var(--verified-soft);border-color:var(--verified-line)}
+.rowtag.upd{color:var(--running-fg);background:var(--running-soft);border-color:var(--running-line)}
+.rowtag.err{color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)}
+.issue{font-size:11.5px;color:var(--failed-fg)}
+.bigcheck{width:56px;height:56px;border-radius:50%;background:var(--verified-soft);color:var(--verified-fg);
+  display:grid;place-items:center;margin:8px auto 14px}
+.onlyerr{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-soft);font-weight:600;cursor:pointer}
+
+@media(max-width:720px){ .form-grid{grid-template-columns:1fr} .stepper .stp .lb{display:none} }
+</style>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 12h9M4 18h13" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></div>
+      <div class="name">Agent Builder<small>Eko Factory</small></div>
+    </div>
+
+    <div class="nav-label">Operate</div>
+    <button class="nav-item" onclick="location.href='index.html'"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>Dashboard</button>
+    <button class="nav-item" onclick="location.href='index.html'"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M9 9v11M15 9v11" stroke="currentColor" stroke-width="1.8"/></svg>Agent Plans</button>
+    <button class="nav-item" onclick="location.href='index.html'"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5M12 11v6m0 0-2.2-2.2M12 17l2.2-2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Daily Plan</button>
+
+    <div class="nav-label">Manage</div>
+    <button class="nav-item" data-ent="businesses"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 21V9h4a1 1 0 0 1 1 1v11M3 21h18M7 8h4M7 12h4M7 16h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Businesses</button>
+    <button class="nav-item" data-ent="mes"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5.2a3 3 0 0 1 0 5.6M18 20a5.5 5.5 0 0 0-3-4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Micro-entrepreneurs</button>
+    <button class="nav-item" data-ent="products"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 7l8 4 8-4M12 21V11" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Products &amp; Activities</button>
+    <button class="nav-item" data-ent="goals"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Goals</button>
+    <button class="nav-item" data-ent="achievements"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M9 20h6M12 13v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Achievements</button>
+
+    <div class="nav-label">System</div>
+    <button class="nav-item" onclick="location.href='index.html'"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M13 4h7v7M13 20h7v-7M4 13v7h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Styleguide</button>
+
+    <div class="spacer"></div>
+    <div class="side-foot">
+      <button class="themebtn" id="themeToggle"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span id="themeLabel">Dark theme</span></button>
+      <div class="side-user"><div class="av">AS</div><div class="who"><b>A. Sinha</b><span>Platform Operator</span></div></div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <div class="topbar">
+      <button class="menu-btn" id="menuBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="crumbs"><b>Entity Management</b><span>/</span><span id="crumbEnt">Goals</span></div>
+      <div class="grow"></div>
+
+      <div class="bizswitch">
+        <button id="bizBtn">
+          <span class="bs-ic" id="bizIc">ALL</span>
+          <span class="bs-lbl"><small>Business scope</small><b id="bizName">All businesses</b></span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bizmenu" id="bizMenu"></div>
+      </div>
+      <div class="top-pill"><span class="dot"></span>Data synced · 04:00 IST</div>
+    </div>
+
+    <div class="page"><div id="entview"></div></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div id="toasts"></div>
+
+<script>
+/* =======================================================================
+   SAMPLE DATA — Eko Bharat network (aligned with docs/product-ia.md &
+   the sibling prototype/index.html). Editable in-memory so CRUD is live.
+   ======================================================================= */
+const TODAY="2026-08-14";
+
+let BUSINESSES=[
+  {code:"BIZ-AEPS",name:"Eko AePS Network",   vertical:"AePS",    channels:["SMS","WhatsApp","Call"],         cap:3, tz:"Asia/Kolkata", admins:2, status:"active"},
+  {code:"BIZ-DMT", name:"Eko DMT Remittance", vertical:"DMT",     channels:["SMS","WhatsApp","Email"],        cap:2, tz:"Asia/Kolkata", admins:1, status:"active"},
+  {code:"BIZ-TRD", name:"Eko Trading",        vertical:"Trading", channels:["SMS","WhatsApp","Email","Call"], cap:2, tz:"Asia/Kolkata", admins:2, status:"active"},
+  {code:"BIZ-LND", name:"Eko Lending",        vertical:"Lending", channels:["SMS","WhatsApp","Call"],         cap:3, tz:"Asia/Kolkata", admins:1, status:"active"},
+  {code:"BIZ-BBPS",name:"Eko Bill Payments",  vertical:"BBPS",    channels:["SMS","WhatsApp"],                cap:2, tz:"Asia/Kolkata", admins:0, status:"paused"},
+];
+
+const CHAN_ICON={
+  SMS:'<svg class="ci" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M6 9l6 4 6-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  WhatsApp:'<svg class="ci" viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  Email:'<svg class="ci" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  Call:'<svg class="ci" viewBox="0 0 24 24" fill="none"><path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5V17a2 2 0 0 1-2 2A14 14 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+};
+
+let MES=[
+  {code:"ME-AEPS-10293",name:"Rekha Sharma",  biz:"BIZ-AEPS",phone:"98310 20293",email:"rekha.sharma@gmail.com", consent:{sms:1,wa:1,email:0,call:1},pref:"WhatsApp",tier:"Gold",  region:"Bihar",      tenure:19,lang:"hi-IN",status:"active"},
+  {code:"ME-AEPS-10450",name:"Manoj Kumar",   biz:"BIZ-AEPS",phone:"90070 10450",email:"",                       consent:{sms:1,wa:0,email:0,call:1},pref:"SMS",     tier:"Silver",region:"Jharkhand",  tenure:11,lang:"hi-IN",status:"active"},
+  {code:"ME-AEPS-10510",name:"Geeta Rani",    biz:"BIZ-AEPS",phone:"96930 10510",email:"",                       consent:{sms:1,wa:1,email:0,call:0},pref:"SMS",     tier:"Bronze",region:"Bihar",      tenure:5, lang:"hi-IN",status:"active"},
+  {code:"ME-DMT-20515", name:"Sunita Devi",   biz:"BIZ-DMT", phone:"88510 20515",email:"sunita.d@ekobharat.in",  consent:{sms:1,wa:1,email:1,call:0},pref:"WhatsApp",tier:"Gold",  region:"Uttar Pradesh",tenure:24,lang:"hi-IN",status:"active"},
+  {code:"ME-DMT-20876", name:"Imran Khan",    biz:"BIZ-DMT", phone:"70440 20876",email:"",                       consent:{sms:0,wa:0,email:0,call:0},pref:"—",       tier:"Silver",region:"West Bengal", tenure:8, lang:"hi-IN",status:"active"},
+  {code:"ME-TRD-40021", name:"Arjun Verma",   biz:"BIZ-TRD", phone:"99110 40021",email:"arjun.verma@gmail.com",  consent:{sms:1,wa:1,email:1,call:1},pref:"WhatsApp",tier:"Gold",  region:"Delhi",      tenure:16,lang:"en-IN",status:"active"},
+  {code:"ME-TRD-40088", name:"Priya Patel",   biz:"BIZ-TRD", phone:"97250 40088",email:"priya.patel@gmail.com",  consent:{sms:1,wa:0,email:1,call:0},pref:"Email",   tier:"Silver",region:"Gujarat",    tenure:13,lang:"en-IN",status:"active"},
+  {code:"ME-LND-30122", name:"Lakshmi Nair",  biz:"BIZ-LND", phone:"94470 30122",email:"lakshmi.nair@gmail.com", consent:{sms:1,wa:1,email:0,call:1},pref:"WhatsApp",tier:"Silver",region:"Kerala",     tenure:9, lang:"ml-IN",status:"active"},
+  {code:"ME-LND-30200", name:"Fatima Sheikh", biz:"BIZ-LND", phone:"81420 30200",email:"",                       consent:{sms:1,wa:1,email:0,call:1},pref:"WhatsApp",tier:"Bronze",region:"Telangana",  tenure:4, lang:"hi-IN",status:"paused"},
+];
+
+let PRODUCTS=[
+  {code:"P-AEPS-CO", name:"AePS Cash-out",           biz:"BIZ-AEPS",kind:"Product", metric:"Txn value",     unit:"₹",   cat:"Banking",    status:"active"},
+  {code:"A-AEPS-KYC",name:"KYC document submission", biz:"BIZ-AEPS",kind:"Activity",metric:"Documents",     unit:"docs",cat:"Compliance", status:"active"},
+  {code:"P-DMT",     name:"Domestic Money Transfer", biz:"BIZ-DMT", kind:"Product", metric:"Txn value",     unit:"₹",   cat:"Remittance", status:"active"},
+  {code:"P-TRD-BRK", name:"Equity brokerage",        biz:"BIZ-TRD", kind:"Product", metric:"Brokerage value",unit:"₹",  cat:"Trading",    status:"active"},
+  {code:"A-TRD-BAL", name:"Trading balance top-up",  biz:"BIZ-TRD", kind:"Activity",metric:"Balance amount",unit:"₹",   cat:"Funding",    status:"active"},
+  {code:"A-LND-DOC", name:"Income-proof submission", biz:"BIZ-LND", kind:"Activity",metric:"Documents",     unit:"docs",cat:"Compliance", status:"active"},
+  {code:"A-LND-KYC", name:"Video-KYC",               biz:"BIZ-LND", kind:"Activity",metric:"KYC completed",  unit:"step",cat:"Compliance", status:"active"},
+  {code:"P-BBPS",    name:"Bill payment",            biz:"BIZ-BBPS",kind:"Product", metric:"Bills paid",     unit:"txns",cat:"Payments",   status:"paused"},
+];
+
+// Goals — the measurable targets. monthly_recurring resets each period; one_time has a deadline.
+let GOALS=[
+  {code:"G-AEPS-88", me:"ME-AEPS-10293",product:"P-AEPS-CO", type:"monthly", metric:"AePS GTV",       target:50000,unit:"₹",   baseline:"Zero-based", period:"Aug 2026", deadline:null,        priority:"High",  status:"active",progress:48000,pace:"at_risk"},
+  {code:"G-KYC-5",   me:"ME-AEPS-10293",product:"A-AEPS-KYC",type:"one_time",metric:"Documents",      target:2,    unit:"docs",baseline:"Zero-based", period:null,       deadline:"2026-08-18",priority:"Urgent",status:"active",progress:1,    pace:"at_risk"},
+  {code:"G-DMT-44",  me:"ME-DMT-20515", product:"P-DMT",     type:"monthly", metric:"DMT GTV",        target:80000,unit:"₹",   baseline:"Carry-over", period:"Aug 2026", deadline:null,        priority:"Normal",status:"active",progress:71200,pace:"on_track"},
+  {code:"G-TRD-SAL", me:"ME-TRD-40021", product:"P-TRD-BRK", type:"monthly", metric:"Brokerage",      target:30000,unit:"₹",   baseline:"Zero-based", period:"Aug 2026", deadline:null,        priority:"High",  status:"active",progress:19500,pace:"at_risk"},
+  {code:"G-TRD-12",  me:"ME-TRD-40021", product:"A-TRD-BAL", type:"one_time",metric:"Balance amount", target:10000,unit:"₹",   baseline:"Zero-based", period:null,       deadline:"2026-09-01",priority:"Normal",status:"active",progress:4000, pace:"on_track"},
+  {code:"G-LND-9",   me:"ME-LND-30122", product:"A-LND-DOC", type:"one_time",metric:"Documents",      target:3,    unit:"docs",baseline:"Zero-based", period:null,       deadline:"2026-08-16",priority:"Urgent",status:"active",progress:0,    pace:"at_risk"},
+  {code:"G-DMT-77",  me:"ME-DMT-20876", product:"P-DMT",     type:"monthly", metric:"DMT GTV",        target:60000,unit:"₹",   baseline:"Zero-based", period:"Aug 2026", deadline:null,        priority:"High",  status:"active",progress:41000,pace:"at_risk"},
+  {code:"G-TRD-30",  me:"ME-TRD-40088", product:"P-TRD-BRK", type:"monthly", metric:"Brokerage",      target:25000,unit:"₹",   baseline:"Zero-based", period:"Aug 2026", deadline:null,        priority:"Normal",status:"active",progress:15000,pace:"on_track"},
+  {code:"G-AEPS-91", me:"ME-AEPS-10450",product:"P-AEPS-CO", type:"monthly", metric:"AePS GTV",       target:40000,unit:"₹",   baseline:"Zero-based", period:"Aug 2026", deadline:null,        priority:"Normal",status:"active",progress:41800,pace:"achieved"},
+  {code:"G-LND-15",  me:"ME-LND-30200", product:"A-LND-KYC", type:"one_time",metric:"KYC completed",  target:1,    unit:"step",baseline:"Zero-based", period:null,       deadline:"2026-08-20",priority:"High",  status:"active",progress:0,    pace:"at_risk"},
+  {code:"G-AEPS-95", me:"ME-AEPS-10510",product:"P-AEPS-CO", type:"monthly", metric:"AePS GTV",       target:25000,unit:"₹",   baseline:"Zero-based", period:"Aug 2026", deadline:null,        priority:"Normal",status:"active",progress:12500,pace:"on_track"},
+];
+
+// Achievements — dated progress records that roll up to a Goal (what feeds the agents).
+let ACHIEVEMENTS=[
+  {id:"ACH-1",goal:"G-AEPS-88", date:"2026-08-11",obs:48000,src:"System feed", note:"Flat week — no new cash-outs since 08-09"},
+  {id:"ACH-2",goal:"G-DMT-44",  date:"2026-08-11",obs:71200,src:"System feed", note:"+₹6,400 over 3 days"},
+  {id:"ACH-3",goal:"G-KYC-5",   date:"2026-08-05",obs:1,    src:"Manual entry", note:"PAN received; address proof pending"},
+  {id:"ACH-4",goal:"G-TRD-SAL", date:"2026-08-09",obs:19500,src:"System feed", note:"No new trades logged since"},
+  {id:"ACH-5",goal:"G-AEPS-91", date:"2026-08-13",obs:41800,src:"System feed", note:"Target met (105%) — re-arms next month"},
+  {id:"ACH-6",goal:"G-LND-9",   date:"2026-08-02",obs:0,    src:"Bulk upload",  note:"Loan application filed; docs outstanding"},
+  {id:"ACH-7",goal:"G-TRD-12",  date:"2026-08-10",obs:4000, src:"Manual entry", note:"First top-up of ₹4,000"},
+  {id:"ACH-8",goal:"G-AEPS-95", date:"2026-08-12",obs:12500,src:"System feed", note:"Halfway to month target"},
+];
+
+/* =======================================================================
+   HELPERS
+   ======================================================================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const bizOf=c=>BUSINESSES.find(b=>b.code===c);
+const meOf=c=>MES.find(m=>m.code===c);
+const prodOf=c=>PRODUCTS.find(p=>p.code===c);
+const goalOf=c=>GOALS.find(g=>g.code===c);
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+const fmtVal=(v,u)=>u==="₹"?inr(v):(Number(v).toLocaleString("en-IN")+" "+u);
+const esc=s=>(s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const gpct=g=>Math.round((g.progress/g.target)*100);
+const PACE_LBL={on_track:"On track",at_risk:"At risk",achieved:"Achieved",missed:"Missed"};
+
+let SCOPE="all";
+const inScope=x=>SCOPE==="all"||x.biz===SCOPE;
+
+function statusPill(s){
+  if(s==="active")return '<span class="pill st-verified"><span class="pd"></span>Active</span>';
+  if(s==="paused")return '<span class="pill st-parked"><span class="pd"></span>Paused</span>';
+  return '<span class="pill st-failed"><span class="pd"></span>'+esc(s)+'</span>';
+}
+function typeTag(t){return `<span class="tag type-${t}">${t==="monthly"?"Monthly":"One-time"}</span>`;}
+function chanBadge(c){if(!c||c==="—")return '<span style="color:var(--ink-mute)">—</span>';const call=c==="Call";return `<span class="chanbadge${call?" call":""}">${CHAN_ICON[c]||""}${c}</span>`;}
+function tierPill(t){const m={Gold:"var(--gold)",Silver:"var(--ink-mute)",Bronze:"var(--parked-fg)"};return `<span class="tag" style="color:${m[t]||'var(--ink-soft)'}">${t}</span>`;}
+function consentDots(c){
+  const cells=[["S","sms",""],["W","wa",""],["E","email",""],["C","call","call"]];
+  return '<span class="consent">'+cells.map(([l,k,cl])=>`<i class="${cl} ${c[k]?'on':''}" title="${l}">${l}</i>`).join("")+'</span>';
+}
+function toast(msg,ok=true){
+  const t=document.createElement("div");t.className="toast";
+  const icon=ok?'<path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M12 8v5m0 3h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>';
+  t.innerHTML=`<svg class="ti" viewBox="0 0 24 24" fill="none">${icon}</svg><span>${msg}</span>`;
+  $("#toasts").appendChild(t);
+  setTimeout(()=>{t.style.transition="opacity .3s,transform .3s";t.style.opacity="0";t.style.transform="translateY(8px)";setTimeout(()=>t.remove(),300);},3200);
+}
+function openDrawer(html){$("#sheet").className="sheet drawer";$("#scrim").className="scrim right on";$("#sheet").innerHTML=html;}
+function openModal(html,wide){$("#sheet").className="sheet"+(wide?" wide":"");$("#scrim").className="scrim on";$("#sheet").innerHTML=html;}
+function closeSheet(){$("#scrim").className="scrim";}
+$("#scrim").addEventListener("click",e=>{if(e.target===$("#scrim"))closeSheet();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();});
+
+/* icons */
+const IC_EDIT='<svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke="currentColor" stroke-width="1.7"/></svg>';
+const IC_DEL='<svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M10 7V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IC_UP='<svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IC_PLUS='<svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+/* =======================================================================
+   STATE + GENERIC LIST SCAFFOLD
+   ======================================================================= */
+const ENT={current:"goals"};
+const Q={businesses:"",mes:"",products:"",goals:"",achievements:""};
+const SORT={
+  businesses:{k:"name",d:1}, mes:{k:"name",d:1}, products:{k:"name",d:1},
+  goals:{k:"code",d:1}, achievements:{k:"date",d:-1},
+};
+const F={
+  businesses:{status:"all",vertical:"all"},
+  mes:{biz:"all",tier:"all",status:"all"},
+  products:{biz:"all",kind:"all",status:"all"},
+  goals:{biz:"all",type:"all",status:"all",pace:"all"},
+  achievements:{biz:"all",src:"all"},
+};
+const ENT_LABEL={businesses:"Businesses",mes:"Micro-entrepreneurs",products:"Products & Activities",goals:"Goals",achievements:"Achievements"};
+let FOCUS=null;
+
+function subnav(){
+  const counts={businesses:BUSINESSES.length,mes:MES.length,products:PRODUCTS.length,goals:GOALS.length,achievements:ACHIEVEMENTS.length};
+  return `<div class="subnav">`+Object.keys(ENT_LABEL).map(k=>
+    `<button class="tab ${ENT.current===k?'on':''}" onclick="switchEntity('${k}')">${ENT_LABEL[k]}<span class="cnt">${counts[k]}</span></button>`).join("")+`</div>`;
+}
+function header(eyebrow,title,desc,entKey,bulkFull){
+  const bulk=bulkFull?`onclick="openBulk()"`:`onclick="stubBulk('${entKey}')"`;
+  return `<div class="sec-intro" style="max-width:none;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
+    <div style="flex:1;min-width:260px"><div class="eyebrow">Manage · ${title}</div>
+      <div class="h2" style="margin-top:6px">${title}</div><p>${desc}</p></div>
+    <div style="display:flex;gap:8px;margin-top:26px">
+      <button class="btn sm" ${bulk}>${IC_UP}Bulk upload</button>
+      <button class="btn sm primary" onclick="newRecord('${entKey}')">${IC_PLUS}New</button>
+    </div></div>`;
+}
+function sortH(entKey,label,key,numeric){
+  const s=SORT[entKey],on=s.k===key,arr=on?(s.d>0?"▲":"▼"):"↕";
+  return `<th class="sortable ${on?'sorted':''} ${numeric?'num':''}" onclick="setSort('${entKey}','${key}')">${label}<span class="sarr">${arr}</span></th>`;
+}
+function toolbar(entKey,filters,shown,total,placeholder){
+  const fh=filters.map(f=>`<div class="tb-filter"><span>${f.label}</span><select onchange="setF('${entKey}','${f.key}',this.value)">`+
+    f.opts.map(o=>`<option value="${o[0]}" ${F[entKey][f.key]===o[0]?'selected':''}>${o[1]}</option>`).join("")+`</select></div>`).join("");
+  return `<div class="toolbar">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="search-${entKey}" placeholder="${placeholder}" value="${esc(Q[entKey])}" oninput="setQ('${entKey}',this.value)"></div>
+    ${fh}<div class="tb-count">${shown} of ${total}</div></div>`;
+}
+function rowActs(entKey,id){
+  return `<div class="rowacts">
+    <button class="actbtn" title="Edit" onclick="event.stopPropagation();editRecord('${entKey}','${id}')">${IC_EDIT}</button>
+    <button class="actbtn del" title="Delete" onclick="event.stopPropagation();delRow('${entKey}','${id}')">${IC_DEL}</button></div>`;
+}
+function emptyRow(cols,msg){return `<tr><td colspan="${cols}"><div class="empty" style="padding:38px 20px">
+  <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  <div>${msg}</div></div></td></tr>`;}
+
+function matchQ(entKey,fields){const q=Q[entKey].trim().toLowerCase();if(!q)return()=>true;return o=>fields(o).join(" ").toLowerCase().includes(q);}
+function cmp(a,b){return a<b?-1:a>b?1:0;}
+function sorter(entKey,val){const s=SORT[entKey];return(a,b)=>cmp(val(a,s.k),val(b,s.k))*s.d;}
+
+/* state setters */
+function setQ(ent,v){Q[ent]=v;const el=$("#search-"+ent);FOCUS={ent,pos:el?el.selectionStart:v.length};renderEntity();}
+function setF(ent,k,v){F[ent][k]=v;renderEntity();}
+function setSort(ent,k){const s=SORT[ent];if(s.k===k)s.d*=-1;else{s.k=k;s.d=1;}renderEntity();}
+function switchEntity(k){ENT.current=k;$$(".nav-item[data-ent]").forEach(n=>n.classList.toggle("active",n.dataset.ent===k));$("#crumbEnt").textContent=ENT_LABEL[k];renderEntity();}
+
+function renderEntity(){
+  const k=ENT.current;
+  ({businesses:renderBusinesses,mes:renderMEs,products:renderProducts,goals:renderGoals,achievements:renderAchievements}[k])();
+  if(FOCUS){const el=$("#search-"+FOCUS.ent);if(el){el.focus();try{el.setSelectionRange(FOCUS.pos,FOCUS.pos);}catch(e){}}FOCUS=null;}
+}
+
+/* =======================================================================
+   BUSINESSES
+   ======================================================================= */
+function renderBusinesses(){
+  const total=BUSINESSES.length;
+  let list=BUSINESSES.filter(b=>SCOPE==="all"||b.code===SCOPE)
+    .filter(b=>F.businesses.status==="all"||b.status===F.businesses.status)
+    .filter(b=>F.businesses.vertical==="all"||b.vertical===F.businesses.vertical)
+    .filter(matchQ("businesses",b=>[b.name,b.code,b.vertical]));
+  const val=(b,k)=>k==="name"?b.name:k==="vertical"?b.vertical:k==="cap"?b.cap:k==="admins"?b.admins:b.name;
+  list.sort(sorter("businesses",val));
+  const verts=[["all","All verticals"]].concat([...new Set(BUSINESSES.map(b=>b.vertical))].map(v=>[v,v]));
+  const rows=list.length?list.map(b=>`<tr class="clickable" onclick="editRecord('businesses','${b.code}')">
+    <td><b>${b.name}</b><div class="mono">${b.code}</div></td>
+    <td><span class="tag">${b.vertical}</span></td>
+    <td>${b.channels.map(chanBadge).join(" ")}</td>
+    <td class="num">${b.cap}/wk</td>
+    <td class="mono" style="font-size:12px">${b.tz}</td>
+    <td class="num">${b.admins||'<span style="color:var(--failed-fg)">0</span>'}</td>
+    <td>${statusPill(b.status)}</td>
+    <td>${rowActs('businesses',b.code)}</td></tr>`).join(""):emptyRow(8,"No businesses match your search.");
+  $("#entview").innerHTML=subnav()+header("","Businesses","The tenant boundary. Every partner, product and goal lives under a business. Operator-managed — manually or bulk by <code class='mono'>business_code</code>.","businesses",false)+
+    toolbar("businesses",[{label:"Status",key:"status",opts:[["all","All"],["active","Active"],["paused","Paused"]]},{label:"Vertical",key:"vertical",opts:verts}],list.length,total,"Search businesses…")+
+    `<div class="tablewrap"><table><thead><tr>${sortH("businesses","Business","name")}<th>Vertical</th><th>Channels allowed</th>${sortH("businesses","Freq cap","cap",true)}<th>Timezone</th>${sortH("businesses","Admins","admins",true)}<th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* =======================================================================
+   MICRO-ENTREPRENEURS
+   ======================================================================= */
+function renderMEs(){
+  const total=MES.length;
+  let list=MES.filter(inScope)
+    .filter(m=>F.mes.biz==="all"||m.biz===F.mes.biz)
+    .filter(m=>F.mes.tier==="all"||m.tier===F.mes.tier)
+    .filter(m=>F.mes.status==="all"||m.status===F.mes.status)
+    .filter(matchQ("mes",m=>[m.name,m.code,m.phone,m.region]));
+  const goalsCount=c=>GOALS.filter(g=>g.me===c).length;
+  const val=(m,k)=>k==="name"?m.name:k==="tenure"?m.tenure:k==="goals"?goalsCount(m.code):m.name;
+  list.sort(sorter("mes",val));
+  const bizOpts=[["all","All businesses"]].concat(BUSINESSES.map(b=>[b.code,b.vertical]));
+  const noContact=m=>!m.consent.sms&&!m.consent.wa&&!m.consent.email&&!m.consent.call;
+  const rows=list.length?list.map(m=>`<tr class="clickable" onclick="editRecord('mes','${m.code}')">
+    <td><b>${m.name}</b><div class="mono">${m.code}</div></td>
+    <td>${bizOf(m.biz).vertical}</td>
+    <td class="mono" style="font-size:12px">${m.phone}${noContact(m)?' <span class="tag" style="color:var(--failed-fg);background:var(--failed-soft);border-color:var(--failed-line)">no consent</span>':''}</td>
+    <td>${consentDots(m.consent)}</td>
+    <td>${tierPill(m.tier)}</td><td>${m.region}</td>
+    <td class="num">${m.tenure} mo</td><td><span class="tag">${m.lang}</span></td>
+    <td class="num">${goalsCount(m.code)}</td><td>${statusPill(m.status)}</td>
+    <td>${rowActs('mes',m.code)}</td></tr>`).join(""):emptyRow(11,"No micro-entrepreneurs match your search.");
+  $("#entview").innerHTML=subnav()+header("","Micro-entrepreneurs","The partners the agents nudge. Contact + per-channel consent drives whether a plan can even reach them. Manual or bulk upsert by <code class='mono'>me_code</code>.","mes",false)+
+    toolbar("mes",[{label:"Business",key:"biz",opts:bizOpts},{label:"Tier",key:"tier",opts:[["all","All"],["Gold","Gold"],["Silver","Silver"],["Bronze","Bronze"]]},{label:"Status",key:"status",opts:[["all","All"],["active","Active"],["paused","Paused"]]}],list.length,total,"Search name, code, phone…")+
+    `<div class="tablewrap"><table style="min-width:960px"><thead><tr>${sortH("mes","Partner","name")}<th>Business</th><th>Phone</th><th>Consent</th><th>Tier</th><th>Region</th>${sortH("mes","Tenure","tenure",true)}<th>Lang</th>${sortH("mes","Goals","goals",true)}<th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* =======================================================================
+   PRODUCTS & ACTIVITIES
+   ======================================================================= */
+function renderProducts(){
+  const total=PRODUCTS.length;
+  let list=PRODUCTS.filter(inScope)
+    .filter(p=>F.products.biz==="all"||p.biz===F.products.biz)
+    .filter(p=>F.products.kind==="all"||p.kind===F.products.kind)
+    .filter(p=>F.products.status==="all"||p.status===F.products.status)
+    .filter(matchQ("products",p=>[p.name,p.code,p.metric,p.cat]));
+  const used=c=>GOALS.filter(g=>g.product===c).length;
+  const val=(p,k)=>k==="name"?p.name:k==="used"?used(p.code):p.name;
+  list.sort(sorter("products",val));
+  const bizOpts=[["all","All businesses"]].concat(BUSINESSES.map(b=>[b.code,b.vertical]));
+  const rows=list.length?list.map(p=>`<tr class="clickable" onclick="editRecord('products','${p.code}')">
+    <td><b>${p.name}</b><div class="mono">${p.code}</div></td>
+    <td>${bizOf(p.biz).vertical}</td>
+    <td><span class="tag ${p.kind==="Product"?"type-monthly":"type-one_time"}">${p.kind}</span></td>
+    <td>${p.metric}</td><td class="mono">${p.unit}</td><td>${p.cat}</td>
+    <td class="num">${used(p.code)}</td><td>${statusPill(p.status)}</td>
+    <td>${rowActs('products',p.code)}</td></tr>`).join(""):emptyRow(9,"No products or activities match your search.");
+  $("#entview").innerHTML=subnav()+header("","Products & Activities","What a goal is <em>about</em> — a sellable product (AePS, DMT, brokerage) or a required activity (KYC, top-up, docs). Manual or bulk by <code class='mono'>product_code</code>.","products",false)+
+    toolbar("products",[{label:"Business",key:"biz",opts:bizOpts},{label:"Kind",key:"kind",opts:[["all","All"],["Product","Product"],["Activity","Activity"]]},{label:"Status",key:"status",opts:[["all","All"],["active","Active"],["paused","Paused"]]}],list.length,total,"Search products & activities…")+
+    `<div class="tablewrap"><table><thead><tr>${sortH("products","Name","name")}<th>Business</th><th>Kind</th><th>Default metric</th><th>Unit</th><th>Category</th>${sortH("products","Goals","used",true)}<th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* =======================================================================
+   GOALS  (measurable targets · monthly vs one-time · live progress)
+   ======================================================================= */
+function goalWhen(g){return g.type==="monthly"?g.period:("by "+g.deadline);}
+function progCell(g){
+  const p=Math.min(100,gpct(g));
+  return `<div class="prog-cell"><div class="track pace-${g.pace}" style="height:7px"><i style="width:${p}%"></i></div>
+    <div class="lb">${fmtVal(g.progress,g.unit)} / ${fmtVal(g.target,g.unit)} · <b>${gpct(g)}%</b></div></div>`;
+}
+function renderGoals(){
+  const total=GOALS.length;
+  const goalBiz=g=>meOf(g.me)?meOf(g.me).biz:null;
+  let list=GOALS.filter(g=>SCOPE==="all"||goalBiz(g)===SCOPE)
+    .filter(g=>F.goals.biz==="all"||goalBiz(g)===F.goals.biz)
+    .filter(g=>F.goals.type==="all"||g.type===F.goals.type)
+    .filter(g=>F.goals.status==="all"||g.status===F.goals.status)
+    .filter(g=>F.goals.pace==="all"||g.pace===F.goals.pace)
+    .filter(matchQ("goals",g=>[g.code,g.metric,meOf(g.me)?meOf(g.me).name:g.me,g.me]));
+  const val=(g,k)=>k==="code"?g.code:k==="target"?g.target:k==="progress"?gpct(g):g.code;
+  list.sort(sorter("goals",val));
+  const bizOpts=[["all","All businesses"]].concat(BUSINESSES.map(b=>[b.code,b.vertical]));
+  const rows=list.length?list.map(g=>{
+    const me=meOf(g.me);
+    return `<tr class="clickable" onclick="editRecord('goals','${g.code}')">
+      <td class="mono">${g.code}</td>
+      <td><b>${me?me.name:g.me}</b><div class="mono">${g.me}</div></td>
+      <td>${prodOf(g.product)?prodOf(g.product).name:g.product}</td>
+      <td>${typeTag(g.type)}</td>
+      <td class="tgt"><b>${fmtVal(g.target,g.unit)}</b><span class="met">${g.metric}</span></td>
+      <td style="white-space:nowrap">${goalWhen(g)}</td>
+      <td><span class="tag">${g.baseline}</span></td>
+      <td>${progCell(g)}</td>
+      <td><span class="pace-lbl ${g.pace}">${PACE_LBL[g.pace]}</span></td>
+      <td>${g.priority}</td>
+      <td>${rowActs('goals',g.code)}</td></tr>`;}).join(""):emptyRow(11,"No goals match your search.");
+  $("#entview").innerHTML=subnav()+header("","Goals","Measurable targets per partner — every goal names a <b>metric</b>, <b>target</b>, <b>unit</b> and a <b>period</b> (monthly-recurring) or <b>deadline</b> (one-time). This measurability is what lets the agents track movement. Manual or bulk by <code class='mono'>goal_code</code>.","goals",true)+
+    toolbar("goals",[{label:"Business",key:"biz",opts:bizOpts},{label:"Type",key:"type",opts:[["all","All"],["monthly","Monthly"],["one_time","One-time"]]},{label:"Pace",key:"pace",opts:[["all","All"],["on_track","On track"],["at_risk","At risk"],["achieved","Achieved"]]},{label:"Status",key:"status",opts:[["all","All"],["active","Active"],["paused","Paused"]]}],list.length,total,"Search code, partner, metric…")+
+    `<div class="tablewrap"><table style="min-width:1040px"><thead><tr>${sortH("goals","Code","code")}<th>Partner</th><th>Product / Activity</th><th>Type</th>${sortH("goals","Target","target",false)}<th>Period / deadline</th><th>Baseline</th>${sortH("goals","Progress","progress")}<th>Pace</th><th>Priority</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* =======================================================================
+   ACHIEVEMENTS  (progress against goals — the agent's fuel)
+   ======================================================================= */
+function achvProg(a){
+  const g=goalOf(a.goal);if(!g)return null;
+  return {g,pct:Math.round((a.obs/g.target)*100),unit:g.unit,target:g.target};
+}
+function renderAchievements(){
+  const total=ACHIEVEMENTS.length;
+  let list=ACHIEVEMENTS.filter(a=>{const g=goalOf(a.goal);return SCOPE==="all"||(g&&meOf(g.me)&&meOf(g.me).biz===SCOPE);})
+    .filter(a=>F.achievements.src==="all"||a.src===F.achievements.src)
+    .filter(matchQ("achievements",a=>{const g=goalOf(a.goal);return [a.goal,a.note,g?meOf(g.me)?.name:""];}));
+  const val=(a,k)=>k==="date"?a.date:k==="obs"?a.obs:a.date;
+  list.sort(sorter("achievements",val));
+  const srcs=[["all","All sources"]].concat([...new Set(ACHIEVEMENTS.map(a=>a.src))].map(s=>[s,s]));
+  const rows=list.length?list.map(a=>{
+    const pr=achvProg(a),g=pr&&pr.g,me=g&&meOf(g.me);
+    return `<tr class="clickable" onclick="editRecord('achievements','${a.id}')">
+      <td class="mono">${a.date}</td>
+      <td class="mono">${a.goal}</td>
+      <td><b>${me?me.name:'—'}</b></td>
+      <td>${g?g.metric:'—'}</td>
+      <td class="num"><b>${g?fmtVal(a.obs,g.unit):a.obs}</b></td>
+      <td>${pr?`<div class="prog-cell"><div class="track pace-${g.pace}" style="height:7px"><i style="width:${Math.min(100,pr.pct)}%"></i></div><div class="lb">${pr.pct}% of ${fmtVal(pr.target,pr.unit)}</div></div>`:'—'}</td>
+      <td><span class="tag">${a.src}</span></td>
+      <td style="color:var(--ink-soft);max-width:220px">${esc(a.note)}</td>
+      <td>${rowActs('achievements',a.id)}</td></tr>`;}).join(""):emptyRow(9,"No achievements match your search.");
+  $("#entview").innerHTML=subnav()+header("","Achievements","Dated progress records that roll up to each goal — <b>this is what keeps the agents informed</b> so they can plan the next nudge. Each row shows how far the observed value moves the goal toward target. Manual or bulk by <code class='mono'>goal_code + as_of_date</code>.","achievements",false)+
+    toolbar("achievements",[{label:"Source",key:"src",opts:srcs}],list.length,total,"Search goal, partner, note…")+
+    `<div class="tablewrap"><table style="min-width:900px"><thead><tr>${sortH("achievements","As-of date","date")}<th>Goal</th><th>Partner</th><th>Metric</th>${sortH("achievements","Observed","obs",true)}<th>Progress toward goal</th><th>Source</th><th>Note</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* =======================================================================
+   DELETE  (confirm modal, live removal)
+   ======================================================================= */
+const REG={
+  businesses:{arr:()=>BUSINESSES,set:a=>BUSINESSES=a,id:"code",name:r=>r.name,label:"business"},
+  mes:{arr:()=>MES,set:a=>MES=a,id:"code",name:r=>r.name,label:"micro-entrepreneur"},
+  products:{arr:()=>PRODUCTS,set:a=>PRODUCTS=a,id:"code",name:r=>r.name,label:"product / activity"},
+  goals:{arr:()=>GOALS,set:a=>GOALS=a,id:"code",name:r=>r.code,label:"goal"},
+  achievements:{arr:()=>ACHIEVEMENTS,set:a=>ACHIEVEMENTS=a,id:"id",name:r=>r.goal+" · "+r.date,label:"achievement"},
+};
+function findRec(ent,id){const r=REG[ent];return r.arr().find(x=>x[r.id]===id);}
+function delRow(ent,id){
+  const r=REG[ent],rec=findRec(ent,id);if(!rec)return;
+  let dep="";
+  if(ent==="goals"){const n=ACHIEVEMENTS.filter(a=>a.goal===id).length;if(n)dep=`<div class="withheld" style="margin-top:12px"><b>${n}</b>&nbsp;achievement record${n>1?'s':''} reference this goal and will be orphaned.</div>`;}
+  if(ent==="mes"){const n=GOALS.filter(g=>g.me===id).length;if(n)dep=`<div class="withheld" style="margin-top:12px"><b>${n}</b>&nbsp;goal${n>1?'s':''} belong to this partner and will be orphaned.</div>`;}
+  openModal(`<div class="sheet-head"><div><h3>Delete ${r.label}?</h3><div class="ctx mono">${esc(r.name(rec))}</div></div><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="sheet-body"><p style="margin:0;color:var(--ink-soft);font-size:13.5px">This removes the record from the platform. In production this is a soft-delete (deactivate) preserving history and the audit trail.</p>${dep}</div>
+    <div class="sheet-foot"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn danger" onclick="doDel('${ent}','${esc(id)}')">Delete</button></div>`);
+}
+function doDel(ent,id){
+  const r=REG[ent],rec=findRec(ent,id);r.set(r.arr().filter(x=>x[r.id]!==id));
+  closeSheet();toast("Deleted "+(rec?r.name(rec):r.label),false);renderEntity();
+}
+
+/* =======================================================================
+   FORM PRIMITIVES + VALIDATION
+   ======================================================================= */
+function field(id,label,ctl,{req,err,ok,cls}={}){
+  return `<div class="field ${cls||''}">
+    <label>${label}${req?' <span class="req">*</span>':''}</label>${ctl}
+    ${err?`<div class="msg err"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/></svg><span>${err}</span></div>`:''}
+    ${ok?`<div class="msg ok"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${ok}</span></div>`:''}
+  </div>`;
+}
+function inp(id,val,attrs){return `<input class="inp" id="f-${id}" value="${esc(val)}" ${attrs||''}>`;}
+function sel(id,opts,cur){return `<select class="inp" id="f-${id}">`+opts.map(o=>`<option value="${o[0]}" ${o[0]===cur?'selected':''}>${o[1]}</option>`).join("")+`</select>`;}
+function segField(id,opts,cur,onclick){
+  return `<div class="optrow" id="f-${id}">`+opts.map(o=>`<button type="button" class="opt ${o[0]===cur?'on':''}" data-v="${o[0]}" onclick="${onclick?onclick+"('"+o[0]+"')":`pickSeg('f-${id}',this)`}">${o[1]}</button>`).join("")+`</div>`;}
+function pickSeg(gid,btn){$("#"+gid).querySelectorAll(".opt").forEach(x=>x.classList.remove("on"));btn.classList.add("on");}
+function segVal(id){const on=$("#f-"+id).querySelector(".opt.on");return on?on.dataset.v:"";}
+function toggleField(id,on,label){return `<button type="button" class="switch ${on?'on':''}" id="f-${id}" onclick="this.classList.toggle('on')"></button>`;}
+function vField(id,ok){const f=document.getElementById("f-"+id).closest(".field");f.classList.toggle("err",!ok);f.classList.toggle("ok",ok);return ok;}
+function drawerShell(title,ctx,body,saveFn){
+  return `<div class="sheet-head"><div><h3>${title}</h3><div class="ctx">${ctx}</div></div><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="sheet-body">${body}</div>
+    <div class="sheet-foot"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="${saveFn}">Save</button></div>`;
+}
+const num=s=>parseFloat(String(s).replace(/[,₹\s]/g,""));
+const isNum=s=>s!==""&&!isNaN(num(s));
+
+function newRecord(ent){FORMS[ent](null);}
+function editRecord(ent,id){FORMS[ent](findRec(ent,id));}
+const FORMS={businesses:formBusiness,mes:formME,products:formProduct,goals:formGoal,achievements:formAchievement};
+
+/* ---- Business form ---- */
+function formBusiness(rec){
+  const e=rec||{code:"",name:"",vertical:"AePS",channels:["SMS","WhatsApp"],cap:2,tz:"Asia/Kolkata",admins:1,status:"active"};
+  const chans=["SMS","WhatsApp","Email","Call"];
+  const body=`<div class="form-grid">
+    <div class="form-sec first full">Identity</div>
+    <div class="full">${field("biz-name","Business name",inp("biz-name",e.name,'placeholder="Eko …"'),{req:1,err:"Business name is required."})}</div>
+    ${field("biz-code","Business code",inp("biz-code",e.code,(rec?'disabled':'')+' placeholder="BIZ-XXXX"'),{req:1,err:"Use the format BIZ-XXXX (upsert key).",ok:rec?"Upsert key — locked after creation.":""})}
+    ${field("biz-vert","Vertical",sel("biz-vert",[["AePS","AePS"],["DMT","DMT"],["Trading","Trading"],["Lending","Lending"],["BBPS","BBPS"]],e.vertical))}
+    <div class="form-sec full">Nudging policy</div>
+    <div class="full">${field("biz-chan","Channels allowed",'<div class="optrow" id="f-biz-chan">'+chans.map(c=>`<button type="button" class="opt ${e.channels.includes(c)?'on':''}" data-v="${c}" onclick="this.classList.toggle('on')">${c}</button>`).join("")+'</div>',{})}</div>
+    ${field("biz-cap","Frequency cap (nudges / week)",inp("biz-cap",e.cap,'type="number" min="1" max="10"'),{req:1,err:"Cap must be between 1 and 10."})}
+    ${field("biz-tz","Timezone",sel("biz-tz",[["Asia/Kolkata","Asia/Kolkata"]],e.tz))}
+    <div class="full">${field("biz-admins","Business-admin emails",`<textarea class="inp" id="f-biz-admins" rows="2" placeholder="admin@eko.co.in, …"></textarea>`,{ok:"Admins can manage only this business's data."})}</div>
+    <div class="full">${field("biz-status","Status",segField("biz-status",[["active","Active"],["paused","Paused"]],e.status),{})}</div>
+  </div>`;
+  openDrawer(drawerShell(rec?"Edit business":"New business",rec?e.code:"Operator-only · creates a tenant boundary",body,`saveBusiness(${rec?`'${e.code}'`:"null"})`));
+}
+function saveBusiness(id){
+  let ok=true;
+  ok=vField("biz-name",$("#f-biz-name").value.trim().length>0)&&ok;
+  ok=vField("biz-code",/^BIZ-[A-Z0-9]{2,6}$/.test($("#f-biz-code").value.trim().toUpperCase()))&&ok;
+  const cap=parseInt($("#f-biz-cap").value,10);ok=vField("biz-cap",cap>=1&&cap<=10)&&ok;
+  if(!ok){toast("Fix the highlighted fields",false);return;}
+  const channels=[...$("#f-biz-chan").querySelectorAll(".opt.on")].map(x=>x.dataset.v);
+  const rec={code:$("#f-biz-code").value.trim().toUpperCase(),name:$("#f-biz-name").value.trim(),vertical:$("#f-biz-vert").value,
+    channels,cap,tz:$("#f-biz-tz").value,admins:0,status:segVal("biz-status")};
+  commitRec("businesses",id,rec);
+}
+
+/* ---- Micro-entrepreneur form ---- */
+function formME(rec){
+  const e=rec||{code:"",name:"",biz:SCOPE==="all"?"BIZ-AEPS":SCOPE,phone:"",email:"",consent:{sms:1,wa:1,email:0,call:0},pref:"WhatsApp",tier:"Bronze",region:"",tenure:0,lang:"hi-IN",status:"active"};
+  const bizOpts=BUSINESSES.map(b=>[b.code,b.name]);
+  const body=`<div class="form-grid">
+    <div class="form-sec first full">Identity</div>
+    <div class="full">${field("me-name","Full name",inp("me-name",e.name),{req:1,err:"Full name is required."})}</div>
+    ${field("me-code","ME code",inp("me-code",e.code,(rec?'disabled':'')+' placeholder="ME-XXX-00000"'),{req:1,err:"ME code is required (upsert key)."})}
+    ${field("me-biz","Business",sel("me-biz",bizOpts,e.biz),{req:1})}
+    <div class="form-sec full">Contact &amp; consent</div>
+    ${field("me-phone","Phone",inp("me-phone",e.phone,'placeholder="98xxx xxxxx"'),{req:1,err:"Enter a 10-digit Indian mobile number."})}
+    ${field("me-email","Email",inp("me-email",e.email,'placeholder="name@email.com"'),{err:"Enter a valid email or leave blank."})}
+    <div class="full"><div class="field"><label>Channel consent</label><div class="optrow">
+      <button type="button" class="opt ${e.consent.sms?'on':''}" id="f-c-sms" onclick="this.classList.toggle('on')">SMS</button>
+      <button type="button" class="opt ${e.consent.wa?'on':''}" id="f-c-wa" onclick="this.classList.toggle('on')">WhatsApp</button>
+      <button type="button" class="opt ${e.consent.email?'on':''}" id="f-c-email" onclick="this.classList.toggle('on')">Email</button>
+      <button type="button" class="opt ${e.consent.call?'on':''}" id="f-c-call" onclick="this.classList.toggle('on')">Call</button></div>
+      <div class="hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>A partner with no consented channel can't be nudged — the agent plan fails until fixed.</div></div></div>
+    <div class="form-sec full">Segmentation</div>
+    ${field("me-pref","Preferred channel",sel("me-pref",[["WhatsApp","WhatsApp"],["SMS","SMS"],["Email","Email"],["Call","Call"]],e.pref))}
+    ${field("me-lang","Preferred language",sel("me-lang",[["hi-IN","Hindi (hi-IN)"],["en-IN","English (en-IN)"],["ml-IN","Malayalam (ml-IN)"],["bn-IN","Bengali (bn-IN)"]],e.lang))}
+    ${field("me-tier","Tier",sel("me-tier",[["Gold","Gold"],["Silver","Silver"],["Bronze","Bronze"]],e.tier))}
+    ${field("me-region","Region",inp("me-region",e.region,'placeholder="State"'))}
+    ${field("me-tenure","Tenure (months)",inp("me-tenure",e.tenure,'type="number" min="0"'))}
+    ${field("me-status","Status",sel("me-status",[["active","Active"],["paused","Paused"]],e.status))}
+  </div>`;
+  openDrawer(drawerShell(rec?"Edit micro-entrepreneur":"New micro-entrepreneur",rec?e.code:"Add a partner to nudge",body,`saveME(${rec?`'${e.code}'`:"null"})`));
+}
+function saveME(id){
+  let ok=true;
+  ok=vField("me-name",$("#f-me-name").value.trim().length>0)&&ok;
+  ok=vField("me-code",$("#f-me-code").value.trim().length>2)&&ok;
+  const phone=$("#f-me-phone").value.replace(/\D/g,"");ok=vField("me-phone",phone.length===10)&&ok;
+  const email=$("#f-me-email").value.trim();ok=vField("me-email",email===""||/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))&&ok;
+  if(!ok){toast("Fix the highlighted fields",false);return;}
+  const consent={sms:$("#f-c-sms").classList.contains("on")?1:0,wa:$("#f-c-wa").classList.contains("on")?1:0,email:$("#f-c-email").classList.contains("on")?1:0,call:$("#f-c-call").classList.contains("on")?1:0};
+  const rec={code:$("#f-me-code").value.trim(),name:$("#f-me-name").value.trim(),biz:$("#f-me-biz").value,phone:$("#f-me-phone").value.trim(),email,consent,pref:$("#f-me-pref").value,tier:$("#f-me-tier").value,region:$("#f-me-region").value.trim(),tenure:parseInt($("#f-me-tenure").value,10)||0,lang:$("#f-me-lang").value,status:$("#f-me-status").value};
+  commitRec("mes",id,rec);
+}
+
+/* ---- Product / Activity form ---- */
+function formProduct(rec){
+  const e=rec||{code:"",name:"",biz:SCOPE==="all"?"BIZ-AEPS":SCOPE,kind:"Product",metric:"",unit:"₹",cat:"",status:"active"};
+  const bizOpts=BUSINESSES.map(b=>[b.code,b.name]);
+  const body=`<div class="form-grid">
+    <div class="form-sec first full">Definition</div>
+    <div class="full">${field("pr-name","Name",inp("pr-name",e.name,'placeholder="e.g. AePS Cash-out"'),{req:1,err:"Name is required."})}</div>
+    ${field("pr-code","Product code",inp("pr-code",e.code,(rec?'disabled':'')+' placeholder="P-XXX / A-XXX"'),{req:1,err:"Product code is required (upsert key)."})}
+    ${field("pr-biz","Business",sel("pr-biz",bizOpts,e.biz),{req:1})}
+    <div class="full">${field("pr-kind","Kind",segField("pr-kind",[["Product","Product (sellable)"],["Activity","Activity (task)"]],e.kind),{})}</div>
+    <div class="form-sec full">Default measurement</div>
+    ${field("pr-metric","Default metric",inp("pr-metric",e.metric,'placeholder="e.g. Txn value"'),{req:1,err:"A default metric is required."})}
+    ${field("pr-unit","Unit",sel("pr-unit",[["₹","₹ (amount)"],["docs","docs"],["step","step"],["txns","txns"],["count","count"]],e.unit))}
+    ${field("pr-cat","Category",inp("pr-cat",e.cat,'placeholder="e.g. Banking"'))}
+    ${field("pr-status","Status",sel("pr-status",[["active","Active"],["paused","Paused"]],e.status))}
+  </div>`;
+  openDrawer(drawerShell(rec?"Edit product / activity":"New product / activity",rec?e.code:"What a goal will be about",body,`saveProduct(${rec?`'${e.code}'`:"null"})`));
+}
+function saveProduct(id){
+  let ok=true;
+  ok=vField("pr-name",$("#f-pr-name").value.trim().length>0)&&ok;
+  ok=vField("pr-code",$("#f-pr-code").value.trim().length>2)&&ok;
+  ok=vField("pr-metric",$("#f-pr-metric").value.trim().length>0)&&ok;
+  if(!ok){toast("Fix the highlighted fields",false);return;}
+  const rec={code:$("#f-pr-code").value.trim(),name:$("#f-pr-name").value.trim(),biz:$("#f-pr-biz").value,kind:segVal("pr-kind"),metric:$("#f-pr-metric").value.trim(),unit:$("#f-pr-unit").value,cat:$("#f-pr-cat").value.trim(),status:$("#f-pr-status").value};
+  commitRec("products",id,rec);
+}
+
+/* ---- Goal form (measurable · monthly vs one-time) ---- */
+let GTYPE="monthly";
+function formGoal(rec){
+  const e=rec||{code:"",me:(SCOPE==="all"?MES[0].code:MES.find(m=>m.biz===SCOPE)?.code||MES[0].code),product:"P-AEPS-CO",type:"monthly",metric:"",target:"",unit:"₹",baseline:"Zero-based",period:"Sep 2026",deadline:"2026-09-30",priority:"Normal",status:"active",progress:0,pace:"on_track"};
+  GTYPE=e.type;
+  const meOpts=MES.map(m=>[m.code,m.name+" · "+m.code]);
+  const prodOpts=PRODUCTS.map(p=>[p.code,p.name+" ("+p.kind+")"]);
+  const body=`<div class="form-grid">
+    <div class="form-sec first full">Who &amp; what</div>
+    ${field("g-me","Micro-entrepreneur",sel("g-me",meOpts,e.me),{req:1})}
+    ${field("g-code","Goal code",inp("g-code",e.code,(rec?'disabled':'')+' placeholder="G-XXX-00"'),{req:1,err:"Goal code is required (upsert key)."})}
+    <div class="full">${field("g-prod","Product / Activity",sel("g-prod",prodOpts,e.product),{req:1})}</div>
+    <div class="form-sec full">Measurable target</div>
+    <div class="full"><div class="field"><label>Goal type <span class="req">*</span></label>
+      <div class="optrow" id="f-g-type">
+        <button type="button" class="opt ${e.type==='monthly'?'on':''}" data-v="monthly" onclick="setGoalType('monthly')">Monthly recurring</button>
+        <button type="button" class="opt ${e.type==='one_time'?'on':''}" data-v="one_time" onclick="setGoalType('one_time')">One-time</button></div>
+      <div class="hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="g-type-hint"></span></div></div></div>
+    ${field("g-metric","Metric",inp("g-metric",e.metric,'placeholder="e.g. AePS GTV"'),{req:1,err:"A metric is required to make the goal measurable."})}
+    <div class="field"><label>Target <span class="req">*</span></label><div style="display:flex;gap:8px">
+      <input class="inp" id="f-g-target" value="${esc(e.target)}" placeholder="50000" oninput="updateGoalPreview()" style="flex:1">
+      <select class="inp" id="f-g-unit" style="width:96px" onchange="updateGoalPreview()">${[["₹","₹"],["docs","docs"],["step","step"],["txns","txns"],["count","count"]].map(o=>`<option ${o[0]===e.unit?'selected':''}>${o[1]}</option>`).join("")}</select></div>
+      <div class="msg err"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/></svg><span>Target must be a number greater than 0.</span></div></div>
+    <div id="g-period-wrap">${field("g-period","Period (recurring month)",inp("g-period","period"in e&&e.period?e.period:"Sep 2026",'placeholder="Sep 2026" oninput="updateGoalPreview()"'),{req:1,err:"A monthly goal needs a period."})}</div>
+    <div id="g-deadline-wrap">${field("g-deadline","Deadline (one-time)",inp("g-deadline",e.deadline||"2026-09-30",'type="date" oninput="updateGoalPreview()"'),{req:1,err:"A one-time goal needs a future deadline."})}</div>
+    ${field("g-baseline","Baseline",sel("g-baseline",[["Zero-based","Zero-based"],["Carry-over","Carry-over"],["Custom","Custom value"]],e.baseline))}
+    ${field("g-priority","Priority",sel("g-priority",[["Urgent","Urgent"],["High","High"],["Normal","Normal"],["Low","Low"]],e.priority))}
+    <div class="full">${field("g-status","Status",segField("g-status",[["active","Active"],["paused","Paused"]],e.status),{})}</div>
+    <div class="full" style="margin-bottom:8px"><div class="previewbox"><div class="lead"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Target statement</div><div id="g-preview"></div></div></div>
+  </div>`;
+  openDrawer(drawerShell(rec?"Edit goal":"New goal",rec?e.code:"Define a measurable target for one partner",body,`saveGoal(${rec?`'${e.code}'`:"null"})`));
+  setGoalType(GTYPE);
+}
+function setGoalType(t){
+  GTYPE=t;
+  $("#f-g-type").querySelectorAll(".opt").forEach(x=>x.classList.toggle("on",x.dataset.v===t));
+  $("#g-period-wrap").style.display=t==="monthly"?"":"none";
+  $("#g-deadline-wrap").style.display=t==="one_time"?"":"none";
+  $("#g-type-hint").textContent=t==="monthly"?"Resets every month — the agent re-arms it each new period.":"Fires once — closes when the target is met or the deadline passes.";
+  updateGoalPreview();
+}
+function updateGoalPreview(){
+  const me=meOf($("#f-g-me").value),name=me?me.name:"The partner";
+  const metric=$("#f-g-metric").value.trim()||"the metric";
+  const target=$("#f-g-target").value.trim(),unit=$("#f-g-unit").value;
+  const tgt=target?(unit==="₹"?inr(num(target)||0):esc(target)+" "+unit):"—";
+  const when=GTYPE==="monthly"?`in <b>${esc($("#f-g-period").value||"the month")}</b>, resetting monthly`:`by <b>${esc($("#f-g-deadline").value||"the deadline")}</b> (one-time)`;
+  $("#g-preview").innerHTML=`<b>${esc(name)}</b> should reach <b>${tgt}</b> of ${esc(metric)} ${when}.`;
+}
+function saveGoal(id){
+  let ok=true;
+  ok=vField("g-code",$("#f-g-code").value.trim().length>2)&&ok;
+  ok=vField("g-metric",$("#f-g-metric").value.trim().length>0)&&ok;
+  const t=$("#f-g-target").value;const tOk=isNum(t)&&num(t)>0;
+  $("#f-g-target").closest(".field").classList.toggle("err",!tOk);ok=tOk&&ok;
+  if(GTYPE==="monthly"){ok=vField("g-period",$("#f-g-period").value.trim().length>0)&&ok;}
+  else{const d=$("#f-g-deadline").value;ok=vField("g-deadline",!!d&&d>TODAY)&&ok;}
+  if(!ok){toast("Fix the highlighted fields",false);return;}
+  const rec={code:$("#f-g-code").value.trim(),me:$("#f-g-me").value,product:$("#f-g-prod").value,type:GTYPE,
+    metric:$("#f-g-metric").value.trim(),target:num(t),unit:$("#f-g-unit").value,baseline:$("#f-g-baseline").value,
+    period:GTYPE==="monthly"?$("#f-g-period").value.trim():null,deadline:GTYPE==="one_time"?$("#f-g-deadline").value:null,
+    priority:$("#f-g-priority").value,status:segVal("g-status")};
+  const prev=id?findRec("goals",id):null;
+  rec.progress=prev?prev.progress:0;rec.pace=prev?prev.pace:(rec.progress>=rec.target?"achieved":"on_track");
+  commitRec("goals",id,rec);
+}
+
+/* ---- Achievement form (progress against a goal) ---- */
+function formAchievement(rec){
+  const e=rec||{id:"",goal:GOALS[0].code,date:TODAY,obs:"",src:"Manual entry",note:""};
+  const goalOpts=GOALS.map(g=>[g.code,g.code+" · "+(meOf(g.me)?meOf(g.me).name:g.me)]);
+  const body=`<div class="form-grid">
+    <div class="full">${field("a-goal","Goal",sel("a-goal",goalOpts,e.goal)+'',{req:1})}</div>
+    <div class="full" id="a-goalctx"></div>
+    <div class="form-sec full">Observed progress</div>
+    ${field("a-obs","Observed value",inp("a-obs",e.obs,'oninput="updateAchvPreview()" placeholder="value"'),{req:1,err:"Observed value must be a number."})}
+    ${field("a-date","As-of date",inp("a-date",e.date,'type="date"'),{req:1})}
+    ${field("a-src","Source",sel("a-src",[["Manual entry","Manual entry"],["System feed","System feed"],["Bulk upload","Bulk upload"]],e.src))}
+    <div class="full">${field("a-note","Note",`<textarea class="inp" id="f-a-note" rows="2" placeholder="context for the agent…">${esc(e.note)}</textarea>`,{})}</div>
+    <div class="full" style="margin-bottom:8px"><div class="projbox" id="a-proj"></div></div>
+  </div>`;
+  openDrawer(drawerShell(rec?"Edit achievement":"Record achievement",rec?e.goal+" · "+e.date:"Dated progress that feeds the agent",body,`saveAchievement(${rec?`'${e.id}'`:"null"})`));
+  $("#f-a-goal").addEventListener("change",updateAchvPreview);updateAchvPreview();
+}
+function updateAchvPreview(){
+  const g=goalOf($("#f-a-goal").value);if(!g)return;
+  const obs=$("#f-a-obs").value;const has=isNum(obs);
+  const cur=gpct(g);const proj=has?Math.round((num(obs)/g.target)*100):cur;
+  $("#a-goalctx").innerHTML=`<div class="previewbox"><div class="lead">Goal target</div><b>${esc(g.metric)}</b> — target <b>${fmtVal(g.target,g.unit)}</b> ${g.type==="monthly"?"("+esc(g.period)+", monthly)":"(by "+esc(g.deadline)+")"} · latest recorded ${fmtVal(g.progress,g.unit)} (${cur}%)</div>`;
+  const delta=proj-cur;
+  $("#a-proj").innerHTML=`<div class="pr"><span>Progress toward goal after this entry</span><b>${has?fmtVal(num(obs),g.unit):"—"}</b></div>
+    <div class="track pace-${proj>=100?'achieved':g.pace}" style="height:8px"><i style="width:${Math.min(100,proj)}%"></i></div>
+    <div class="pr" style="margin:8px 0 0"><span>${cur}% → <b>${proj}%</b> of target</span>${has&&delta!==0?`<span class="delta-up">${delta>0?'+':''}${delta} pts</span>`:''}</div>`;
+}
+function saveAchievement(id){
+  let ok=true;
+  const obs=$("#f-a-obs").value;ok=vField("a-obs",isNum(obs))&&ok;
+  ok=vField("a-date",!!$("#f-a-date").value)&&ok;
+  if(!ok){toast("Fix the highlighted fields",false);return;}
+  const rec={id:id||("ACH-"+(ACHIEVEMENTS.length+1+Math.round(num(obs)%97))),goal:$("#f-a-goal").value,date:$("#f-a-date").value,obs:num(obs),src:$("#f-a-src").value,note:$("#f-a-note").value.trim()};
+  // roll the observation up into the goal's live progress (latest wins)
+  const g=goalOf(rec.goal);if(g){g.progress=rec.obs;g.pace=rec.obs>=g.target?"achieved":g.pace;}
+  commitRec("achievements",id,rec);
+}
+
+/* ---- commit (create or update in place) ---- */
+function commitRec(ent,id,rec){
+  const r=REG[ent],arr=r.arr();
+  if(id){const i=arr.findIndex(x=>x[r.id]===id);if(i>=0)arr[i]=Object.assign({},arr[i],rec);toast("Saved "+r.name(rec));}
+  else{if(arr.some(x=>x[r.id]===rec[r.id])){toast("Code "+rec[r.id]+" already exists — updated in place");const i=arr.findIndex(x=>x[r.id]===rec[r.id]);arr[i]=Object.assign({},arr[i],rec);}else{arr.push(rec);toast("Created "+r.name(rec));}}
+  closeSheet();renderEntity();
+}
+
+/* =======================================================================
+   BULK UPLOAD  —  full 4-step wizard, shown for GOALS
+   ======================================================================= */
+const BW_COLS=["goal_code","me_code","product_code","goal_type","metric","target","unit","period_or_deadline","priority"];
+const BW_FIELDS=[["goal_code","goal_code (upsert key)"],["me_code","me_code"],["product_code","product_code"],["goal_type","goal_type"],["metric","metric"],["target","target"],["unit","unit"],["period_or_deadline","period / deadline"],["priority","priority"],["","— skip column —"]];
+// hard-coded parsed sample rows w/ validation outcome
+const BW_ROWS=[
+  {r:2,goal_code:"G-AEPS-102",me:"ME-AEPS-10293",type:"monthly_recurring",target:"55000",when:"2026-09",status:"new"},
+  {r:3,goal_code:"G-AEPS-88", me:"ME-AEPS-10293",type:"monthly_recurring",target:"60000",when:"2026-09",status:"upd"},
+  {r:4,goal_code:"G-DMT-120", me:"ME-DMT-20515", type:"monthly_recurring",target:"90000",when:"2026-09",status:"new"},
+  {r:5,goal_code:"G-TRD-77",  me:"ME-TRD-99999", type:"monthly_recurring",target:"30000",when:"2026-09",status:"err",issue:"me_code ME-TRD-99999 not found in this business"},
+  {r:6,goal_code:"G-LND-40",  me:"ME-LND-30122", type:"one_time",         target:"three", when:"2026-09-10",status:"err",issue:"target “three” is not numeric"},
+  {r:7,goal_code:"G-TRD-81",  me:"ME-TRD-40088", type:"one_time",         target:"15000",when:"2026-07-01",status:"err",issue:"deadline 2026-07-01 is in the past"},
+  {r:8,goal_code:"G-AEPS-95", me:"ME-AEPS-10510",type:"monthly_recurring",target:"30000",when:"2026-09",status:"upd"},
+  {r:9,goal_code:"G-BBPS-3",  me:"ME-AEPS-10450",type:"monthly_recurring",target:"40",   when:"2026-09",status:"err",issue:"product_code X-UNKNOWN not found"},
+  {r:10,goal_code:"G-LND-52", me:"ME-LND-30200", type:"one_time",         target:"1",    when:"2026-09-05",status:"new"},
+];
+let BW={step:1,file:null,onlyErr:false};
+function openBulk(){BW={step:1,file:null,onlyErr:false};renderBulk();}
+function stepper(n){
+  const steps=[["1","Upload CSV"],["2","Map columns"],["3","Validate & preview"],["4","Commit"]];
+  return `<div class="stepper">`+steps.map((s,i)=>{
+    const idx=i+1,cls=idx<n?"done":idx===n?"on":"";
+    return `<div class="stp ${cls}"><span class="n">${idx<n?'✓':s[0]}</span><span class="lb">${s[1]}</span></div>`+(i<3?`<div class="bar ${idx<n?'done':''}"></div>`:"");
+  }).join("")+`</div>`;
+}
+function renderBulk(){
+  const scopeCtx=SCOPE==="all"?'<span class="tag" style="color:var(--parked-fg);background:var(--parked-soft);border-color:var(--parked-line)">business_ref column required</span>':'<span class="tag">'+bizOf(SCOPE).name+'</span>';
+  let body="",foot="";
+  if(BW.step===1){
+    body=stepper(1)+`
+      <div class="dropzone" id="bw-drop" ondragover="event.preventDefault();this.classList.add('hot')" ondragleave="this.classList.remove('hot')" ondrop="event.preventDefault();this.classList.remove('hot');bwLoad()">
+        ${IC_UP.replace('class="ic"','')}
+        <div style="margin-top:6px;font-size:13.5px">Drop <b class="mono">goals.csv</b> here, or <button class="linkbtn" onclick="bwLoad()">browse</button></div>
+        <div style="font-size:12px;margin-top:6px">Upsert key: <span class="mono">goal_code</span> · one row per goal · UTF-8</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--ink-mute)">Scope:</span> ${scopeCtx}
+        <button class="linkbtn" style="margin-left:auto" onclick="bwLoad()">Use sample goals_sept2026.csv →</button></div>
+      ${BW.file?`<div class="filechip"><div class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8"/><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+        <div class="meta"><b>${BW.file.name}</b><span>${BW.file.rows} data rows · ${BW.file.size} · 9 columns detected</span></div>
+        <button class="actbtn del" onclick="BW.file=null;renderBulk()">${IC_DEL}</button></div>`:''}`;
+    foot=`<button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" ${BW.file?'':'disabled'} onclick="BW.step=2;renderBulk()">Next: map columns</button>`;
+  }
+  else if(BW.step===2){
+    body=stepper(2)+`<p style="margin:0 0 14px;font-size:13px;color:var(--ink-soft)">All 9 columns auto-matched to platform fields. Adjust any mapping if your headers differ — the <b>goal_code</b> column is the upsert key.</p>
+      <div class="tablewrap" style="box-shadow:none"><table class="maptbl"><thead><tr><th style="width:42%">CSV column</th><th>Maps to field</th><th style="width:70px"></th></tr></thead><tbody>
+      ${BW_COLS.map((c,i)=>`<tr><td class="csvcol">${c}<small>e.g. ${["G-AEPS-102","ME-AEPS-10293","P-AEPS-CO","monthly_recurring","AePS GTV","55000","₹","2026-09","high"][i]}</small></td>
+        <td><select>${BW_FIELDS.map(f=>`<option ${f[0]===c?'selected':''}>${f[1]}</option>`).join("")}</select></td>
+        <td>${c==="goal_code"?'<span class="mapkey">KEY</span>':'<span class="mapok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'}</td></tr>`).join("")}
+      </tbody></table></div>`;
+    foot=`<button class="btn" onclick="BW.step=1;renderBulk()">Back</button><button class="btn primary" onclick="BW.step=3;renderBulk()">Next: validate rows</button>`;
+  }
+  else if(BW.step===3){
+    const nNew=BW_ROWS.filter(r=>r.status==="new").length,nUpd=BW_ROWS.filter(r=>r.status==="upd").length,nErr=BW_ROWS.filter(r=>r.status==="err").length;
+    const shown=BW.onlyErr?BW_ROWS.filter(r=>r.status==="err"):BW_ROWS;
+    const tag={new:'<span class="rowtag new">New</span>',upd:'<span class="rowtag upd">Update</span>',err:'<span class="rowtag err">Error</span>'};
+    body=stepper(3)+`<div class="bw-summary">
+        <div class="bw-stat new"><b>${nNew}</b><span>New</span></div>
+        <div class="bw-stat upd"><b>${nUpd}</b><span>Update</span></div>
+        <div class="bw-stat err"><b>${nErr}</b><span>Errors</span></div>
+        <div class="bw-stat"><b>${BW_ROWS.length}</b><span>Total rows</span></div>
+      </div>
+      <div style="display:flex;align-items:center;margin-bottom:10px"><label class="onlyerr"><button type="button" class="switch ${BW.onlyErr?'on':''}" onclick="BW.onlyErr=!BW.onlyErr;renderBulk()"></button>Show only error rows</label>
+        <span style="margin-left:auto;font-size:12px;color:var(--ink-mute)">Valid rows commit; error rows are skipped &amp; downloadable.</span></div>
+      <div class="tablewrap" style="box-shadow:none;max-height:320px;overflow-y:auto"><table style="min-width:720px"><thead><tr><th>#</th><th>Status</th><th>goal_code</th><th>me_code</th><th>type</th><th class="num">target</th><th>period / deadline</th><th>Issue</th></tr></thead><tbody>
+      ${shown.map(r=>`<tr class="${r.status==='err'?'row-err':''}"><td class="mono">${r.r}</td><td>${tag[r.status]}</td>
+        <td class="mono">${r.goal_code}</td><td class="mono">${r.me}</td><td>${r.type==='monthly_recurring'?typeTag('monthly'):typeTag('one_time')}</td>
+        <td class="num mono">${r.target}</td><td class="mono">${r.when}</td>
+        <td>${r.issue?`<span class="issue">${r.issue}</span>`:'<span style="color:var(--ink-mute)">—</span>'}</td></tr>`).join("")}
+      </tbody></table></div>`;
+    foot=`<button class="btn" onclick="BW.step=2;renderBulk()">Back</button><button class="btn primary" onclick="BW.step=4;renderBulk()">Commit ${nNew+nUpd} valid rows</button>`;
+  }
+  else{
+    const nNew=BW_ROWS.filter(r=>r.status==="new").length,nUpd=BW_ROWS.filter(r=>r.status==="upd").length,nErr=BW_ROWS.filter(r=>r.status==="err").length;
+    body=stepper(4)+`<div style="text-align:center;padding:6px 0 4px">
+        <div class="bigcheck"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div style="font-size:17px;font-weight:600">${nNew+nUpd} rows committed to ${SCOPE==="all"?"the platform":bizOf(SCOPE).name}</div>
+        <div style="font-size:13px;color:var(--ink-mute);margin-top:5px">${nNew} created · ${nUpd} updated · ${nErr} skipped (errors)</div></div>
+      <div class="bw-summary" style="justify-content:center;margin-top:14px">
+        <div class="bw-stat new"><b>${nNew}</b><span>Created</span></div>
+        <div class="bw-stat upd"><b>${nUpd}</b><span>Updated</span></div>
+        <div class="bw-stat err"><b>${nErr}</b><span>Skipped</span></div></div>
+      <div class="hint" style="justify-content:center;margin-top:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Partial commit: valid rows are live now; fix the ${nErr} error rows and re-upload just those.</div>`;
+    foot=`<button class="btn" onclick="toast('goals_errors.csv downloaded')">Download error rows</button><button class="btn" onclick="toast('commit-result.csv downloaded')">Result log</button><button class="btn primary" onclick="bwFinish()">Done</button>`;
+  }
+  openModal(`<div class="sheet-head"><div><h3>Bulk upload · Goals</h3><div class="ctx">CSV upsert on goal_code · per-row validation with pre-commit preview</div></div><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="sheet-body">${body}</div><div class="sheet-foot">${foot}</div>`,true);
+}
+function bwLoad(){BW.file={name:"goals_sept2026.csv",rows:9,size:"2.1 KB"};renderBulk();}
+function bwFinish(){
+  // apply valid rows to live GOALS so the table reflects the import
+  BW_ROWS.filter(r=>r.status==="new").forEach(r=>{
+    if(GOALS.some(g=>g.code===r.goal_code))return;
+    GOALS.push({code:r.goal_code,me:r.me,product:r.type==="one_time"?"A-AEPS-KYC":"P-AEPS-CO",type:r.type==="one_time"?"one_time":"monthly",
+      metric:"Imported",target:num(r.target)||0,unit:"₹",baseline:"Zero-based",
+      period:r.type==="one_time"?null:r.when,deadline:r.type==="one_time"?r.when:null,priority:"Normal",status:"active",progress:0,pace:"on_track"});
+  });
+  BW_ROWS.filter(r=>r.status==="upd").forEach(r=>{const g=GOALS.find(g=>g.code===r.goal_code);if(g)g.target=num(r.target)||g.target;});
+  closeSheet();switchEntity("goals");toast("Imported 5 goals (3 created · 2 updated)");
+}
+
+/* stub bulk for the other entities — same standardized flow */
+function stubBulk(ent){
+  const key={businesses:"business_code",mes:"me_code",products:"product_code",achievements:"goal_code + as_of_date"}[ent];
+  openModal(`<div class="sheet-head"><div><h3>Bulk upload · ${ENT_LABEL[ent]}</h3><div class="ctx">CSV upsert on ${key}</div></div><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="sheet-body">${stepper(1)}
+      <div class="dropzone">${IC_UP.replace('class="ic"','')}<div style="margin-top:6px;font-size:13.5px">Drop <b class="mono">${ent}.csv</b> here, or <button class="linkbtn">browse</button></div>
+        <div style="font-size:12px;margin-top:6px">Upsert key: <span class="mono">${key}</span></div></div>
+      <div class="withheld" style="background:var(--running-soft);border-color:var(--running-line);color:var(--running-fg);margin-top:14px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div><b>Every entity uses the identical 4-step flow</b> — upload → map columns → validate &amp; preview with per-row errors → partial commit. It's built out end-to-end on <b>Goals</b>.</div></div>
+    </div>
+    <div class="sheet-foot"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="closeSheet();switchEntity('goals');setTimeout(openBulk,60)">See the full flow on Goals →</button></div>`,true);
+}
+
+/* =======================================================================
+   SHELL WIRING
+   ======================================================================= */
+$$(".nav-item[data-ent]").forEach(n=>n.addEventListener("click",()=>switchEntity(n.dataset.ent)));
+$("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+$("#themeToggle").addEventListener("click",()=>{
+  const dark=document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme",dark?"light":"dark");
+  $("#themeLabel").textContent=dark?"Dark theme":"Light theme";
+});
+function renderBizMenu(){
+  const abbr={"BIZ-AEPS":"AeP","BIZ-DMT":"DMT","BIZ-TRD":"TRD","BIZ-LND":"LND","BIZ-BBPS":"BBP"};
+  $("#bizMenu").innerHTML=`<div class="mh">Scope</div>
+    <button class="mi ${SCOPE==='all'?'on':''}" data-b="all"><span class="mm">ALL</span><span>All businesses</span><small>${BUSINESSES.length}</small></button>
+    <div class="sep"></div><div class="mh">Businesses</div>`+
+    BUSINESSES.map(b=>`<button class="mi ${SCOPE===b.code?'on':''}" data-b="${b.code}"><span class="mm">${abbr[b.code]||b.vertical.slice(0,3)}</span><span>${b.name}</span><small>${b.vertical}</small></button>`).join("");
+  $$("#bizMenu .mi").forEach(mi=>mi.addEventListener("click",()=>{setScope(mi.dataset.b);$("#bizMenu").classList.remove("on");}));
+}
+function setScope(code){
+  SCOPE=code;const b=code==="all"?null:bizOf(code);
+  $("#bizIc").textContent=code==="all"?"ALL":(({"BIZ-AEPS":"AeP","BIZ-DMT":"DMT","BIZ-TRD":"TRD","BIZ-LND":"LND","BIZ-BBPS":"BBP"})[code]||"BIZ");
+  $("#bizName").textContent=code==="all"?"All businesses":b.name;
+  renderBizMenu();renderEntity();
+}
+$("#bizBtn").addEventListener("click",e=>{e.stopPropagation();$("#bizMenu").classList.toggle("on");});
+document.addEventListener("click",e=>{if(!$("#bizMenu").contains(e.target)&&e.target!==$("#bizBtn"))$("#bizMenu").classList.remove("on");});
+
+/* =======================================================================
+   BOOT
+   ======================================================================= */
+renderBizMenu();
+switchEntity("goals");
+</script>

@@ -1,0 +1,87 @@
+/* Schedule — colours come from the shared design tokens (styles/tokens.css). */
+.sc { --sc-line: var(--efd-line-strong); --sc-ink: var(--efd-ink); --sc-soft: var(--efd-ink-soft); --sc-mute: var(--efd-ink-mute); --sc-blue: var(--efd-brand-strong); --sc-red: var(--efd-failed-fg);
+  max-width: 1100px; margin: 0 auto; padding: 22px 20px 44px; color: var(--sc-ink); font-size: 14px; font-family: var(--efd-sans); }
+.sc h2 { margin: 0; font-size: 24px; }
+.sc h3 { margin: 26px 0 2px; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--sc-mute); }
+.sc-sub { margin: 4px 0 0; color: var(--sc-soft); }
+.sc-help { margin: 0 0 10px; color: var(--sc-mute); font-size: 13px; }
+.sc-error { margin-top: 16px; background: var(--efd-failed-soft); color: var(--sc-red); border-radius: 10px; padding: 10px 14px; }
+.sc-note { margin-top: 16px; color: var(--sc-mute); background: var(--efd-surface-2); border-radius: 12px; padding: 14px 16px; }
+
+.sc-next { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 8px; }
+.sc-next-card { border: 1px solid var(--sc-line); border-radius: 12px; padding: 12px 14px; background: var(--efd-surface); position: relative; padding-left: 28px; }
+.sc-next-card .sc-dot { position: absolute; left: 12px; top: 17px; }
+.sc-next-card b { font-size: 18px; }
+.sc-in { color: var(--sc-mute); font-size: 12px; margin-left: 6px; }
+.sc-next-what { margin-top: 3px; color: var(--sc-soft); line-height: 1.35; }
+
+.sc-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.sc-filter { border: 1px solid var(--sc-line); background: var(--efd-surface); color: var(--sc-ink); border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+.sc-filter.on { background: var(--sc-blue); border-color: var(--sc-blue); color: #fff; font-weight: 600; }
+
+.sc-scroll { overflow-x: auto; }
+.sc-table { width: 100%; border-collapse: collapse; background: var(--efd-surface); border: 1px solid var(--sc-line); border-radius: 12px; overflow: hidden; }
+.sc-table th { text-align: left; color: var(--sc-mute); font-weight: 600; font-size: 12px; padding: 8px 12px; background: var(--efd-surface-2); }
+.sc-table td { padding: 10px 12px; border-top: 1px solid var(--sc-line); vertical-align: top; }
+.sc-when { white-space: nowrap; min-width: 190px; }
+.sc-where { color: var(--sc-mute); white-space: nowrap; }
+.sc-biz { color: var(--sc-mute); }
+.sc-off td { color: var(--sc-mute); }
+.sc-chip { padding: 2px 10px; border-radius: 999px; background: var(--efd-surface-2); color: var(--sc-mute); font-size: 12px; font-weight: 600; }
+.sc-link { color: var(--sc-blue); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.sc-link:hover, .sc-link:focus-visible { text-decoration: underline; }
+
+.sc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--sc-mute); }
+.sc-dot.sync { background: #3b82c4; }
+.sc-dot.whatsapp { background: #1f9d55; }
+.sc-dot.email { background: #8a5cd6; }
+.sc-dot.call { background: #d9822b; }
+.sc-dot.plan { background: #0f9aa8; }
+.sc-dot.check { background: #7a8794; }
+.sc-dot.backup { background: #b5495b; }
+.sc-foot { margin-top: 26px; color: var(--sc-mute); font-size: 13px; line-height: 1.5; max-width: 760px; }
+
+@media (max-width: 760px) {
+  .sc { padding: 16px 12px 40px; }
+  .sc-when { min-width: 0; white-space: normal; }
+}
+
+.sc-nowrap { white-space: nowrap; }
+.sc-expand { margin-left: 10px; border: 1px solid var(--efd-line-strong, #d6d6da); background: transparent; color: var(--efd-brand-strong, #00719e); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.sc-expand:hover, .sc-expand:focus-visible { background: var(--efd-brand-soft, #e2f3fa); outline: none; }
+.sc-child td { padding-top: 4px; padding-bottom: 4px; font-size: 13px; color: var(--efd-ink-soft, #4b443d); border-top: 0; }
+
+/* ---- card look (shared with Today and Messages) ---- */
+.sc.cd { max-width: none; }
+.sc .sc-sec { margin-top: 22px; }
+.sc .sc-sec h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--cd-mute); }
+.sc .sc-help { margin: 0 0 10px; color: var(--cd-faint); font-size: 13px; }
+.sc .sc-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 10px; }
+.sc .sc-next-card { display: flex; flex-direction: column; gap: 4px; }
+.sc .sc-next-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.sc .sc-next-time { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.sc .sc-next-what { color: var(--cd-mute); font-size: 13px; line-height: 1.4; }
+.sc .sc-ico { width: 34px; height: 34px; border-radius: 10px; display: inline-grid; place-items: center; font-size: 16px; margin-right: 10px; vertical-align: middle; background: var(--cd-blue-bg); }
+.sc .sc-ico.whatsapp { background: var(--cd-green-bg); } .sc .sc-ico.email { background: var(--cd-blue-bg); } .sc .sc-ico.call { background: var(--cd-orange-bg); }
+.sc .sc-ico.backup { background: var(--cd-red-bg); } .sc .sc-ico.plan { background: var(--cd-amber-bg); } .sc .sc-ico.check { background: var(--cd-green-bg); }
+.sc .sc-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sc .sc-filter { border: 1px solid var(--cd-line); background: var(--cd-card); color: var(--cd-ink); border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; }
+.sc .sc-filter:hover { border-color: var(--cd-blue); }
+.sc .sc-filter.on { background: var(--cd-blue); border-color: var(--cd-blue); color: #fff; font-weight: 600; }
+.sc .sc-scroll { padding: 4px 6px; overflow-x: auto; }
+.sc .sc-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.sc .sc-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--cd-faint); padding: 12px 12px 8px; font-weight: 600; border: 0; background: transparent; }
+.sc .sc-table td { padding: 12px; border-top: 1px solid var(--cd-line); vertical-align: middle; background: transparent; }
+.sc .sc-table tbody tr:hover td { background: var(--cd-card-2); }
+.sc .sc-time { display: inline-block; background: var(--cd-blue-bg); color: var(--cd-blue); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sc .sc-link { color: var(--cd-blue); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.sc .sc-link:hover { text-decoration: underline; }
+.sc .sc-biz { color: var(--cd-faint); }
+.sc .sc-chip { background: var(--cd-card-2); color: var(--cd-mute); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+.sc .sc-foot { color: var(--cd-faint); font-size: 13px; margin-top: 22px; }
+
+.sc .sc-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; background: var(--cd-blue-bg); border-color: transparent; }
+.sc .sc-ask div { display: grid; gap: 4px; max-width: 700px; }
+.sc .sc-ask span { color: var(--cd-mute); }
+.sc .sc-fold { margin-top: 12px; }
+.sc .sc-fold > summary { cursor: pointer; font-weight: 600; color: var(--cd-blue); margin-bottom: 10px; }

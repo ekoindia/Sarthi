@@ -1,0 +1,35 @@
+/* Goal and names — colours come from the shared design tokens (styles/tokens.css). */
+.bs { --bs-line: var(--efd-line-strong); --bs-ink: var(--efd-ink); --bs-soft: var(--efd-ink-soft); --bs-mute: var(--efd-ink-mute); --bs-blue: var(--efd-brand-strong); --bs-red: var(--efd-failed-fg);
+  max-width: 640px; padding: 22px 20px 40px; color: var(--bs-ink); font-size: 14px; font-family: var(--efd-sans); }
+.bs h2 { margin: 0 0 6px; font-size: 22px; }
+.bs-lead { color: var(--bs-soft); margin: 0 0 16px; line-height: 1.5; }
+.bs-pick { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 13px; color: var(--bs-soft); margin-bottom: 14px; max-width: 320px; }
+.bs-card { background: var(--efd-surface); border: 1px solid var(--bs-line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 14px; }
+.bs-card label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 13px; color: var(--bs-soft); }
+.bs-card small { font-weight: 400; color: var(--bs-mute); }
+.bs input, .bs select { border: 1px solid var(--bs-line); border-radius: 8px; padding: 8px 10px; font: inherit; font-weight: 400; color: var(--bs-ink); background: var(--efd-surface); }
+.bs-actions { display: flex; }
+.bs-btn { border: 1px solid var(--bs-line); background: var(--efd-surface); border-radius: 9px; padding: 8px 18px; font: inherit; cursor: pointer; color: var(--bs-ink); }
+.bs-btn.primary { background: var(--bs-blue); border-color: var(--bs-blue); color: #fff; font-weight: 600; }
+.bs-btn:disabled { opacity: .55; cursor: default; }
+.bs-error { background: var(--efd-failed-soft); color: var(--bs-red); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+.bs-note { background: var(--efd-brand-soft); color: var(--bs-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+
+.bs-wide { max-width: 760px; }
+.bs-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bs-table th { text-align: left; color: var(--bs-mute); font-weight: 600; padding: 6px 8px; }
+.bs-table td, .bs-table tfoot td { padding: 8px; border-top: 1px solid var(--bs-line); }
+.bs-table tfoot td { font-weight: 600; background: var(--efd-surface-2); }
+.bs-hint { color: var(--bs-mute); margin: 12px 0 0; font-size: 13px; }
+.bs-costs { border: 1px solid var(--bs-line); border-radius: 10px; padding: 10px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bs-costs legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--bs-soft); }
+.bs-costs small { grid-column: 1 / -1; }
+@media (max-width: 640px) { .bs-costs { grid-template-columns: 1fr; } }
+
+.bs-limit { border: 1px solid var(--bs-line); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; background: var(--efd-surface); }
+.bs-limit.near { border-color: var(--efd-parked-fg); background: var(--efd-parked-soft); }
+.bs-limit.over { border-color: var(--bs-red); background: var(--efd-failed-soft); }
+.bs-limit-bar { height: 8px; border-radius: 999px; background: var(--efd-surface-2); margin-top: 8px; overflow: hidden; }
+.bs-limit-bar i { display: block; height: 100%; background: var(--bs-blue); }
+.bs-limit.near .bs-limit-bar i { background: var(--efd-parked-fg); }
+.bs-limit.over .bs-limit-bar i { background: var(--bs-red); }

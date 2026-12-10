@@ -1,0 +1,11 @@
+-- 0001_init.sql — the app's initial schema.
+-- Add every table/column/index here or in later numbered migrations. This file is
+-- applied once, on first boot, and recorded in _migrations. NEVER edit it after it
+-- has shipped — add 0002_*.sql for changes.
+
+-- Example (delete and replace with this app's real schema):
+-- CREATE TABLE items (
+--   id         INTEGER PRIMARY KEY AUTOINCREMENT,
+--   name       TEXT NOT NULL,
+--   created_at INTEGER NOT NULL
+-- );

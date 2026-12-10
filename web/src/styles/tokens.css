@@ -1,0 +1,168 @@
+/* ============================================================
+   Eko Factory Design Language — tokens v2.0 "Apple-calm over Eko-warm"
+   Single source of truth for design tokens, per docs/DESIGN-CHANGE.md §4.
+
+   This file is OWNED by the design-foundation track. It is a complete,
+   self-sufficient token sheet: it declares the full `--efd-*` variable set
+   with the v2 "Apple-calm" values, adds the new three-pane / frosted-chrome
+   tokens, and provides the [data-theme='dark'] equivalents.
+
+   Integration: import this ONCE near the app root. If the legacy
+   `features/entities/design-tokens.css` is also imported, import THIS file
+   AFTER it so the v2 values win the cascade. No token *names* changed from
+   v1 — only values and additions — so every existing `--efd-*` consumer
+   inherits the new finish for free.
+
+   Do NOT scatter raw colours/sizes elsewhere; read design through these vars.
+   ============================================================ */
+:root {
+  /* ---- Brand (kiosk.eko.in's real palette: teal-blue primary, deep-green
+     accent — pulled directly from that site's --primary/--accent tokens) ---- */
+  --efd-brand: #0092cc;
+  --efd-brand-strong: #00719e;
+  --efd-brand-soft: #e2f3fa;
+  --efd-gold: #1d5e43;
+
+  /* ---- Surfaces & ink (calmer, near-neutral canvas) ---- */
+  --efd-bg: #f6f6f7; /* was #fbf8f5 — calmer neutral canvas */
+  --efd-surface: #ffffff;
+  --efd-surface-2: #f1f1f3; /* cooler secondary surface */
+  --efd-ink: #1a1613; /* warm ink retained */
+  --efd-ink-soft: #4b443d;
+  --efd-ink-mute: #8a8078;
+  --efd-line: #ececee; /* was #e9e2d9 — Apple hairline dividers */
+  --efd-line-strong: #e2e2e5;
+
+  /* ---- Status (kept, contrast pairings preserved) ---- */
+  --efd-verified-fg: #127a38;
+  --efd-verified-soft: #e6f4ec;
+  --efd-verified-line: #c5e6d1;
+  --efd-running-fg: #2452c0;
+  --efd-running-soft: #e8eefb;
+  --efd-running-line: #ccd8f4;
+  --efd-parked-fg: #8a6410;
+  --efd-parked-soft: #faf1dd;
+  --efd-parked-line: #ecdcae;
+  --efd-failed-fg: #c0392b;
+  --efd-failed-soft: #fbe9e5;
+  --efd-failed-line: #eec2ba;
+
+  /* ---- Type (kiosk.eko.in's own fonts — Plus Jakarta Sans for headings via
+     --efd-sans-heading, Inter for body text; system fallbacks if the Google
+     Fonts request ever fails) ---- */
+  --efd-sans: Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text',
+    'Segoe UI', system-ui, Roboto, sans-serif;
+  --efd-sans-heading: 'Plus Jakarta Sans', var(--efd-sans);
+  --efd-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ---- Spacing ---- */
+  --efd-s1: 4px;
+  --efd-s2: 8px;
+  --efd-s3: 12px;
+  --efd-s4: 16px;
+  --efd-s5: 24px;
+  --efd-s6: 32px;
+  --efd-s7: 48px;
+  --efd-s8: 40px; /* NEW — wider gutters for the three-pane layout */
+
+  /* ---- Radius (rounder) ---- */
+  --efd-r-chip: 4px;
+  --efd-r-ctrl: 10px; /* was 8px */
+  --efd-r-card: 14px; /* was 12px */
+  --efd-r-sheet: 16px;
+
+  /* ---- Elevation (softer, shallower, lower-alpha neutral) ---- */
+  --efd-e1: 0 1px 2px rgba(26, 22, 19, 0.05);
+  --efd-e2: 0 2px 6px rgba(26, 22, 19, 0.06), 0 8px 24px rgba(26, 22, 19, 0.06);
+  --efd-e3: 0 10px 34px rgba(26, 22, 19, 0.14);
+
+  /* ---- NEW: three-pane inbox + frosted chrome + single selection accent ---- */
+  --efd-rail-w: 76px; /* collapsed global icon rail width */
+  --efd-list-w: 380px; /* inbox message-list column width */
+  --efd-material: rgba(255, 255, 255, 0.72); /* frosted-chrome fill */
+  --efd-material-blur: 20px; /* frosted-chrome blur radius */
+  --efd-hairline: rgba(26, 22, 19, 0.08); /* universal hairline divider */
+  --efd-sel: var(--efd-brand-soft); /* single selection tint (rows + nav) */
+  --efd-sel-bar: var(--efd-brand); /* 3px selection left-edge bar */
+
+  /* ---- NEW: context freshness / grounded rationale / completeness gate
+     (DESIGN-CHANGE §4) — semantic aliases only, no new colour ramps. ---- */
+  --efd-fresh-fg: var(--efd-verified-fg);
+  --efd-fresh-soft: var(--efd-verified-soft);
+  --efd-fresh-line: var(--efd-verified-line);
+  --efd-stale-fg: var(--efd-parked-fg);
+  --efd-stale-soft: var(--efd-parked-soft);
+  --efd-stale-line: var(--efd-parked-line);
+  --efd-generic-fg: var(--efd-running-fg);
+  --efd-generic-soft: var(--efd-running-soft);
+  --efd-generic-line: var(--efd-running-line);
+  --efd-blocked-fg: var(--efd-failed-fg);
+  --efd-blocked-soft: var(--efd-failed-soft);
+  --efd-blocked-line: var(--efd-failed-line);
+
+  --efd-evidence-bg: var(--efd-surface-2);
+  --efd-evidence-line: var(--efd-line);
+  --efd-meter-track: var(--efd-line-strong);
+  --efd-meter-fill: var(--efd-brand);
+  --efd-dot: 8px;
+}
+
+[data-theme='dark'] {
+  --efd-bg: #16120f;
+  --efd-surface: #201a15;
+  --efd-surface-2: #2a231d;
+  --efd-ink: #f3ede5;
+  --efd-ink-soft: #d6cabb;
+  --efd-ink-mute: #9a8e80;
+  --efd-line: #332a22;
+  --efd-line-strong: #3f342a;
+  --efd-brand: #33bfff;
+  --efd-brand-soft: #0d3446;
+  --efd-verified-soft: #15271c;
+  --efd-verified-line: #255a3a;
+  --efd-running-soft: #161f34;
+  --efd-running-line: #2c447e;
+  --efd-parked-soft: #2c2413;
+  --efd-parked-line: #5a4a1f;
+  --efd-failed-soft: #301813;
+  --efd-failed-line: #6b3229;
+  --efd-e1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --efd-e2: 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --efd-e3: 0 10px 34px rgba(0, 0, 0, 0.5);
+  --efd-material: rgba(32, 26, 21, 0.7); /* frosted chrome, dark */
+  --efd-hairline: rgba(255, 255, 255, 0.1); /* hairline divider, dark */
+}
+
+/* ============================================================
+   Frosted "material" utility — the signature Apple sticky-chrome
+   surface (§3.4). Token-driven, so it re-themes automatically.
+   Reusable by any sticky header (rail top, list header, reading-pane
+   header, dashboard section header). Always paints a solid fallback
+   fill under the blur so text keeps contrast when backdrop-filter is
+   unsupported.
+   ============================================================ */
+.efd-frosted {
+  background: var(--efd-surface); /* solid fallback (no-blur / opaque) */
+  border-bottom: 1px solid var(--efd-hairline);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .efd-frosted {
+    background: var(--efd-material);
+    -webkit-backdrop-filter: blur(var(--efd-material-blur));
+    backdrop-filter: blur(var(--efd-material-blur));
+  }
+}
+
+/* Universal hairline divider helper (§3.3). */
+.efd-hairline {
+  border: 0;
+  border-top: 1px solid var(--efd-hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

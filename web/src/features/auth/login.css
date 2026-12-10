@@ -1,0 +1,194 @@
+/* Login screen chrome (docs/DESIGN-CHANGE.md §6.1). Reuses the shared
+   --efd-* design tokens from entities/design-tokens.css (loaded globally by
+   the shell) for palette/ink, but applies the "Apple-calm" finishing pass
+   (rounder controls, calmer form-side canvas, softer focus ring) as LOCAL
+   overrides scoped to `.auth-wrap` only — this file does not touch the
+   shared token definitions, so no other screen is affected. */
+
+.auth-wrap {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  font-family: var(--efd-sans, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif);
+  /* Apple-calm overrides, local to the login screen (§3 of the design doc). */
+  --auth-bg: #f6f6f7;
+  --auth-r-ctrl: 10px;
+  --auth-focus-ring: rgba(229, 103, 15, 0.16);
+}
+
+.auth-aside {
+  background: linear-gradient(
+    155deg,
+    var(--efd-brand-strong, #c1520a) 0%,
+    var(--efd-brand, #e5670f) 55%,
+    var(--efd-gold, #b98811) 140%
+  );
+  color: #fff;
+  padding: 48px 52px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Real Eko logo, on a white pill (docs/DESIGN-CHANGE.md §5) at the top of the
+   gradient aside — replaces the old blank `.mark` placeholder square. */
+.auth-aside .logo-pill {
+  align-self: flex-start;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 18px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  margin-bottom: 28px;
+}
+
+.auth-aside h2 {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  margin: auto 0 14px;
+  max-width: 15ch;
+}
+
+.auth-aside p {
+  opacity: 0.92;
+  font-size: 14px;
+  max-width: 40ch;
+  margin: 0 0 26px;
+}
+
+.auth-aside .foot {
+  margin-top: auto;
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: var(--auth-bg, #f6f6f7);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 392px;
+}
+
+/* Same logo, smaller, above the "Sign in" heading — same asset, only the
+   size differs (docs/DESIGN-CHANGE.md §5). */
+.auth-card .cardmark {
+  margin-bottom: 18px;
+}
+
+.auth-card .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--efd-brand-strong, #c1520a);
+}
+
+.auth-card h1 {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 7px 0 5px;
+  color: var(--efd-ink, #1a1613);
+}
+
+.auth-card .sub {
+  color: var(--efd-ink-soft, #4b443d);
+  font-size: 13.5px;
+  margin: 0 0 22px;
+}
+
+.auth-card .field {
+  margin-bottom: 15px;
+}
+
+.auth-card .field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--efd-ink-soft, #4b443d);
+  margin-bottom: 6px;
+}
+
+.auth-card .field input {
+  width: 100%;
+  border: 1px solid var(--efd-line-strong, #ddd4c6);
+  background: var(--efd-surface, #fff);
+  color: var(--efd-ink, #1a1613);
+  border-radius: var(--auth-r-ctrl, 10px);
+  padding: 11px 12px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.auth-card .field input:focus {
+  outline: none;
+  border-color: var(--efd-brand, #e5670f);
+  box-shadow: 0 0 0 3px var(--auth-focus-ring, rgba(229, 103, 15, 0.16));
+}
+
+.auth-card .row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 20px;
+  font-size: 12.5px;
+}
+
+.auth-card .row-between a {
+  color: var(--efd-brand-strong, #c1520a);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-card .row-between label {
+  color: var(--efd-ink-soft, #4b443d);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.auth-card .btn.primary.block {
+  width: 100%;
+  border: 1px solid var(--efd-brand, #e5670f);
+  background: var(--efd-brand, #e5670f);
+  color: #fff;
+  border-radius: var(--auth-r-ctrl, 10px);
+  padding: 12px 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.auth-card .btn.primary.block:hover {
+  background: var(--efd-brand-strong, #c1520a);
+}
+
+.auth-card .btn.primary.block[disabled] {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-card .formerr {
+  background: var(--efd-failed-soft, #fbe7e3);
+  border: 1px solid var(--efd-failed-line, #eebcb4);
+  color: var(--efd-failed-fg, #c0392b);
+  border-radius: var(--auth-r-ctrl, 10px);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 820px) {
+  .auth-wrap {
+    grid-template-columns: 1fr;
+  }
+  .auth-aside {
+    display: none;
+  }
+}

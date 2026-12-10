@@ -1,0 +1,1832 @@
+/* ============================================================
+   Agent Plan Review & Nudge-Adjustment — Eko Factory Design Language v1.0
+   Scoped under .eko-plans so this feature can be mounted inside any host
+   shell without leaking tokens into (or fighting tokens from) other tracks.
+   ============================================================ */
+.eko-plans {
+  --brand: #0092cc;
+  --brand-strong: #00719e;
+  --brand-soft: #e2f3fa;
+  --gold: #1d5e43;
+  --bg: #fbf8f5;
+  --surface: #ffffff;
+  --surface-2: #f4f0eb;
+  --ink: #1a1613;
+  --ink-soft: #4b443d;
+  --ink-mute: #7a6f64;
+  --line: #e9e2d9;
+  --line-strong: #ddd4c6;
+  --verified-fg: #127a38;
+  --verified-soft: #e2f2e7;
+  --verified-line: #bfe0cb;
+  --running-fg: #2452c0;
+  --running-soft: #e4eafa;
+  --running-line: #c7d3f2;
+  --parked-fg: #8a6410;
+  --parked-soft: #faf1dd;
+  --parked-line: #ecdcae;
+  --failed-fg: #c0392b;
+  --failed-soft: #fbe7e3;
+  --failed-line: #eebcb4;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r-chip: 4px;
+  --r-ctrl: 8px;
+  --r-card: 12px;
+  --r-sheet: 16px;
+  --e1: 0 1px 2px rgba(26, 22, 19, 0.06);
+  --e2: 0 1px 2px rgba(26, 22, 19, 0.05), 0 4px 14px rgba(26, 22, 19, 0.07);
+  --e3: 0 10px 34px rgba(26, 22, 19, 0.14);
+  --ch-sms: #2452c0;
+  --ch-whatsapp: #127a38;
+  --ch-email: #b98811;
+  --ch-call: #c0392b;
+
+  font-family: var(--sans);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+  background: var(--bg);
+}
+
+.eko-plans[data-theme="dark"],
+[data-theme="dark"] .eko-plans {
+  --bg: #16120f;
+  --surface: #201a15;
+  --surface-2: #2a231d;
+  --ink: #f3ede5;
+  --ink-soft: #d6cabb;
+  --ink-mute: #9a8e80;
+  --line: #332a22;
+  --line-strong: #3f342a;
+  --brand: #33bfff;
+  --brand-soft: #0d3446;
+  --verified-soft: #15271c;
+  --verified-line: #255a3a;
+  --running-soft: #161f34;
+  --running-line: #2c447e;
+  --parked-soft: #2c2413;
+  --parked-line: #5a4a1f;
+  --failed-soft: #301813;
+  --failed-line: #6b3229;
+  --ch-sms: #6f97e8;
+  --ch-whatsapp: #4bbd7c;
+  --ch-email: #d7ab4a;
+  --ch-call: #e08072;
+}
+
+.eko-plans * {
+  box-sizing: border-box;
+}
+.eko-plans button {
+  font-family: inherit;
+  cursor: pointer;
+}
+.eko-plans a {
+  color: inherit;
+}
+.eko-mono {
+  font-family: var(--mono);
+}
+.eko-grow {
+  flex: 1;
+}
+.eko-muted {
+  color: var(--ink-mute);
+  font-size: 12px;
+  align-self: center;
+}
+
+/* ---------- Layout / intro ---------- */
+.eko-review-queue,
+.eko-detail {
+  padding: 4px 0 48px;
+}
+.eko-section-intro {
+  margin-bottom: 20px;
+}
+.eko-section-intro p {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  margin: 6px 0 0;
+  max-width: 720px;
+}
+.eko-h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.eko-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--brand-strong);
+}
+
+/* ---------- Alerts ---------- */
+.eko-alert {
+  border-radius: var(--r-ctrl);
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  border: 1px solid;
+}
+.eko-alert--error {
+  background: var(--failed-soft);
+  border-color: var(--failed-line);
+  color: var(--failed-fg);
+}
+.eko-alert--success {
+  background: var(--verified-soft);
+  border-color: var(--verified-line);
+  color: var(--verified-fg);
+}
+
+/* ---------- Buttons ---------- */
+.eko-btn {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--r-ctrl);
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: 0.12s;
+  box-shadow: var(--e1);
+}
+.eko-btn:hover {
+  border-color: var(--ink-mute);
+}
+.eko-btn--primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.eko-btn--primary:hover {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+}
+.eko-btn--danger {
+  color: var(--failed-fg);
+  border-color: var(--failed-line);
+  background: var(--failed-soft);
+}
+.eko-btn--sm {
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+.eko-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- Filters ----------
+   A single horizontal toolbar (wraps on narrow screens) rather than four
+   stacked label+control rows — matches the toolbar pattern the rest of the
+   app (Entities/Achievements) already uses, and reads as one coherent
+   filter bar instead of a small form. Each group is its own card-like
+   segment so the eye can still tell Business/Status/Channel/Show apart
+   without a fixed-width label column forcing everything into a column. */
+.eko-filters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--e1);
+}
+.eko-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eko-filter-row__label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-mute);
+  font-weight: 700;
+  flex: none;
+}
+.eko-filter-row + .eko-filter-row {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 860px) {
+  .eko-filter-row + .eko-filter-row {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+.eko-seg {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctrl);
+  padding: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.eko-chip {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.eko-chip:hover {
+  color: var(--ink);
+}
+.eko-chip--on {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--e1);
+}
+.eko-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+.eko-chip__dot--verified {
+  background: var(--verified-fg);
+}
+.eko-chip__dot--running {
+  background: var(--running-fg);
+}
+.eko-chip__dot--parked {
+  background: var(--parked-fg);
+}
+.eko-chip__dot--failed {
+  background: var(--failed-fg);
+}
+.eko-chip__count {
+  font-size: 11px;
+  color: var(--ink-mute);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 0 6px;
+  margin-left: 2px;
+}
+.eko-reset {
+  font-size: 12.5px;
+  color: var(--brand-strong);
+  background: none;
+  border: none;
+  font-weight: 600;
+  padding: 5px 6px;
+}
+.eko-reset:hover {
+  text-decoration: underline;
+}
+.eko-select {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctrl);
+  padding: 7px 10px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---------- Status pills / tags / channels ---------- */
+.eko-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--r-chip);
+  padding: 2px 9px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.eko-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.eko-pill--verified {
+  color: var(--verified-fg);
+  background: var(--verified-soft);
+  border-color: var(--verified-line);
+}
+.eko-pill--verified .eko-pill__dot {
+  background: var(--verified-fg);
+}
+.eko-pill--running {
+  color: var(--running-fg);
+  background: var(--running-soft);
+  border-color: var(--running-line);
+}
+.eko-pill--running .eko-pill__dot {
+  background: var(--running-fg);
+}
+.eko-pill--parked {
+  color: var(--parked-fg);
+  background: var(--parked-soft);
+  border-color: var(--parked-line);
+}
+.eko-pill--parked .eko-pill__dot {
+  background: var(--parked-fg);
+}
+.eko-pill--failed {
+  color: var(--failed-fg);
+  background: var(--failed-soft);
+  border-color: var(--failed-line);
+}
+.eko-pill--failed .eko-pill__dot {
+  background: var(--failed-fg);
+}
+
+.eko-pace {
+  font-weight: 600;
+  font-size: 12px;
+}
+.eko-pace--on_track,
+.eko-pace--achieved {
+  color: var(--verified-fg);
+}
+.eko-pace--at_risk {
+  color: var(--parked-fg);
+}
+.eko-pace--missed {
+  color: var(--failed-fg);
+}
+
+.eko-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--r-chip);
+  padding: 2px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.eko-tag--monthly_recurring {
+  color: var(--running-fg);
+  background: var(--running-soft);
+  border-color: var(--running-line);
+}
+.eko-tag--one_time {
+  color: var(--parked-fg);
+  background: var(--parked-soft);
+  border-color: var(--parked-line);
+}
+
+.eko-channel-icon {
+  width: 13px;
+  height: 13px;
+}
+.eko-chanbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--r-chip);
+  padding: 2px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.eko-chanbadge--sms {
+  color: var(--ch-sms);
+}
+.eko-chanbadge--whatsapp {
+  color: var(--ch-whatsapp);
+}
+.eko-chanbadge--email {
+  color: var(--ch-email);
+}
+.eko-chanbadge--call {
+  color: var(--ch-call);
+  background: var(--failed-soft);
+  border-color: var(--failed-line);
+}
+.eko-chanbadge__scrutiny {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.eko-prio {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: var(--r-chip);
+  padding: 1px 7px;
+  border: 1px solid;
+}
+.eko-prio--urgent {
+  color: var(--failed-fg);
+  background: var(--failed-soft);
+  border-color: var(--failed-line);
+}
+.eko-prio--high {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  border-color: var(--brand-soft);
+}
+.eko-prio--normal,
+.eko-prio--low {
+  color: var(--ink-mute);
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+/* ---------- Goal progress ---------- */
+.eko-goal-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.eko-goal-progress__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.eko-goal-progress__name {
+  font-weight: 600;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.eko-track {
+  height: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.eko-track__fill {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.4s;
+}
+.eko-track__fill--on_track,
+.eko-track__fill--achieved {
+  background: var(--verified-fg);
+}
+.eko-track__fill--at_risk {
+  background: var(--parked-fg);
+}
+.eko-track__fill--missed {
+  background: var(--failed-fg);
+}
+.eko-goal-progress__foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+
+/* ---------- Plan board / groups ---------- */
+.eko-grp {
+  margin-bottom: 26px;
+}
+.eko-grp__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.eko-grp__head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.eko-grp__sub {
+  font-size: 12px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+
+/* Collapsible CSP group header — a full-width button styled to look like
+   the plain heading row it replaces, plus a chevron/status-summary strip so
+   a CSP's overall state reads at a glance before expanding it. */
+.eko-grp__head--btn {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 10px 14px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition: 0.12s;
+}
+.eko-grp__head--btn:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.eko-grp__chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+  color: var(--ink-mute);
+  flex-shrink: 0;
+}
+.eko-grp__chevron--open {
+  transform: rotate(90deg);
+}
+.eko-grp__ref {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--ink-mute);
+  font-size: 11.5px;
+}
+.eko-grp__flag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-strong, #c1520a);
+  background: var(--brand-soft, #fce9d9);
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.eko-grp__statuses {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.eko-grp__statusItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+.eko-csp-grp .eko-board {
+  margin-top: 12px;
+}
+.eko-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.eko-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.eko-skel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.eko-skel {
+  height: 64px;
+  border-radius: var(--r-card);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: eko-shim 1.3s ease infinite;
+  border: 1px solid var(--line);
+}
+@keyframes eko-shim {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+.eko-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--ink-mute);
+  font-size: 14px;
+}
+.eko-empty--caught-up {
+  background: var(--verified-soft);
+  border: 1px solid var(--verified-line);
+  border-radius: var(--r-card, 10px);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.eko-empty__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--verified-fg);
+}
+.eko-empty__sub {
+  max-width: 46ch;
+  color: var(--ink-mute);
+  line-height: 1.5;
+  margin: 0 0 6px;
+}
+
+/* ---------- Plan card ---------- */
+.eko-pcard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--e1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: 0.15s;
+  position: relative;
+  cursor: pointer;
+}
+.eko-pcard:hover {
+  box-shadow: var(--e2);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+.eko-pcard--acc-verified {
+  border-top: 3px solid var(--verified-fg);
+}
+.eko-pcard--acc-running {
+  border-top: 3px solid var(--running-fg);
+}
+.eko-pcard--acc-parked {
+  border-top: 3px solid var(--parked-fg);
+}
+.eko-pcard--acc-failed {
+  border-top: 3px solid var(--failed-fg);
+}
+.eko-pcard__new-flag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--brand);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 9px;
+  border-bottom-left-radius: 9px;
+  text-transform: uppercase;
+}
+.eko-pcard__new-flag--static {
+  position: static;
+  border-radius: 20px;
+  padding: 2px 9px;
+}
+.eko-pcard__head {
+  padding: 14px 16px 10px;
+}
+.eko-pcard__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.eko-pcard__me {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.eko-pcard__me small {
+  display: block;
+  color: var(--ink-mute);
+  font-weight: 500;
+  font-size: 11px;
+  font-family: var(--mono);
+  margin-top: 3px;
+}
+.eko-pcard__attrs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  align-items: center;
+}
+.eko-pcard__goal {
+  padding: 0 16px 12px;
+}
+.eko-pcard__strip {
+  padding: 10px 16px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eko-withheld {
+  margin: 12px 16px 0;
+  background: var(--parked-soft);
+  border: 1px solid var(--parked-line);
+  border-radius: var(--r-ctrl);
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--parked-fg);
+}
+.eko-withheld--fail {
+  background: var(--failed-soft);
+  border-color: var(--failed-line);
+  color: var(--failed-fg);
+}
+.eko-pcard__foot {
+  padding: 11px 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  margin-top: auto;
+}
+.eko-ack-state {
+  font-size: 11.5px;
+  color: var(--verified-fg);
+  font-weight: 600;
+}
+.eko-needs-fix {
+  font-size: 11.5px;
+  color: var(--failed-fg);
+  font-weight: 600;
+}
+.eko-openx {
+  font-size: 12px;
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+/* ---------- Detail workspace ---------- */
+.eko-crumbs {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.eko-crumbs button {
+  border: none;
+  background: none;
+  color: var(--brand-strong);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 0;
+}
+.eko-crumbs button:hover {
+  text-decoration: underline;
+}
+.eko-crumbs__sep {
+  color: var(--line-strong);
+}
+.eko-dhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.eko-dhead__av {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--r-card);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 700;
+  flex: none;
+}
+.eko-dhead__main {
+  flex: 1;
+  min-width: 240px;
+}
+.eko-dhead__title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eko-dhead__sub {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  margin-top: 5px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.eko-dhead__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.eko-dgoals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.eko-nextjob {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.eko-nextjob--scheduled {
+  border-left: 3px solid var(--brand);
+}
+.eko-nextjob--sent {
+  border-left: 3px solid var(--ink-soft);
+}
+.eko-nextjob--none {
+  border-left: 3px solid var(--warn, #c98a00);
+}
+.eko-nextjob__label {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.eko-nextjob__when {
+  font-weight: 600;
+  color: var(--ink);
+}
+.eko-nextjob__what {
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+.eko-nextjob__reason {
+  color: var(--warn, #c98a00);
+  font-weight: 600;
+}
+
+.eko-rationale {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  border-radius: var(--r-card);
+  padding: 16px 18px;
+  box-shadow: var(--e1);
+  margin-bottom: 16px;
+}
+.eko-rationale h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-strong);
+}
+.eko-rationale__body {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  line-height: 1.55;
+  margin-top: 8px;
+}
+.eko-rationale__meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.eko-mtag {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.eko-mtag b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.eko-dcols {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .eko-dcols {
+    grid-template-columns: 1fr;
+  }
+}
+.eko-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 16px 18px;
+  box-shadow: var(--e1);
+}
+.eko-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eko-panel h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.eko-panel__sub {
+  font-size: 12px;
+  color: var(--ink-mute);
+  margin: 2px 0 14px;
+}
+
+/* ---------- Nudge blocks ---------- */
+.eko-nblock {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  margin-bottom: 13px;
+  overflow: hidden;
+  box-shadow: var(--e1);
+}
+.eko-nblock--sms {
+  border-left: 3px solid var(--ch-sms);
+}
+.eko-nblock--whatsapp {
+  border-left: 3px solid var(--ch-whatsapp);
+}
+.eko-nblock--email {
+  border-left: 3px solid var(--ch-email);
+}
+.eko-nblock--call {
+  border-left: 3px solid var(--ch-call);
+}
+.eko-nblock__top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.eko-nblock__seq {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+.eko-nblock__when {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.eko-nblock__when small {
+  color: var(--ink-mute);
+  font-weight: 500;
+}
+.eko-nblock__status {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  color: var(--ink-mute);
+  background: var(--surface);
+}
+.eko-nblock__status--included_in_export {
+  color: var(--verified-fg);
+  background: var(--verified-soft);
+  border-color: var(--verified-line);
+}
+.eko-nblock__status--withheld {
+  color: var(--failed-fg);
+  background: var(--failed-soft);
+  border-color: var(--failed-line);
+}
+.eko-nblock__body {
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.eko-nx {
+  font-size: 13px;
+  line-height: 1.45;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 10px;
+}
+.eko-nx__k {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: var(--ink-mute);
+  padding-top: 2px;
+}
+.eko-nx--what .eko-nx__k {
+  color: var(--brand-strong);
+}
+.eko-nx--what .eko-nx__txt {
+  color: var(--ink);
+  font-weight: 500;
+}
+.eko-nx__txt {
+  color: var(--ink-soft);
+}
+.eko-nblock__foot {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 14px 13px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+.eko-nblock__sw--warn {
+  color: var(--failed-fg);
+  font-weight: 600;
+}
+.eko-nblock__id {
+  font-family: var(--mono);
+  margin-left: auto;
+}
+.eko-callhold {
+  margin: 0 14px 13px;
+  background: var(--failed-soft);
+  border: 1px solid var(--failed-line);
+  border-radius: var(--r-ctrl);
+  padding: 9px 11px;
+  font-size: 11.5px;
+  color: var(--failed-fg);
+}
+
+/* ---------- Message history (real message text, version by version) ---------- */
+.eko-mh-row {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctrl);
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.eko-mh-row--current {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.eko-mh-row__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+}
+.eko-mh-row__head--btn {
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.eko-mh-chevron {
+  display: inline-block;
+  color: var(--ink-mute);
+  transition: transform 0.15s ease;
+  flex: none;
+}
+.eko-mh-chevron--open {
+  transform: rotate(90deg);
+}
+.eko-mh-v {
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.eko-mh-date {
+  margin-left: auto;
+  color: var(--ink-mute);
+  font-size: 11.5px;
+}
+.eko-mh-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.eko-mh-msg-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eko-mh-msg {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: var(--surface-2);
+  border-left: 3px solid var(--brand);
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+.eko-mh-sendstatus {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.eko-mh-sendstatus--sent {
+  color: var(--verified-fg);
+}
+.eko-mh-sendstatus--failed {
+  color: var(--failed-fg);
+}
+.eko-mh-sendstatus--pending {
+  color: var(--parked-fg);
+}
+.eko-mh-sendstatus--withheld {
+  color: var(--ink-mute);
+}
+
+/* ---------- Feedback trail ---------- */
+.eko-ftrail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.eko-fitem {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctrl);
+  padding: 11px 12px;
+  background: var(--surface-2);
+}
+.eko-fitem__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+.eko-fitem__when {
+  color: var(--ink-mute);
+  font-size: 11px;
+  margin-left: auto;
+}
+.eko-fitem__reason {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+.eko-fitem__effect {
+  font-size: 11.5px;
+  color: var(--verified-fg);
+  margin-top: 6px;
+  font-weight: 500;
+}
+.eko-fitem__effect--muted {
+  color: var(--ink-mute);
+  font-weight: 400;
+}
+.eko-fnone {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  padding: 6px 0;
+}
+
+/* ---------- Diff / regeneration ---------- */
+.eko-diffbanner-wrap {
+  margin-bottom: 16px;
+}
+.eko-diffbanner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--verified-soft);
+  border: 1px solid var(--verified-line);
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+}
+.eko-diffbanner__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--verified-fg);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-weight: 700;
+}
+.eko-diffbanner__title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--verified-fg);
+}
+.eko-diffbanner__sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.eko-diff-body {
+  margin-top: 10px;
+}
+.eko-diff-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 700px) {
+  .eko-diff-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.eko-diff-col {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.eko-diff-col__label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-mute);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.eko-diff-text {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+
+.eko-regen {
+  border: 1px dashed var(--brand);
+  background: var(--brand-soft);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+.eko-regen__spin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid rgba(229, 103, 15, 0.3);
+  border-top-color: var(--brand);
+  animation: eko-spin 0.8s linear infinite;
+  flex: none;
+}
+@keyframes eko-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.eko-regen__title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--brand-strong);
+}
+.eko-regen__sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* ---------- Modal / sheet (Nudge-the-Agent panel) ---------- */
+.eko-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 22, 19, 0.42);
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.eko-scrim--on {
+  display: flex;
+}
+.eko-sheet {
+  background: var(--surface);
+  border-radius: var(--r-sheet);
+  box-shadow: var(--e3);
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.eko-sheet__head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.eko-sheet__head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.eko-sheet__ctx {
+  font-size: 12px;
+  color: var(--ink-mute);
+  margin-top: 3px;
+}
+.eko-sheet__x {
+  margin-left: auto;
+  border: none;
+  background: var(--surface-2);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-mute);
+  flex: none;
+  font-size: 18px;
+}
+.eko-sheet__body {
+  padding: 18px 20px;
+}
+.eko-sheet__foot {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+}
+
+.eko-field {
+  margin-bottom: 16px;
+}
+.eko-field > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 7px;
+}
+.eko-optrow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eko-opt {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  border-radius: var(--r-ctrl);
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.eko-opt--on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+.eko-inp,
+.eko-field textarea,
+.eko-field select {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctrl);
+  padding: 9px 11px;
+  font-family: inherit;
+  font-size: 13.5px;
+  background: var(--surface);
+  color: var(--ink);
+  resize: vertical;
+}
+.eko-inp:focus,
+.eko-field textarea:focus,
+.eko-field select:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+.eko-hint {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-top: 6px;
+}
+
+/* ---------- Toasts ---------- */
+.eko-toasts {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.eko-toast {
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: var(--r-ctrl);
+  padding: 11px 15px;
+  font-size: 13px;
+  box-shadow: var(--e3);
+  max-width: 380px;
+}
+.eko-toast--error {
+  background: var(--failed-fg);
+}
+
+/* ============================================================
+   Three-panel inbox host (docs/DESIGN-CHANGE.md §5/§6.3, ask #1)
+   PlansApp wraps ThreePaneLayout in .eko-plans; the shell supplies the global
+   rail, so the full surface reads [rail] [plan list] [reading pane]. The list
+   column stays mounted while the reading pane updates in place.
+   ============================================================ */
+.eko-plans .inbox {
+  min-height: calc(100vh - 120px);
+}
+/* ThreePaneLayout's shared 384px list column (shell.css --efd-list-w) was
+   sized for a narrow email-inbox-style message list. The Plans list is now
+   a real 7-column table (Plan/Business/Status/Channel/Owner/Last
+   updated/Actions) — 384px forced it into an internal horizontal scroll
+   with only 3 columns visible and the Plan name itself scrolled out of
+   view by default, which is a real usability bug, not a style nit. Give it
+   room to actually show the table. min-width guards keep the reading pane
+   from being squeezed to nothing on a merely-wide (not ultra-wide) screen.
+   Only above the ThreePaneLayout's own 1024px breakpoint — below that it
+   already collapses to a single column and this must not fight that. */
+@media (min-width: 1025px) {
+  .eko-plans .inbox {
+    grid-template-columns: minmax(640px, 1.6fr) minmax(420px, 1fr);
+  }
+}
+.eko-plans .list {
+  overflow-y: auto;
+  padding: 20px;
+}
+.eko-plans .read {
+  padding: 24px 28px 48px;
+}
+.eko-plans .list .eko-review-queue {
+  padding: 0;
+}
+.eko-plans .read .eko-detail {
+  padding: 0;
+}
+/* The narrow list column stacks plan rows in a single column (the board's
+   auto-fill grid would otherwise leave awkward gaps at ~380px). */
+.eko-plans .list .eko-board {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+/* One selection accent (§3.7): amber ring + soft tint on the row shown in the
+   reading pane — never a second competing highlight. */
+.eko-pcard--selected,
+.eko-pcard--selected:hover {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand), var(--e2);
+  transform: none;
+}
+/* Empty reading pane prompt shown until a plan is picked. */
+.eko-read-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+  min-height: 400px;
+  gap: 8px;
+  padding: 40px;
+  color: var(--ink-mute);
+}
+.eko-read-empty h3 {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 17px;
+}
+.eko-read-empty p {
+  margin: 0;
+  max-width: 360px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   Plan KPI strip + flat table — matches the reference mockup's
+   list layout (KPI cards / toolbar+search / table / detail pane)
+   in place of the earlier CSP-grouped card board.
+   ============================================================ */
+.eko-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+.eko-kpis--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 1100px) {
+  .eko-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.eko-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink-mute);
+  border-radius: var(--r-card);
+  box-shadow: var(--e1);
+  padding: 16px 16px 14px;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.eko-kpi:hover {
+  box-shadow: var(--e2);
+  transform: translateY(-1px);
+}
+.eko-kpi--tone-total {
+  border-top-color: var(--brand);
+}
+.eko-kpi--tone-running {
+  border-top-color: var(--running-fg);
+}
+.eko-kpi--tone-parked {
+  border-top-color: var(--parked-fg);
+}
+.eko-kpi--tone-failed {
+  border-top-color: var(--failed-fg);
+}
+.eko-kpi--tone-verified {
+  border-top-color: var(--verified-fg);
+}
+.eko-kpi__lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.eko-kpi__val {
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-top: 3px;
+  line-height: 1.15;
+}
+.eko-kpi__sub {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-top: 3px;
+  line-height: 1.35;
+}
+.eko-kpi--skel .eko-kpi__skelbar {
+  height: 28px;
+  width: 64px;
+  margin-top: 5px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: eko-shim 1.3s ease infinite;
+}
+.eko-kpi-error {
+  background: var(--failed-soft);
+  border: 1px solid var(--failed-line);
+  color: var(--failed-fg);
+  border-radius: var(--r-ctrl);
+  padding: 10px 14px;
+  font-size: 12.5px;
+  margin: 18px 0;
+}
+
+.eko-ptoolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.eko-search {
+  flex: 1 1 240px;
+  min-width: 200px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctrl);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.eko-search:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.eko-ptable-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--e1);
+  margin-top: 12px;
+}
+.eko-ptable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.eko-ptable thead th {
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.eko-ptable tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.eko-ptable__row {
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.eko-ptable__row:hover {
+  background: var(--surface-2);
+}
+.eko-ptable__row--selected {
+  background: var(--brand-soft);
+}
+.eko-ptable__row:last-child td {
+  border-bottom: none;
+}
+.eko-ptable__name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.eko-ptable__newdot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  flex: none;
+}
+.eko-ptable__sub {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-top: 2px;
+}
+.eko-ptable__unowned {
+  font-size: 12px;
+  color: var(--ink-mute);
+  font-style: italic;
+}
+.eko-ptable__updated {
+  color: var(--ink-mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.eko-ptable__actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.eko-ptable__count {
+  font-size: 12px;
+  color: var(--ink-mute);
+  padding: 10px 4px;
+}
+
+/* Below 720px the 7-column table only had room for 3 columns before
+   silently overflowing sideways with no scroll affordance — swap to a
+   stacked card per plan instead, which actually fits the screen it's on. */
+.eko-pcards-mobile {
+  display: none;
+}
+@media (max-width: 720px) {
+  .eko-ptable-wrap--desktop {
+    display: none;
+  }
+  .eko-pcards-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+}
+.eko-pcardm {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--e1);
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.eko-pcardm--selected {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.eko-pcardm__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.eko-pcardm__name {
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.3;
+}
+.eko-pcardm__sub {
+  font-size: 12px;
+  color: var(--ink-mute);
+  margin-top: 4px;
+}
+.eko-pcardm__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+.eko-pcardm__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}

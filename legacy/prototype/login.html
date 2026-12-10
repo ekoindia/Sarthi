@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eko Factory · Sign in — Auth Flow Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ============================================================
+   EKO FACTORY DESIGN LANGUAGE — tokens v1.0 (reused verbatim from
+   prototype/index.html). This file only ADDS the auth-flow states
+   (login / redirect / signed-in shell / sign-out) in the same language.
+   ============================================================ */
+:root{
+  --brand:#e5670f; --brand-strong:#c1520a; --brand-soft:#fce9d9; --gold:#b98811;
+  --bg:#fbf8f5; --surface:#ffffff; --surface-2:#f4f0eb;
+  --ink:#1a1613; --ink-soft:#4b443d; --ink-mute:#7a6f64;
+  --line:#e9e2d9; --line-strong:#ddd4c6;
+  --verified-fg:#127a38; --verified-soft:#e2f2e7; --verified-line:#bfe0cb;
+  --running-fg:#2452c0;  --running-soft:#e4eafa;  --running-line:#c7d3f2;
+  --parked-fg:#8a6410;   --parked-soft:#faf1dd;   --parked-line:#ecdcae;
+  --failed-fg:#c0392b;   --failed-soft:#fbe7e3;   --failed-line:#eebcb4;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  --r-chip:4px; --r-ctrl:8px; --r-card:12px; --r-sheet:16px;
+  --e1:0 1px 2px rgba(26,22,19,.06);
+  --e2:0 1px 2px rgba(26,22,19,.05),0 4px 14px rgba(26,22,19,.07);
+  --e3:0 10px 34px rgba(26,22,19,.14);
+}
+[data-theme="dark"]{
+  --bg:#16120f; --surface:#201a15; --surface-2:#2a231d;
+  --ink:#f3ede5; --ink-soft:#d6cabb; --ink-mute:#9a8e80;
+  --line:#332a22; --line-strong:#3f342a;
+  --brand:#f0752a; --brand-soft:#3a2413;
+  --failed-soft:#301813; --failed-line:#6b3229;
+  --verified-soft:#15271c; --verified-line:#255a3a;
+  --running-soft:#161f34; --running-line:#2c447e;
+  --e1:0 1px 2px rgba(0,0,0,.3);
+  --e2:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.35);
+  --e3:0 10px 34px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);
+  font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit}
+.mono{font-family:var(--mono)}
+::selection{background:var(--brand-soft);color:var(--brand-strong)}
+
+/* ---------- state machine: only one .screen visible ---------- */
+.screen{display:none;min-height:100vh}
+.screen.active{display:block}
+
+/* ---------- shared brand mark ---------- */
+.mark{width:32px;height:32px;border-radius:9px;background:var(--brand);
+  display:grid;place-items:center;box-shadow:var(--e1);flex:none}
+.mark svg{width:19px;height:19px}
+.mark.lg{width:44px;height:44px;border-radius:12px}.mark.lg svg{width:26px;height:26px}
+
+/* ---------- API annotation callout ---------- */
+.apinote{border:1px dashed var(--running-line);background:var(--running-soft);
+  color:var(--running-fg);border-radius:var(--r-ctrl);padding:9px 12px;font-size:12px;
+  display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+.apinote .tag{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--running-fg);color:#fff;border-radius:4px;padding:2px 6px;flex:none;margin-top:1px}
+.apinote code{font-family:var(--mono);font-size:11.5px;background:color-mix(in srgb,var(--running-fg) 12%,transparent);
+  padding:1px 4px;border-radius:3px}
+
+/* ============================================================
+   LOGIN + REDIRECT (centered auth canvas)
+   ============================================================ */
+.auth-wrap{min-height:100vh;display:grid;grid-template-columns:1.05fr .95fr}
+.auth-aside{background:linear-gradient(155deg,#c1520a 0%,#e5670f 55%,#b98811 140%);
+  color:#fff;padding:48px 52px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.auth-aside::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 90% at 85% 15%,rgba(255,255,255,.18),transparent 60%);pointer-events:none}
+.auth-aside .brand-row{display:flex;align-items:center;gap:11px;font-weight:600;font-size:15px}
+.auth-aside .brand-row small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;opacity:.85;font-weight:600}
+.auth-aside .mark{background:rgba(255,255,255,.16);backdrop-filter:blur(2px)}
+.auth-aside h2{font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:auto 0 14px;max-width:15ch}
+.auth-aside p{opacity:.92;font-size:14px;max-width:40ch;margin:0 0 26px}
+.auth-aside .feat{display:flex;gap:11px;align-items:flex-start;font-size:13px;opacity:.95;margin-bottom:12px}
+.auth-aside .feat svg{flex:none;margin-top:1px;opacity:.9}
+.auth-aside .foot{margin-top:auto;font-size:11.5px;opacity:.8}
+
+.auth-panel{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--bg)}
+.auth-card{width:100%;max-width:392px}
+.auth-card .eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--brand-strong)}
+.auth-card h1{font-size:25px;font-weight:600;letter-spacing:-.02em;margin:7px 0 5px}
+.auth-card .sub{color:var(--ink-soft);font-size:13.5px;margin:0 0 22px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;letter-spacing:.01em}
+.field .inp{position:relative;display:flex;align-items:center}
+.field input{width:100%;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  border-radius:var(--r-ctrl);padding:11px 12px;font-size:14px;font-family:inherit;transition:.12s;box-shadow:var(--e1)}
+.field input::placeholder{color:var(--ink-mute)}
+.field input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.field.bad input{border-color:var(--failed-line);background:var(--failed-soft)}
+.field .peek{position:absolute;right:8px;border:none;background:none;color:var(--ink-mute);padding:6px;border-radius:6px;display:grid;place-items:center}
+.field .peek:hover{color:var(--ink)}
+.row-between{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 20px}
+.row-between a{font-size:12.5px;color:var(--brand-strong);font-weight:600;text-decoration:none}
+.row-between label{font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:7px}
+
+.btn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  border-radius:var(--r-ctrl);padding:8px 14px;font-size:13.5px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.12s;box-shadow:var(--e1)}
+.btn:hover{border-color:var(--ink-mute)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
+.btn.ghost{box-shadow:none;background:transparent;border-color:transparent;color:var(--ink-soft)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger{background:var(--failed-fg);border-color:var(--failed-fg);color:#fff}
+.btn.danger:hover{filter:brightness(.94)}
+.btn.block{width:100%;padding:12px 14px;font-size:14.5px}
+.btn[disabled]{opacity:.65;cursor:not-allowed}
+.btn .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.formerr{display:none;align-items:flex-start;gap:9px;background:var(--failed-soft);border:1px solid var(--failed-line);
+  color:var(--failed-fg);border-radius:var(--r-ctrl);padding:10px 12px;font-size:12.5px;font-weight:500;margin-bottom:16px;line-height:1.4}
+.formerr.on{display:flex}
+.formerr svg{flex:none;margin-top:1px}
+
+.demo-creds{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.demo-creds .dh{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-mute);font-weight:700;margin-bottom:9px}
+.cred{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);
+  background:var(--surface);border-radius:var(--r-ctrl);padding:9px 11px;margin-bottom:8px;transition:.12s}
+.cred:hover{border-color:var(--brand);background:var(--surface-2)}
+.cred .cav{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.cred .cav.admin{background:var(--brand-soft);color:var(--brand-strong)}
+.cred .cav.op{background:var(--surface-2);color:var(--ink-mute)}
+.cred .cinfo{flex:1;min-width:0}
+.cred .cinfo b{font-weight:600;font-size:13px;display:block}
+.cred .cinfo span{font-size:11.5px;color:var(--ink-mute);font-family:var(--mono)}
+.cred .crole{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  padding:2px 7px;border-radius:20px;flex:none}
+.crole.admin{background:var(--brand-soft);color:var(--brand-strong)}
+.crole.op{background:var(--surface-2);color:var(--ink-mute)}
+
+/* ---------- redirect / bootstrapping state ---------- */
+.boot{min-height:100vh;display:grid;place-items:center;padding:24px}
+.boot .card{max-width:420px;text-align:center}
+.boot .mark{margin:0 auto 20px}
+.boot .bigspin{width:30px;height:30px;border:3px solid var(--line-strong);border-top-color:var(--brand);
+  border-radius:50%;animation:spin .8s linear infinite;margin:6px auto 18px}
+.boot h2{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 7px}
+.boot p{color:var(--ink-soft);font-size:13.5px;margin:0 auto 22px;max-width:34ch}
+
+/* ============================================================
+   SIGNED-IN APP SHELL  (chrome reused from prototype/index.html)
+   ============================================================ */
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);
+  padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px}
+.brand .name{font-weight:600;font-size:14px;letter-spacing:-.01em;line-height:1.1}
+.brand .name small{display:block;color:var(--ink-mute);font-weight:500;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;margin-top:2px}
+.nav-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-mute);font-weight:600;padding:14px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-ctrl);
+  color:var(--ink-soft);font-weight:500;font-size:14px;border:none;background:none;width:100%;text-align:left;transition:background .12s}
+.nav-item:hover{background:var(--surface-2)}
+.nav-item.active{background:var(--brand-soft);color:var(--brand-strong);font-weight:600}
+.nav-item .ic{width:18px;height:18px;flex:none;opacity:.9}
+.sidebar .spacer{flex:1;min-height:12px}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.themebtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r-ctrl);
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);font-size:13px;font-weight:500}
+.themebtn:hover{border-color:var(--line-strong)}
+.side-user{display:flex;align-items:center;gap:9px;padding:8px 10px 6px;margin-top:6px}
+.side-user .av{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.side-user .who{font-size:12.5px;line-height:1.2;min-width:0}
+.side-user .who b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-user .who span{color:var(--ink-mute);font-size:11px}
+.side-signout{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border-radius:var(--r-ctrl);
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);font-size:13px;font-weight:600;margin-top:2px}
+.side-signout:hover{border-color:var(--failed-line);color:var(--failed-fg);background:var(--failed-soft)}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 32px;display:flex;align-items:center;gap:16px}
+.topbar h1{font-size:20px;font-weight:600;letter-spacing:-.02em;margin:2px 0 0}
+.topbar .grow{flex:1}
+.top-pill{font-size:12px;color:var(--ink-mute);display:flex;align-items:center;gap:7px;
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--verified-fg);flex:none}
+
+/* topbar user menu — the primary, always-visible Sign out control */
+.usermenu{position:relative}
+.usermenu>button{display:flex;align-items:center;gap:9px;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--r-ctrl);padding:5px 9px 5px 6px;color:var(--ink);box-shadow:var(--e1)}
+.usermenu>button:hover{border-color:var(--ink-mute)}
+.usermenu .uav{width:28px;height:28px;border-radius:7px;background:var(--gold);color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.usermenu .ulbl{text-align:left;line-height:1.15}
+.usermenu .ulbl b{font-weight:600;font-size:12.5px;display:block}
+.usermenu .ulbl small{color:var(--ink-mute);font-size:10.5px}
+.usermenu .chev{width:15px;height:15px;color:var(--ink-mute)}
+.usermenu-pop{position:absolute;top:calc(100% + 7px);right:0;min-width:262px;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--r-card);box-shadow:var(--e3);padding:6px;z-index:60;display:none}
+.usermenu-pop.on{display:block}
+.upop-head{display:flex;align-items:center;gap:11px;padding:10px 10px 12px}
+.upop-head .uav{width:38px;height:38px;border-radius:9px;font-size:14px}
+.upop-head .ui b{font-weight:600;font-size:14px;display:block}
+.upop-head .ui span{color:var(--ink-mute);font-size:12px}
+.upop .rolechip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  background:var(--brand-soft);color:var(--brand-strong);border-radius:20px;padding:2px 9px;margin-top:5px}
+.upop-row{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;font-size:12.5px}
+.upop-row .k{color:var(--ink-mute)}.upop-row .v{font-weight:600;text-align:right}
+.upop .sep{height:1px;background:var(--line);margin:6px 4px}
+.upop-signout{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;
+  padding:10px;border-radius:var(--r-ctrl);text-align:left;font-size:13.5px;font-weight:600;color:var(--failed-fg)}
+.upop-signout:hover{background:var(--failed-soft)}
+
+.page{padding:24px 32px 64px;max-width:1300px;width:100%}
+.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--brand-strong)}
+.h2{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:6px 0 0}
+.lede{color:var(--ink-soft);font-size:13.5px;max-width:60ch;margin:8px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--e1)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+.kpi{padding:16px 18px}
+.kpi .kl{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-mute);font-weight:700}
+.kpi .kv{font-size:28px;font-weight:600;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .kd{font-size:12px;color:var(--ink-soft);margin-top:4px}
+.sessioncard{padding:18px 20px;margin-top:8px}
+.sessioncard h3{font-size:14px;font-weight:600;margin:0 0 3px}
+.sessioncard p{font-size:12.5px;color:var(--ink-soft);margin:0 0 14px}
+.kvgrid{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:13px;align-items:baseline}
+.kvgrid .k{color:var(--ink-mute)}
+.kvgrid .v{font-weight:600;font-family:var(--mono);font-size:12.5px}
+
+/* ---------- sign-out confirm modal ---------- */
+.scrim{position:fixed;inset:0;background:rgba(26,22,19,.42);backdrop-filter:blur(2px);
+  display:none;place-items:center;z-index:80;padding:24px}
+.scrim.on{display:grid}
+.dialog{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sheet);
+  box-shadow:var(--e3);width:100%;max-width:400px;padding:24px}
+.dialog .dic{width:42px;height:42px;border-radius:11px;background:var(--failed-soft);color:var(--failed-fg);
+  display:grid;place-items:center;margin-bottom:14px}
+.dialog h3{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}
+.dialog p{font-size:13.5px;color:var(--ink-soft);margin:0 0 20px}
+.dialog .acts{display:flex;gap:10px;justify-content:flex-end}
+
+/* ---------- prototype state switcher (review aid, not part of product) ---------- */
+.protobar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:200;
+  background:var(--ink);color:#fff;border-radius:999px;padding:6px;display:flex;gap:4px;align-items:center;
+  box-shadow:0 8px 30px rgba(0,0,0,.28);font-size:12px}
+.protobar .pl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.6;padding:0 8px 0 10px}
+.protobar button{border:none;background:none;color:rgba(255,255,255,.72);padding:6px 12px;border-radius:999px;font-weight:600;font-size:12px}
+.protobar button:hover{color:#fff;background:rgba(255,255,255,.12)}
+.protobar button.on{background:var(--brand);color:#fff}
+
+/* ---------- toast ---------- */
+#toasts{position:fixed;top:16px;right:16px;z-index:300;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--ink);color:#fff;border-radius:var(--r-ctrl);padding:11px 14px;font-size:13px;font-weight:500;
+  box-shadow:var(--e3);display:flex;align-items:center;gap:9px;animation:tin .2s ease}
+.toast .td{width:7px;height:7px;border-radius:50%;background:var(--verified-fg);flex:none}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+
+@media(max-width:820px){
+  .auth-wrap{grid-template-columns:1fr}.auth-aside{display:none}
+  .app{grid-template-columns:1fr}.sidebar{display:none}
+  .kpis{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- =====================================================================
+     SCREEN 1 · LOGIN
+     Calls: POST /api/v1/login {email,password}
+     ===================================================================== -->
+<section class="screen active" id="screen-login">
+  <div class="auth-wrap">
+    <aside class="auth-aside">
+      <div class="brand-row">
+        <div class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 12h9M4 18h13" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></div>
+        <div>Agent Builder<small>Eko Factory</small></div>
+      </div>
+      <h2>Plan real goals for real micro-entrepreneurs.</h2>
+      <p>Sign in to your business workspace. You only ever see your own business's entrepreneurs, products, goals and agent plans.</p>
+      <div class="feat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Deny-by-default tenancy — an absent scope never means "all".</span></div>
+      <div class="feat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2" stroke="#fff" stroke-width="1.7"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#fff" stroke-width="1.7"/></svg><span>Signed, HttpOnly session cookie — your role &amp; business are set from your stored account, not the request.</span></div>
+      <div class="foot">© Eko Bharat Ventures · subscription engine build</div>
+    </aside>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="eyebrow">Eko Factory</div>
+        <h1>Sign in</h1>
+        <p class="sub">Use your business email and password.</p>
+
+        <div class="formerr" id="loginErr">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span id="loginErrMsg">Incorrect email or password.</span>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <div class="field" id="fEmail">
+            <label for="email">Business email or username</label>
+            <div class="inp"><input id="email" name="email" type="text" autocomplete="username" placeholder="you@business.example" value=""></div>
+          </div>
+          <div class="field" id="fPass">
+            <label for="password">Password</label>
+            <div class="inp">
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
+              <button type="button" class="peek" id="peekBtn" title="Show password" aria-label="Show password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="row-between">
+            <label><input type="checkbox" id="remember" checked> Keep me signed in</label>
+            <a href="#" onclick="return false">Forgot password?</a>
+          </div>
+          <button type="submit" class="btn primary block" id="loginBtn">Sign in</button>
+        </form>
+
+        <div class="apinote" style="margin-top:16px">
+          <span class="tag">API</span>
+          <span>Submitting posts <code>POST /api/v1/login</code> with <code>{email,&nbsp;password}</code>. On&nbsp;<code>200</code> the server returns <code>{actor:{role,businessId,userId}}</code> and sets the signed <code>Set-Cookie:&nbsp;session=…</code>. A <code>401&nbsp;invalid_credentials</code> shows the error state above (unknown-email and wrong-password are identical — no email enumeration).</span>
+        </div>
+
+        <div class="demo-creds">
+          <div class="dh">Prototype accounts — tap to fill</div>
+          <button class="cred" type="button" data-email="admin@aeps.eko.example" data-pass="demo1234">
+            <span class="cav admin">EA</span>
+            <span class="cinfo"><b>Eko AePS · Admin</b><span>admin@aeps.eko.example</span></span>
+            <span class="crole admin">business_admin</span>
+          </button>
+          <button class="cred" type="button" data-email="operator@eko.example" data-pass="demo1234">
+            <span class="cav op">OP</span>
+            <span class="cinfo"><b>Platform Operator</b><span>operator@eko.example</span></span>
+            <span class="crole op">operator</span>
+          </button>
+          <div style="font-size:11.5px;color:var(--ink-mute);margin-top:2px">Any other email/password returns <b>401 invalid_credentials</b>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SCREEN 2 · UNAUTHENTICATED REDIRECT
+     An unauthenticated visitor hits a deep link; the shell reads the
+     session first and, seeing actor:null, redirects to login.
+     Calls: GET /api/v1/session -> {actor:null}
+     ===================================================================== -->
+<section class="screen" id="screen-redirect">
+  <div class="boot">
+    <div class="card" style="border:none;background:none;box-shadow:none">
+      <div class="mark lg"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 12h9M4 18h13" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></div>
+      <div class="bigspin"></div>
+      <h2 id="redirTitle">Checking your session…</h2>
+      <p id="redirBody">You opened <span class="mono">/plans</span> without a session. Redirecting you to sign in.</p>
+      <div class="apinote" style="text-align:left;max-width:420px;margin:0 auto">
+        <span class="tag">API</span>
+        <span>The shell calls <code>GET /api/v1/session</code> on load. It returned <code>{actor:null}</code> → route to <code>/login</code>. A populated <code>actor</code> would render the shell instead. This replaces the old hard-coded <code>DEFAULT_SESSION</code> operator.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     SCREEN 3 · SIGNED-IN APP SHELL  (real current user)
+     Rendered from GET /api/v1/session -> {actor:{role,businessId,userId}}
+     ===================================================================== -->
+<section class="screen" id="screen-shell">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h13M4 12h9M4 18h13" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></div>
+        <div class="name">Agent Builder<small>Eko Factory</small></div>
+      </div>
+      <div class="nav-label">Operate</div>
+      <button class="nav-item active"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>Dashboard</button>
+      <button class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M9 9v11M15 9v11" stroke="currentColor" stroke-width="1.8"/></svg>Agent Plans</button>
+      <button class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Daily Plan</button>
+      <div class="nav-label">Manage</div>
+      <button class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5.2a3 3 0 0 1 0 5.6M18 20a5.5 5.5 0 0 0-3-4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Micro-entrepreneurs</button>
+      <button class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Products &amp; Activities</button>
+      <button class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Goals</button>
+
+      <div class="spacer"></div>
+      <div class="side-foot">
+        <!-- current user identity, from the session actor -->
+        <div class="side-user"><div class="av" id="sideAv">EA</div><div class="who"><b id="sideName">Asha Verma</b><span id="sideRole">Business admin · Eko AePS Network</span></div></div>
+        <!-- secondary, always-visible Sign out control -->
+        <button class="side-signout" data-signout>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 12H4m0 0 3.5-3.5M4 12l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 5V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Sign out
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div>
+          <div style="font-size:12.5px;color:var(--ink-mute)">Dashboard</div>
+          <h1>Good morning, <span id="topFirst">Asha</span></h1>
+        </div>
+        <div class="grow"></div>
+        <div class="top-pill"><span class="dot"></span>Export ready · cutoff 18:00 IST</div>
+
+        <!-- primary user menu with Sign out -->
+        <div class="usermenu">
+          <button id="userBtn">
+            <span class="uav" id="topAv">EA</span>
+            <span class="ulbl"><b id="topName">Asha Verma</b><small id="topBiz">Eko AePS Network</small></span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="usermenu-pop" id="userPop">
+            <div class="upop">
+              <div class="upop-head">
+                <span class="uav" id="popAv">EA</span>
+                <div class="ui"><b id="popName">Asha Verma</b><span id="popEmail">admin@aeps.eko.example</span>
+                  <div class="rolechip" id="popRole">business_admin</div>
+                </div>
+              </div>
+              <div class="sep"></div>
+              <div class="upop-row"><span class="k">Business</span><span class="v" id="popBiz">Eko AePS Network</span></div>
+              <div class="upop-row"><span class="k">businessId</span><span class="v mono" id="popBizId">b-1</span></div>
+              <div class="upop-row"><span class="k">userId</span><span class="v mono" id="popUid">u-42</span></div>
+              <div class="sep"></div>
+              <button class="upop-signout" data-signout>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M15 12H4m0 0 3.5-3.5M4 12l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 5V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page">
+        <div class="eyebrow">Signed in</div>
+        <h2 class="h2">Your business workspace</h2>
+        <p class="lede">This shell is rendered from the authenticated session — no client-side default. Every panel below is scoped to <b id="ledeBiz">Eko AePS Network</b> only.</p>
+
+        <div class="kpis">
+          <div class="card kpi"><div class="kl">Micro-entrepreneurs</div><div class="kv">18</div><div class="kd">in your business</div></div>
+          <div class="card kpi"><div class="kl">Active goals</div><div class="kv">6</div><div class="kd">2 awaiting plan review</div></div>
+          <div class="card kpi"><div class="kl">Daily export</div><div class="kv">Ready</div><div class="kd">cutoff 18:00 IST</div></div>
+        </div>
+
+        <div class="card sessioncard">
+          <h3>Current session</h3>
+          <p>Read once on load from <span class="mono">GET /api/v1/session</span>; the same <span class="mono">actor</span> shape the server's <span class="mono">scopeBusinessId</span> access-check consumes.</p>
+          <div class="kvgrid">
+            <span class="k">role</span><span class="v" id="ssRole">business_admin</span>
+            <span class="k">businessId</span><span class="v" id="ssBiz">b-1</span>
+            <span class="k">userId</span><span class="v" id="ssUid">u-42</span>
+            <span class="k">userName</span><span class="v" id="ssName">Asha Verma</span>
+          </div>
+          <div class="apinote" style="margin-top:16px">
+            <span class="tag">API</span>
+            <span>Boot reads <code>GET /api/v1/session</code> → <code>{actor:{role,businessId,userId}}</code>; the shell keys off <code>actor.role</code> / <code>actor.businessId</code>. <code>{actor:null}</code> would have redirected to sign in. <b>Operator</b> logins carry <code>businessId:null</code> and see no single-business data by default.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Sign-out confirm dialog ===================== -->
+<div class="scrim" id="signoutScrim">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="soTitle">
+    <div class="dic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 12H4m0 0 3.5-3.5M4 12l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 5V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <h3 id="soTitle">Sign out?</h3>
+    <p>You'll be returned to the sign-in screen. Your session cookie will be cleared — you'll need to sign in again to continue.</p>
+    <div class="apinote" style="margin-bottom:18px">
+      <span class="tag">API</span>
+      <span>Confirm posts <code>POST /api/v1/logout</code> (clears <code>session</code> cookie). The next <code>GET /api/v1/session</code> returns <code>{actor:null}</code>.</span>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" id="soCancel">Cancel</button>
+      <button class="btn danger" id="soConfirm">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Prototype state switcher ===================== -->
+<div class="protobar">
+  <span class="pl">Prototype</span>
+  <button data-go="login" class="on">1 · Login</button>
+  <button data-go="redirect">2 · Redirect</button>
+  <button data-go="shell">3 · Signed-in shell</button>
+  <button data-go="signout">4 · Sign-out</button>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* =======================================================================
+   Auth-flow prototype controller — mimics the real session round-trip.
+   In the shipped app these are fetch() calls; here they resolve locally so
+   a reviewer can walk login -> shell -> logout -> back to login.
+   ======================================================================= */
+
+// Seed accounts (mirror the first-run seed: one business + admin + operator).
+const ACCOUNTS = {
+  'admin@aeps.eko.example': {
+    password:'demo1234',
+    actor:{ role:'business_admin', businessId:'b-1', userId:'u-42' },
+    profile:{ userName:'Asha Verma', businessName:'Eko AePS Network', initials:'EA', email:'admin@aeps.eko.example' }
+  },
+  'operator@eko.example': {
+    password:'demo1234',
+    actor:{ role:'operator', businessId:null, userId:'u-9' },
+    profile:{ userName:'Platform Operator', businessName:null, initials:'OP', email:'operator@eko.example' }
+  }
+};
+
+let currentSession = null; // the actor+profile after login; null = signed out
+
+const $ = s => document.querySelector(s);
+const screens = { login:'#screen-login', redirect:'#screen-redirect', shell:'#screen-shell', signout:'#screen-shell' };
+
+function show(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(screens[name] || '#screen-login').classList.add('active');
+  document.querySelectorAll('.protobar button').forEach(b=>b.classList.toggle('on', b.dataset.go===name));
+  closeUserMenu();
+  if(name!=='signout') $('#signoutScrim').classList.remove('on');
+  window.scrollTo(0,0);
+}
+
+function toast(msg){
+  const t=document.createElement('div'); t.className='toast';
+  t.innerHTML='<span class="td"></span>'+msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300);},2600);
+}
+
+/* ---------- LOGIN ---------- */
+const loginForm=$('#loginForm'), loginBtn=$('#loginBtn'), loginErr=$('#loginErr');
+
+function setLoginError(on,msg){
+  loginErr.classList.toggle('on',on);
+  if(msg) $('#loginErrMsg').textContent=msg;
+  $('#fEmail').classList.toggle('bad',on);
+  $('#fPass').classList.toggle('bad',on);
+}
+
+loginForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  setLoginError(false);
+  const email=$('#email').value.trim().toLowerCase();
+  const password=$('#password').value;
+
+  if(!email || !password){
+    setLoginError(true,'Enter your email and password.'); // 400 bad_request
+    return;
+  }
+
+  // loading state — POST /api/v1/login
+  loginBtn.disabled=true;
+  loginBtn.innerHTML='<span class="spin"></span> Signing in…';
+
+  setTimeout(()=>{                               // simulate network round-trip
+    const acct=ACCOUNTS[email];
+    if(!acct || acct.password!==password){
+      // 401 invalid_credentials — identical for unknown-email & wrong-password
+      loginBtn.disabled=false; loginBtn.textContent='Sign in';
+      setLoginError(true,'Incorrect email or password.');
+      return;
+    }
+    // 200 { actor } + Set-Cookie: session=…
+    currentSession = { ...acct.actor, profile:acct.profile };
+    loginBtn.disabled=false; loginBtn.textContent='Sign in';
+    $('#password').value='';
+    renderShell();
+    show('shell');
+    toast('Signed in as '+acct.profile.userName);
+  }, 850);
+});
+
+// tap-to-fill demo accounts
+document.querySelectorAll('.cred').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    $('#email').value=c.dataset.email;
+    $('#password').value=c.dataset.pass;
+    setLoginError(false);
+  });
+});
+
+$('#peekBtn').addEventListener('click', ()=>{
+  const p=$('#password'); p.type = p.type==='password' ? 'text' : 'password';
+});
+
+/* ---------- SHELL render from session actor ---------- */
+function renderShell(){
+  if(!currentSession) return;
+  const p=currentSession.profile, a=currentSession;
+  const roleLabel = a.role==='business_admin' ? 'Business admin' : 'Platform operator';
+  const first = p.userName.split(' ')[0];
+  const bizName = p.businessName || 'All businesses';
+  const roleSub = a.role==='business_admin' ? roleLabel+' · '+bizName : roleLabel;
+
+  // sidebar
+  $('#sideAv').textContent=p.initials;
+  $('#sideName').textContent=p.userName;
+  $('#sideRole').textContent=roleSub;
+  // topbar
+  $('#topFirst').textContent=first;
+  $('#topAv').textContent=p.initials;
+  $('#topName').textContent=p.userName;
+  $('#topBiz').textContent=bizName;
+  // user menu popover
+  $('#popAv').textContent=p.initials;
+  $('#popName').textContent=p.userName;
+  $('#popEmail').textContent=p.email;
+  $('#popRole').textContent=a.role;
+  $('#popBiz').textContent=bizName;
+  $('#popBizId').textContent=a.businessId ?? 'null';
+  $('#popUid').textContent=a.userId;
+  // dashboard session card
+  $('#ledeBiz').textContent = a.role==='business_admin' ? bizName : 'every business you operate';
+  $('#ssRole').textContent=a.role;
+  $('#ssBiz').textContent=a.businessId ?? 'null';
+  $('#ssUid').textContent=a.userId;
+  $('#ssName').textContent=p.userName;
+}
+
+/* ---------- USER MENU ---------- */
+const userPop=$('#userPop');
+function closeUserMenu(){ userPop.classList.remove('on'); }
+$('#userBtn').addEventListener('click', e=>{ e.stopPropagation(); userPop.classList.toggle('on'); });
+document.addEventListener('click', e=>{ if(!e.target.closest('.usermenu')) closeUserMenu(); });
+
+/* ---------- SIGN OUT (confirm -> POST /logout -> login) ---------- */
+const scrim=$('#signoutScrim');
+document.querySelectorAll('[data-signout]').forEach(b=>{
+  b.addEventListener('click', ()=>{ closeUserMenu(); scrim.classList.add('on'); });
+});
+$('#soCancel').addEventListener('click', ()=> scrim.classList.remove('on'));
+scrim.addEventListener('click', e=>{ if(e.target===scrim) scrim.classList.remove('on'); });
+$('#soConfirm').addEventListener('click', ()=>{
+  // POST /api/v1/logout — clears the cookie
+  currentSession=null;
+  scrim.classList.remove('on');
+  // return-to-login transition
+  setLoginError(false);
+  $('#email').value=''; $('#password').value='';
+  show('login');
+  toast('Signed out — session cleared');
+});
+
+/* ---------- REDIRECT screen: after a beat, GET /session=null -> login ---------- */
+let redirTimer=null;
+function playRedirect(){
+  clearTimeout(redirTimer);
+  $('#redirTitle').textContent='Checking your session…';
+  redirTimer=setTimeout(()=>{
+    $('#redirTitle').textContent='No session found — redirecting to sign in';
+    redirTimer=setTimeout(()=>{ if($('#screen-redirect').classList.contains('active')) show('login'); }, 1200);
+  }, 1100);
+}
+
+/* ---------- prototype state switcher ---------- */
+document.querySelectorAll('.protobar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const go=b.dataset.go;
+    if(go==='shell'){
+      if(!currentSession){ currentSession={...ACCOUNTS['admin@aeps.eko.example'].actor, profile:ACCOUNTS['admin@aeps.eko.example'].profile}; }
+      renderShell();
+    }
+    show(go);
+    if(go==='redirect') playRedirect();
+    if(go==='signout'){ // jump straight to the confirm dialog over the shell
+      if(!currentSession){ currentSession={...ACCOUNTS['admin@aeps.eko.example'].actor, profile:ACCOUNTS['admin@aeps.eko.example'].profile}; renderShell(); }
+      scrim.classList.add('on');
+    }
+  });
+});
+
+// start on login
+show('login');
+</script>
+</body>
+</html>

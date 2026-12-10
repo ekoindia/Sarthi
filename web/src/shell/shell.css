@@ -1,0 +1,304 @@
+/* ============================================================
+   Three-panel app shell chrome — global rail + three-pane inbox
+   (docs/DESIGN-CHANGE.md §§3–6). Owns ONLY the shell: the rail,
+   the logo placement, the content column, and the inbox
+   list+reading grid. Everything inside the panes (rows, cards,
+   tables) re-skins from the shared --efd-* tokens and belongs to
+   the feature tracks.
+
+   New shell tokens (§4 — frosted material, hairline, selection
+   accent, layout widths) are declared here scoped to .app-frame
+   with fallbacks so the chrome is correct on its own; if the
+   token track later promotes them to :root the values match.
+   ============================================================ */
+
+.app-frame {
+  /* Layout widths */
+  --efd-rail-w: 76px;
+  --efd-list-w: 384px;
+  /* Frosted "material" chrome (Apple-calm §3.4) */
+  --efd-material: var(--_efd-material, rgba(255, 255, 255, 0.72));
+  --efd-material-blur: 20px;
+  /* Universal hairline divider (§3.3) */
+  --efd-hairline: var(--_efd-hairline, rgba(26, 22, 19, 0.08));
+  /* Single selection accent (§3.7) */
+  --efd-sel: var(--efd-brand-soft, #fce9d9);
+  --efd-sel-bar: var(--efd-brand, #e5670f);
+
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--efd-rail-w) 1fr;
+  background: var(--efd-bg, #f6f6f7);
+  color: var(--efd-ink, #1a1613);
+  font-family: var(--efd-sans, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif);
+}
+
+.app-frame *,
+.app-frame *::before,
+.app-frame *::after {
+  box-sizing: border-box;
+}
+
+[data-theme='dark'] .app-frame {
+  --efd-material: rgba(32, 26, 21, 0.7);
+  --efd-hairline: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Eko logo (§5) ---------- */
+/* The real brand asset, used unchanged. mix-blend-mode:multiply drops its white
+   JPEG background onto light chrome without touching the amber artwork; it
+   degrades to a harmless faint box where unsupported. */
+.eko-logo {
+  display: inline-block;
+  line-height: 0;
+  user-select: none;
+}
+
+.eko-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+/* ---------- Global icon rail (§6.2) ---------- */
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 0;
+  background: var(--efd-material);
+  -webkit-backdrop-filter: blur(var(--efd-material-blur));
+  backdrop-filter: blur(var(--efd-material-blur));
+  border-right: 1px solid var(--efd-hairline);
+  z-index: 20;
+}
+
+.rail__logo {
+  margin: 2px 0 14px;
+  display: grid;
+  place-items: center;
+}
+
+.rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+}
+
+.rnav {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border: none;
+  background: transparent;
+  border-radius: 14px;
+  color: var(--efd-ink-mute, #7a6f64);
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  text-decoration: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.rnav svg {
+  width: 22px;
+  height: 22px;
+}
+
+.rnav small {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.rnav:hover {
+  background: var(--efd-surface-2, #f4f0eb);
+  color: var(--efd-ink, #1a1613);
+}
+
+.rnav.on {
+  background: var(--efd-sel);
+  color: var(--efd-brand-strong, #c1520a);
+}
+
+/* Single selection accent — the 3px amber left-edge bar (§3.7). */
+.rnav.on::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--efd-sel-bar);
+}
+
+.rnav:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--efd-brand-soft, #fce9d9);
+}
+
+.rail__spacer {
+  flex: 1;
+  min-height: 12px;
+}
+
+.rail__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--efd-brand, #e5670f);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.rail__signout {
+  border: none;
+  background: transparent;
+  color: var(--efd-ink-mute, #7a6f64);
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 4px 6px;
+}
+
+.rail__signout:hover {
+  color: var(--efd-failed-fg, #c0392b);
+}
+
+.rail__signout:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--efd-brand-soft, #fce9d9);
+  border-radius: 6px;
+}
+
+/* ---------- Content column ---------- */
+.content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Three-panel inbox (§6.3) ---------- */
+.inbox {
+  display: grid;
+  grid-template-columns: var(--efd-list-w) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.list {
+  border-right: 1px solid var(--efd-hairline);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--efd-surface, #fff);
+}
+
+.read {
+  overflow-y: auto;
+  flex: 1;
+  background: var(--efd-bg, #f6f6f7);
+  min-width: 0;
+}
+
+/* Responsive: ≤1024px the reading pane overlays the list (list is the back
+   target); ≤720px it is a single column pushed by data-active-pane. */
+@media (max-width: 1024px) {
+  .inbox {
+    grid-template-columns: 1fr;
+    position: relative;
+  }
+
+  .read {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+
+  .inbox[data-active-pane='list'] .read {
+    display: none;
+  }
+
+  .inbox[data-active-pane='list'] .list {
+    display: flex;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-frame {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    position: sticky;
+    height: auto;
+    flex-direction: row;
+    gap: 10px;
+    padding: 8px 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--efd-hairline);
+  }
+
+  .rail__logo {
+    margin: 0;
+  }
+
+  .rail__nav {
+    flex-direction: row;
+    width: auto;
+    flex: 1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .rnav.on::before {
+    left: 0;
+    top: auto;
+    bottom: -8px;
+    width: auto;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .rail__spacer {
+    display: none;
+  }
+
+  .rail__foot {
+    flex-direction: row;
+    margin-left: auto;
+  }
+}
+
+/* Reduced motion / no-blur fallback (§8): the solid --efd-material rgba is
+   always the base fill, so text never drops below contrast when blur is off. */
+@media (prefers-reduced-motion: reduce) {
+  .rnav,
+  .read {
+    transition: none;
+  }
+}
+
+/* a small count on a rail icon: things that need a person */
+.rnav { position: relative; }
+.rnav__badge { position: absolute; top: 2px; right: 10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--efd-failed-fg, #c0392b); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--efd-surface, #fff); }

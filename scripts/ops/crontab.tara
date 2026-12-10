@@ -1,0 +1,19 @@
+# TARA cron lines on the rack (server time = IST). Install: crontab -l > old.txt; (cat old.txt; cat crontab.tara) | crontab -
+# Kept in git so the schedule can be rebuilt; backup.sh also saves the live lines every run.
+0 2 * * * /home/shumit/ORCH_NEW/backup.sh
+10 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .cron.lock bash -c 'set -a; source .env; set +a; .venv/bin/python daily_whatsapp_send.py' >> daily_send_cron.log 2>&1
+@reboot sleep 15 && /home/kapil/gmail-mcp-server/start.sh >> /home/kapil/gmail-mcp-server/logs/server.log 2>&1 &
+*/10 * * * * python3 /home/kapil/tara_mirror/mirror_csp_data.py >> /home/kapil/tara_mirror/mirror.log 2>&1
+*/5 * * * * cd /home/shumit/ORCH_NEW/senders && flock -n .email.lock bash -c "set -a; source .env; set +a; .venv/bin/python email_sender.py" >> email_send.log 2>&1
+20 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .daily_email.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_email_send.py" >> daily_email_cron.log 2>&1
+0 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .daily_email.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_email_send.py" >> daily_email_cron.log 2>&1
+*/5 9-18 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .voxbot.lock bash -c "set -a; source .env; set +a; .venv/bin/python voxbot_login_day_send.py" >> login_day_cron.log 2>&1
+0 8,14,20 * * * /home/shumit/ORCH_NEW/backup.sh   # TARA database backup, 3 more times a day (02:00 is the original line)
+50 8 * * * python3 /home/shumit/ORCH_NEW/export_scheme_snapshot.py >> /home/shumit/ORCH_NEW/export_scheme_snapshot.log 2>&1   # TARA: SBI official scheme counts -> ops_feed, before the 09:15 source sync
+0 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .leader_report.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_leader_report.py" >> leader_report_cron.log 2>&1
+30 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .leader_report.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_leader_report.py" >> leader_report_cron.log 2>&1
+0 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind morning" >> rm_mails_cron.log 2>&1
+30 11 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind morning" >> rm_mails_cron.log 2>&1
+5 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind noon" >> rm_mails_cron.log 2>&1
+35 12 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .rm_mails.lock bash -c "set -a; source .env; set +a; .venv/bin/python daily_rm_mails.py --kind noon" >> rm_mails_cron.log 2>&1
+5 9-21/2 * * * cd /home/shumit/ORCH_NEW/senders && flock -n .inbox_watch.lock bash -c "set -a; source .env; set +a; .venv/bin/python inbox_watch.py --send-from 2026-12-08" >> inbox_watch_cron.log 2>&1
