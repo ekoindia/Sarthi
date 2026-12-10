@@ -31,7 +31,7 @@ assume the natural extension of the existing `entities/users` module and REST co
 already used by every other entity in this codebase (`GET,POST /api/v1/users`,
 `POST /api/v1/users/{id}/deactivate`, `DELETE /api/v1/users/{id}` or equivalent) and a
 Team/Users screen reached from Settings, per the prototype. **Before running any scenario
-below, confirm the actual mounted path** (`grep -n "'/api/v1/users" src/server/app.js`, or
+below, confirm the actual mounted path** (`grep -n "'/api/v1/users" apps/server/src/app.js`, or
 the browser Network tab while using the built UI) and substitute it — the pass/fail
 condition in each scenario does not depend on the exact path, only on the response it
 produces.
@@ -207,7 +207,7 @@ active, `standard_user`, `biz_sample`).
 **Expected result:**
 - Settings nav entry is visible for the operator, exactly as before this change.
 - The LLM Provider screen renders with the provider catalog
-  (`src/server/settings/providerCatalog.js`), the save succeeds, and the choice persists
+  (`apps/server/src/settings/providerCatalog.js`), the save succeeds, and the choice persists
   across reload.
 - The screen shows **no** Team/Users content — operator's Settings is unchanged from today.
 
@@ -220,7 +220,7 @@ active, `standard_user`, `biz_sample`).
   ```
   returns `200` with the saved provider, no API key material echoed back.
 - **Regression gate:** re-run (or re-execute manually) the existing settings test suite —
-  `node --test src/server/settings/__tests__/*.test.js` — all pass unmodified.
+  `node --test apps/server/src/settings/__tests__/*.test.js` — all pass unmodified.
 
 ---
 
@@ -508,13 +508,13 @@ concurrently).
 **Steps:**
 1. **Fail-closed check (must refuse to start):**
    ```bash
-   NODE_ENV=production SESSION_SECRET= PORT=3001 node src/server/index.js
+   NODE_ENV=production SESSION_SECRET= PORT=3001 node apps/server/src/index.js
    echo "exit code: $?"
    ```
 2. **Contrast check (must start fine with a real secret — proves this isn't just globally
    broken):**
    ```bash
-   NODE_ENV=production SESSION_SECRET=a-real-random-production-secret PORT=3001 node src/server/index.js &
+   NODE_ENV=production SESSION_SECRET=a-real-random-production-secret PORT=3001 node apps/server/src/index.js &
    sleep 1
    curl -i http://localhost:3001/api/health
    kill %1
@@ -522,7 +522,7 @@ concurrently).
 3. **Dev-mode contrast (documented, intentional fallback — must NOT throw):**
    ```bash
    unset NODE_ENV; unset SESSION_SECRET
-   PORT=3001 node src/server/index.js &
+   PORT=3001 node apps/server/src/index.js &
    sleep 1
    curl -i http://localhost:3001/api/health
    kill %1
@@ -638,10 +638,10 @@ keep its cookie jar as `/tmp/cookie-disposable.txt`).
 **Steps:**
 1. Run the existing auth test suite unmodified:
    ```bash
-   node --test src/server/entities/users/__tests__/loginTenancy.test.js \
-               src/server/entities/users/__tests__/loginRoute.test.js \
-               src/server/__tests__/sessionToken.test.js \
-               src/server/__tests__/sessionEdgeCases.test.js
+   node --test apps/server/src/entities/users/__tests__/loginTenancy.test.js \
+               apps/server/src/entities/users/__tests__/loginRoute.test.js \
+               apps/server/src/__tests__/sessionToken.test.js \
+               apps/server/src/__tests__/sessionEdgeCases.test.js
    ```
 2. Live: log in as `admin@sample-business.example` and `operator@sample-business.example`
    through the browser UI; confirm both land in the correct shell state.
@@ -664,7 +664,7 @@ documented in `auth-api-contract.md` (§1 for login shape, §2 for session shape
 **Steps:**
 1. Run the existing scope-isolation tests:
    ```bash
-   node --test "src/server/**/*.test.js" 2>&1 | tail -40
+   node --test "apps/server/src/**/*.test.js" 2>&1 | tail -40
    ```
 2. Live, as `admin@sample-business.example`: call `GET /api/v1/goals`,
    `GET /api/v1/micro-entrepreneurs`, `POST /api/v1/agent/plan` with a foreign
@@ -744,16 +744,16 @@ standard user can acknowledge plans and submit agent feedback exactly like the a
   role-branching), `docs/specs/auth-api-contract.md`, `docs/architecture/security-scope-isolation.md`,
   `docs/runbooks/first-run-seed.md` (§3.2 for exact seeded credentials used throughout), `README.md`
   (run commands, existing route index). Directly read the live code these scenarios assert
-  against: `src/server/entities/users/controller.js` and `password.js` (confirmed the
+  against: `apps/server/src/entities/users/controller.js` and `password.js` (confirmed the
   scrypt hash format `scrypt$<cost>$<salt>$<hash>` and the anti-enumeration dummy-hash
-  mechanism used in Scenario 11), `migrations/0006_users.sql` (confirmed the `user` table
-  schema, no `password` column, unique-lowercase-email index), `src/server/config.js`
+  mechanism used in Scenario 11), `db/migrations/0006_users.sql` (confirmed the `user` table
+  schema, no `password` column, unique-lowercase-email index), `apps/server/src/config.js`
   (confirmed `sessionSecret()`'s exact fail-closed throw condition and message used
-  verbatim in Scenario 12), `src/server/app.js` and `src/server/entities/businesses/auth.js`
+  verbatim in Scenario 12), `apps/server/src/app.js` and `apps/server/src/entities/businesses/auth.js`
   / `settings/auth.js` (confirmed existing route/gate conventions this doc's assumed
-  `/api/v1/users` paths and `403` envelope follow), `web/src/app/AppShell.tsx` (confirmed
+  `/api/v1/users` paths and `403` envelope follow), `apps/web/src/app/AppShell.tsx` (confirmed
   the `data-testid="nav-settings"` pattern reused in Scenario 3's UI-check), and
-  `web/src/features/plans/**` (confirmed the `data-testid="plan-card-*"`/`plan-detail`
+  `apps/web/src/features/plans/**` (confirmed the `data-testid="plan-card-*"`/`plan-detail`
   testids used in Scenario 17). Confirmed via `git log`/directory listing that the
   user-management CRUD surface and Team/Users screen do not exist in the repo as of this
   date — this document is written as the target contract for that build, per the same

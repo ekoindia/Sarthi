@@ -1,7 +1,7 @@
-# Test Report — Micro-entrepreneurs CRUD (`src/server/entities/microEntrepreneurs/`)
+# Test Report — Micro-entrepreneurs CRUD (`apps/server/src/entities/microEntrepreneurs/`)
 
 **Track:** `track/it1_entities-micro-entrepren`
-**Scope tested:** `src/server/entities/microEntrepreneurs/{handlers,router,db,auth,repository}.js`
+**Scope tested:** `apps/server/src/entities/microEntrepreneurs/{handlers,router,db,auth,repository}.js`
 and `domain/{validation,validationHelpers,serialize,enums}.js` — the CRUD surface for
 `api-contract.md` §2 (`GET/POST /micro-entrepreneurs`, `GET/PATCH/DELETE
 /micro-entrepreneurs/{id}`, `GET /micro-entrepreneurs/by-ref/{external_ref}`).
@@ -23,7 +23,7 @@ uses Node 22's built-ins only (`node:test`, `node:sqlite` via `db.js`'s `getDb`)
 install required:
 
 ```
-node --test "src/server/entities/microEntrepreneurs/__tests__/*.test.js"
+node --test "apps/server/src/entities/microEntrepreneurs/__tests__/*.test.js"
 ```
 
 ## Result summary
@@ -45,8 +45,8 @@ node --test "src/server/entities/microEntrepreneurs/__tests__/*.test.js"
 | # | Criterion | Verdict | Evidence |
 |---|---|---|---|
 | AC1 | "A Business Admin can only create/view/edit Micro-entrepreneurs within their own Business; attempting to reference another Business's `me_code` returns 'not found,' not a permission-revealing error." | **PASS** | `auth.test.js` (`scopeForRow`: cross-Business row → 404 not 403), `http.integration.test.js` ("404 (not 403) when a Business Admin reaches for another Business's ME by id", "Business Admin session is implicitly scoped; cannot list another Business" → 403 on an explicit cross-Business `business_id` query). **Added this run:** "403 when a Business Admin tries to create a ME under another Business" (write-path enforcement, api-contract §0.2's "never silently overridden or ignored") and "404 (not found) when looking up another Business's me_code by-ref" (closes the by-ref/`me_code` half of AC1's wording specifically, not just id-based access). |
-| AC2 | "Creating a Micro-entrepreneur with `sms_consent=true` and no valid phone number is rejected with a clear validation error, both in manual form and bulk upload." | **PASS (manual-form half only — see note)** | `validation.test.js` (`sms_opt_in=true` + no `phone_e164` → `phone_e164` field error; same for `email_opt_in`/`email`; invalid E.164 format rejected), `http.integration.test.js` ("422 when creating with sms_opt_in=true and no phone"). **Note:** the *bulk-upload* half of this AC is out of scope for this track — bulk upload for all five entities is a separate, already-existing shared module (`src/server/bulk/`, with its own `__tests__/microEntrepreneur.test.js`), not part of the CRUD endpoints built here. This track's job (per the requirement — "CRUD endpoints... one per entity") is the manual-form half, which is what was verified. |
-| AC3 | "Bulk-uploading an update row with a blank `tier` cell does not clear a previously-set tier value; uploading `__CLEAR__` does." | **N/A for this track** | Bulk upload is not part of this track's scope (see AC2 note) — no `bulk-upload` route exists in `router.js`/`handlers.js`, by design. The equivalent JSON-side semantics *are* covered here: `validation.test.js` confirms an **omitted** PATCH field leaves the value unchanged while an **explicit `null`** clears it (api-contract §0.7's JSON-Merge-Patch analogue of the CSV `__CLEAR__` sentinel), but the CSV-specific behavior belongs to and is tested in `src/server/bulk`. |
+| AC2 | "Creating a Micro-entrepreneur with `sms_consent=true` and no valid phone number is rejected with a clear validation error, both in manual form and bulk upload." | **PASS (manual-form half only — see note)** | `validation.test.js` (`sms_opt_in=true` + no `phone_e164` → `phone_e164` field error; same for `email_opt_in`/`email`; invalid E.164 format rejected), `http.integration.test.js` ("422 when creating with sms_opt_in=true and no phone"). **Note:** the *bulk-upload* half of this AC is out of scope for this track — bulk upload for all five entities is a separate, already-existing shared module (`apps/server/src/bulk/`, with its own `__tests__/microEntrepreneur.test.js`), not part of the CRUD endpoints built here. This track's job (per the requirement — "CRUD endpoints... one per entity") is the manual-form half, which is what was verified. |
+| AC3 | "Bulk-uploading an update row with a blank `tier` cell does not clear a previously-set tier value; uploading `__CLEAR__` does." | **N/A for this track** | Bulk upload is not part of this track's scope (see AC2 note) — no `bulk-upload` route exists in `router.js`/`handlers.js`, by design. The equivalent JSON-side semantics *are* covered here: `validation.test.js` confirms an **omitted** PATCH field leaves the value unchanged while an **explicit `null`** clears it (api-contract §0.7's JSON-Merge-Patch analogue of the CSV `__CLEAR__` sentinel), but the CSV-specific behavior belongs to and is tested in `apps/server/src/bulk`. |
 | AC4 | "Deactivating a Micro-entrepreneur does not delete their historical Achievement or plan history; it stops future plan generation for them." | **PASS (storage half)** | `repository.test.js` ("softDelete sets status=inactive and deleted_at, but the row remains readable"), `http.integration.test.js` ("Soft-deleted row is still readable... functional-spec §2.5 AC4" — DELETE returns `status:'inactive'` + non-null `deleted_at`, and a subsequent GET still returns 200, not 404). The "stops future plan generation" half depends on the agent-planning track (§5/§7) reading `status`, which is outside this CRUD track's code — not exercised here, consistent with `db-schema`'s test-report precedent of scoping ACs to what the track's own code claims. |
 | AC5 | "Two different Businesses can each have a Micro-entrepreneur with the same `me_code` value without collision (uniqueness is Business-scoped, not global)." | **PASS** | `repository.test.js` ("external_ref uniqueness is scoped per Business, not global" — same `external_ref` in two Businesses both succeed; `findByExternalRef` correctly scopes lookups per Business). |
 
@@ -81,7 +81,7 @@ access and list-scoping, but not for the write path or for the `me_code`
 ## Explicitly out of scope (by design, not a gap)
 
 - **Bulk upload** (AC2's bulk half, all of AC3) — built and tested separately in
-  `src/server/bulk/` (`__tests__/microEntrepreneur.test.js`), not part of this CRUD track.
+  `apps/server/src/bulk/` (`__tests__/microEntrepreneur.test.js`), not part of this CRUD track.
 - **e2e/browser tests** — no UI exists for this track; the HTTP-level integration tests
   above are the practical equivalent for a pure API surface. No Playwright spec was
   written since there is no UI flow to drive (a spec that only hits raw HTTP endpoints
@@ -96,7 +96,7 @@ access and list-scoping, but not for the write path or for the `me_code`
 request/response cycles against a real in-memory SQLite DB) — all 48 pass, covering
 functional-spec §2.5 AC1, AC2 (manual-form half), AC4 (storage half), and AC5 in full.
 
-**Unproven:** AC2's bulk-upload half and all of AC3 (both live in `src/server/bulk`, a
+**Unproven:** AC2's bulk-upload half and all of AC3 (both live in `apps/server/src/bulk`, a
 different track — not re-verified here). AC4's "stops future plan generation" half
 (depends on the agent-planning track reading `status`, code not present here). Anything
 requiring a running app-shell/server process, a real auth/session system (S1, not yet

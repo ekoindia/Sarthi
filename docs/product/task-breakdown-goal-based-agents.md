@@ -17,29 +17,29 @@ re-reading the actual repo state, not just quoting the PRD/coverage plan. Two th
 changed since `docs/specs/coverage-completion-plan.md` was dated (2026-07-26):
 
 - The **SECURITY** fix it names as a blocker for COV-08/09 has **already landed**:
-  `src/server/agent/router.js` now contains `resolveScopeBusinessId` implementing the
+  `apps/server/src/agent/router.js` now contains `resolveScopeBusinessId` implementing the
   deny-by-default rules (a)–(d) from `docs/architecture/security-scope-isolation.md` §3, and
-  `src/server/agent/__tests__/router-scope.test.js` already exists implementing T1–T5.
+  `apps/server/src/agent/__tests__/router-scope.test.js` already exists implementing T1–T5.
   **Do not re-do this fix.** T-COV-08/09 below are re-scoped to close only what's still
   actually open (the dashboard piece, C9).
 - COV-01 (audit log) and part of COV-02 (growth-% baseline test file, `validation.js`
   wiring) already have test files in the repo
-  (`src/server/entities/businesses/__tests__/auditLog.test.js`,
-  `src/server/entities/goals/__tests__/growthPctBaseline.test.js`). **COV-02 is only
+  (`apps/server/src/entities/businesses/__tests__/auditLog.test.js`,
+  `apps/server/src/entities/goals/__tests__/growthPctBaseline.test.js`). **COV-02 is only
   partially done** — no migration adds `baseline_mode`/`growth_pct` columns yet (grepped
-  `migrations/*.sql`, zero hits), so the test file's DB-backed assertions cannot pass yet.
+  `db/migrations/*.sql`, zero hits), so the test file's DB-backed assertions cannot pass yet.
   Task T-COV-02 below is re-scoped to just the missing migration + wiring.
 - COV-04 (goal delete confirm), COV-05 (Goal detail dimensions), COV-06 (review-queue
   default filter — confirmed still `unacknowledgedOnly: false` in
-  `web/src/features/plans/components/ReviewQueue.tsx:15`), COV-07 (Product/Activity
+  `apps/web/src/features/plans/components/ReviewQueue.tsx:15`), COV-07 (Product/Activity
   deactivation confirmation), and bulk-module mounting (COV-11) are all **confirmed still
   open** by direct grep/read on 2026-07-28.
-- `src/server/adapters.js` is already reachable (via `payments.js`/`messaging.js`, per
+- `apps/server/src/adapters.js` is already reachable (via `payments.js`/`messaging.js`, per
   `docs/architecture/current-state-map.md` §3.1) — the WIRING blocker for COV-10 is scoped to the agent
   engine actually reading real SQL data (already true — `hydrateStore` in `router.js`
   reads real tables) plus the missing Call-exclusion/paused-goal integration test itself.
-  The WIRING blocker for COV-11 is real: `src/server/bulk/` is built and unit-tested but
-  **not** `require`d anywhere in `src/server/app.js` (grepped, zero hits) — genuinely
+  The WIRING blocker for COV-11 is real: `apps/server/src/bulk/` is built and unit-tested but
+  **not** `require`d anywhere in `apps/server/src/app.js` (grepped, zero hits) — genuinely
   unmounted.
 
 Every task below cites the file(s)/evidence it is grounded in. Builders should still
@@ -57,7 +57,7 @@ own — it is a acceptance gate every task below must be checked against before 
 
 - No task may introduce a code path where an omitted/null `businessId` resolves to "all
   businesses" or "all tenants."
-- No task may weaken `resolveScopeBusinessId` (`src/server/agent/router.js`) or the
+- No task may weaken `resolveScopeBusinessId` (`apps/server/src/agent/router.js`) or the
   equivalent per-entity scoping (`entities/*/auth.js`) to make wiring/seeding easier.
 - Any task that adds a new endpoint or UI surface reading business-scoped data must state,
   in its acceptance criteria, how that surface is scoped and must be checked against this
@@ -73,18 +73,18 @@ own — it is a acceptance gate every task below must be checked against before 
 
 #### T-AUTH-01 — Add `user` credential table + password hashing helper
 **Concern:** Persist real, verifiable credentials. Today no `user`/credential table exists
-anywhere in the schema (confirmed: grepped all of `migrations/*.sql`).
+anywhere in the schema (confirmed: grepped all of `db/migrations/*.sql`).
 **Files:**
-- New `migrations/0006_users.sql` — `user` table: `id`, `business_id` (nullable —
+- New `db/migrations/0006_users.sql` — `user` table: `id`, `business_id` (nullable —
   NULL for `operator`, set for `business_admin`), `role` (`operator` | `business_admin`,
   reuse `auth.js`'s `ROLES`), `email` (unique), `password_hash`, `password_salt` (if not
   using a self-salting scheme), `created_at`, `created_by`, `updated_at`, `updated_by`.
-- New `src/server/entities/users/password.js` — hash/verify using `node:crypto`
+- New `apps/server/src/entities/users/password.js` — hash/verify using `node:crypto`
   `scrypt` (matches the zero-new-dependency posture already used by
-  `src/server/secrets.js`'s AES-GCM design in `docs/architecture/llm-provider-architecture.md` §4).
+  `apps/server/src/secrets.js`'s AES-GCM design in `docs/architecture/llm-provider-architecture.md` §4).
 **Acceptance criteria:**
 - Migration applies cleanly on a fresh DB and is idempotent per the existing
-  `_migrations` mechanism (matches `migrations/0001_init.sql`'s stated contract).
+  `_migrations` mechanism (matches `db/migrations/0001_init.sql`'s stated contract).
 - `password.js` exports `hash(plaintext) -> {hash, salt}` (or a self-salting scrypt
   string) and `verify(plaintext, hash) -> boolean`; a unit test proves a correct
   password verifies true, an incorrect one verifies false, and the stored hash is never
@@ -94,9 +94,9 @@ anywhere in the schema (confirmed: grepped all of `migrations/*.sql`).
 
 #### T-AUTH-02 — `POST /api/v1/login` verifies credentials against the `user` table
 **Concern:** Replace the self-declared-role session mint with real verification.
-**Files:** `src/server/app.js` (replace/extend the existing `/api/login` block,
-`app.js:107-121`), new `src/server/entities/users/repository.js` (lookup by email),
-reuses `src/server/auth.js`'s existing `createSession` unchanged.
+**Files:** `apps/server/src/app.js` (replace/extend the existing `/api/login` block,
+`app.js:107-121`), new `apps/server/src/entities/users/repository.js` (lookup by email),
+reuses `apps/server/src/auth.js`'s existing `createSession` unchanged.
 **Acceptance criteria:**
 - `POST /api/v1/login` with `{email, password}` matching a seeded/created user returns
   `200` and a session cookie whose `role`/`businessId` come from the **stored user row**,
@@ -108,13 +108,13 @@ reuses `src/server/auth.js`'s existing `createSession` unchanged.
 - The old `POST /api/login` route (mints from caller-supplied role/businessId) is
   removed, not left dual-mounted alongside the new `/api/v1/login` — the PRD requires no
   parallel session format/mint path.
-- Test file: `src/server/__tests__/loginRoute.test.js` (or alongside `entities/users/`)
+- Test file: `apps/server/src/__tests__/loginRoute.test.js` (or alongside `entities/users/`)
   covering both the success and failure cases above.
 **dependsOn:** T-AUTH-01.
 
 #### T-AUTH-03 — `GET /api/v1/session` + `POST /api/v1/logout`
 **Concern:** Expose current-session read and explicit sign-out at the new versioned paths.
-**Files:** `src/server/app.js` (add `/api/v1/session`, `/api/v1/logout`; the existing
+**Files:** `apps/server/src/app.js` (add `/api/v1/session`, `/api/v1/logout`; the existing
 `/api/me` and `/api/logout` at `app.js:122-132` can be kept as deprecated aliases or
 removed — builder's call, but the new paths are what the frontend task depends on).
 **Acceptance criteria:**
@@ -141,8 +141,8 @@ removed — builder's call, but the new paths are what the frontend task depends
 (the existing `router-scope.test.js` already proves the resolver logic via injected
 `x-test-auth`; this task proves the same boundary holds through the new login seam so the
 new seam is not a bypass).
-**Files:** New `src/server/__tests__/loginTenancy.test.js` (or under
-`src/server/entities/users/__tests__/`).
+**Files:** New `apps/server/src/__tests__/loginTenancy.test.js` (or under
+`apps/server/src/entities/users/__tests__/`).
 **Acceptance criteria:**
 - Seeds two businesses (`biz-A`, `biz-B`), a `business_admin` user for `biz-A`, and an
   `operator` user, via T-AUTH-01's schema — real rows, not injected actors.
@@ -167,7 +167,7 @@ new seam is not a bypass).
 
 #### T-LOGIN-UI-01 — Login screen component
 **Concern:** A login form, isolated from the shell wiring.
-**Files:** New `web/src/app/LoginPage.tsx` (+ `web/src/app/login.css` if needed).
+**Files:** New `apps/web/src/app/LoginPage.tsx` (+ `apps/web/src/app/login.css` if needed).
 **Acceptance criteria:**
 - Renders email + password fields and a submit button (`data-testid="login-email"`,
   `login-password`, `login-submit`).
@@ -175,7 +175,7 @@ new seam is not a bypass).
   (`POST /api/v1/login`) with `{email, password}`; on success calls an `onSuccess`
   callback prop (kept decoupled from routing — the shell wires navigation).
 - On failure (401), shows an inline error message and does not navigate.
-- Component test: `web/src/app/__tests__/LoginPage.test.tsx` — submit with mocked
+- Component test: `apps/web/src/app/__tests__/LoginPage.test.tsx` — submit with mocked
   fetch success → `onSuccess` called; submit with mocked 401 → error shown, `onSuccess`
   not called.
 **dependsOn:** T-AUTH-02 (needs the real `/api/v1/login` contract to build against —
@@ -184,10 +184,10 @@ against the documented contract and only needs the real endpoint for integration
 this task's own tests).
 
 #### T-LOGIN-UI-02 — Replace hard-coded `useShellSession()` with real `GET /api/v1/session`
-**Concern:** `web/src/app/session.ts`'s `useShellSession()` (currently returns
+**Concern:** `apps/web/src/app/session.ts`'s `useShellSession()` (currently returns
 `DEFAULT_SESSION` = hard-coded `Platform Operator`, `session.ts:26-36`) must fetch and
 reflect the real session.
-**Files:** `web/src/app/session.ts` (rewrite `useShellSession` as a hook that calls
+**Files:** `apps/web/src/app/session.ts` (rewrite `useShellSession` as a hook that calls
 `GET /api/v1/session` and holds it in state; the `toEntitiesSession`/`toSettingsViewer`/
 `toPlansViewer` adapters at `session.ts:39-56` are unchanged per the PRD's explicit
 non-goal of touching `AppShell`'s adapter logic).
@@ -196,7 +196,7 @@ non-goal of touching `AppShell`'s adapter logic).
   resolves, then the real `{role, businessId, businessName, userName}` — no code path
   falls back to `DEFAULT_SESSION` silently on error (PRD §4(b) success criterion:
   "does not silently fall back to the old hard-coded default").
-- A component test (`web/src/app/__tests__/session.test.ts`) mocks the session fetch and
+- A component test (`apps/web/src/app/__tests__/session.test.ts`) mocks the session fetch and
   asserts the hook's returned value matches the mocked response, and asserts a fetch
   error does not resolve to the old `Platform Operator` shape.
 - The hard-coded `DEFAULT_SESSION` constant is removed from the shipped path (deleted or
@@ -207,9 +207,9 @@ non-goal of touching `AppShell`'s adapter logic).
 **Concern:** Wire T-LOGIN-UI-01/02 into `AppShell.tsx` — redirect unauthenticated
 visitors to login, add a sign-out control, keep every existing route/adapter call
 unchanged per the PRD's explicit non-goal of redesigning the shell.
-**Files:** `web/src/app/AppShell.tsx` (add the login route + a guard around the existing
+**Files:** `apps/web/src/app/AppShell.tsx` (add the login route + a guard around the existing
 `<Routes>` block at `AppShell.tsx:53-77`; add a sign-out button in the `<header>` at
-`AppShell.tsx:32-50`), `web/src/main.tsx` (if the login route needs to sit outside the
+`AppShell.tsx:32-50`), `apps/web/src/main.tsx` (if the login route needs to sit outside the
 authenticated shell).
 **Acceptance criteria:**
 - Visiting any shell route while `useShellSession()` resolves to "unauthenticated" (per
@@ -231,7 +231,7 @@ authenticated shell).
 
 #### T-SEED-01 — Seed script: sample business, business_admin, partners, products, goals
 **Concern:** A fresh install has real data to log in and look at.
-**Files:** New `src/server/seed.js` (or `tools/seed.js`, matching the existing
+**Files:** New `apps/server/src/seed.js` (or `tools/seed.js`, matching the existing
 `tools/build-check.js` convention), wired to a new `npm run seed` script in
 `package.json`.
 **Acceptance criteria:**
@@ -245,7 +245,7 @@ authenticated shell).
   pace/progress status is non-trivial (not all-zero) — needed for T-E2E-01 to have
   something meaningful to plan against.
 - Re-running the script against an already-seeded DB is idempotent — a test
-  (`src/server/__tests__/seed.test.js`) runs the seed function twice and asserts row
+  (`apps/server/src/__tests__/seed.test.js`) runs the seed function twice and asserts row
   counts for the sample business/admin/goals do not double.
 - If an `operator` sample credential is also seeded, it is clearly labeled as a
   dev/sample credential (PRD §4(c) last bullet) and — per the cross-cutting invariant in
@@ -266,8 +266,8 @@ unambiguous.
 #### T-COV-01 — Verify/complete audit log on Business permission denial
 **Trace ref:** C1 / COV-01. **Concern:** §1.6 AC2 — a denied write to a Business is
 logged.
-**Files:** `src/server/entities/businesses/auth.js`,
-`src/server/entities/businesses/__tests__/auditLog.test.js` (already exists — verify it
+**Files:** `apps/server/src/entities/businesses/auth.js`,
+`apps/server/src/entities/businesses/__tests__/auditLog.test.js` (already exists — verify it
 passes against current code; extend if the audit write itself isn't actually wired yet).
 **Acceptance criteria:**
 - Every 403 from `businesses/auth.js` writes a `permission_denied` audit record
@@ -282,14 +282,14 @@ new-from-scratch, since the test file already exists).
 **Trace ref:** C2 / COV-02. **Concern:** §4.7 AC1 — a Monthly goal with
 `baseline_mode=growth_pct` and no prior period is rejected or falls back to Absolute
 with a warning.
-**Files:** New `migrations/0007_goal_baseline_mode.sql` (add `baseline_mode`,
+**Files:** New `db/migrations/0007_goal_baseline_mode.sql` (add `baseline_mode`,
 `growth_pct` columns to `goal` — confirmed absent from every existing migration file by
-grep), `src/server/entities/goals/validation.js`, the existing
-`src/server/entities/goals/__tests__/growthPctBaseline.test.js` (already exists —
+grep), `apps/server/src/entities/goals/validation.js`, the existing
+`apps/server/src/entities/goals/__tests__/growthPctBaseline.test.js` (already exists —
 re-target its assertions at the new columns once they exist).
 **Acceptance criteria:**
 - Migration adds the two columns without altering any existing shipped migration file
-  (per `migrations/0001_init.sql`'s stated "never edit after shipped" rule).
+  (per `db/migrations/0001_init.sql`'s stated "never edit after shipped" rule).
 - `validation.js` implements: `baseline_mode=growth_pct` with no prior period → reject
   with a field error, or fall back to `absolute` with a warning surfaced in the response
   body (pick one per the coverage plan's original closing action and document the choice
@@ -301,9 +301,9 @@ re-target its assertions at the new columns once they exist).
 #### T-COV-03 — Goal auto-expire sweep
 **Trace ref:** C3 / COV-03. **Concern:** §4.7 AC2 — a One-time goal auto-transitions to
 `Expired` the day after its deadline, without manual action.
-**Files:** New function in `src/server/entities/goals/` (e.g. `expire.js`,
+**Files:** New function in `apps/server/src/entities/goals/` (e.g. `expire.js`,
 `expireOverdueGoals(db, asOf)`), new test under
-`src/server/entities/goals/__tests__/`.
+`apps/server/src/entities/goals/__tests__/`.
 **Acceptance criteria:**
 - `expireOverdueGoals(db, asOf)` flips `status` to `expired` for every One-time goal
   whose `due_date < asOf` and is not already `expired`/`achieved`.
@@ -318,9 +318,9 @@ re-target its assertions at the new columns once they exist).
 **Trace ref:** C4 / COV-04. **Concern:** §4.7 CC3 — deactivating a Goal with an
 in-flight agent plan surfaces a dependent-count confirmation, never silently orphans the
 plan.
-**Files:** `src/server/entities/goals/controller.js` (`remove()` — confirmed today it
+**Files:** `apps/server/src/entities/goals/controller.js` (`remove()` — confirmed today it
 takes no `confirm` parameter and unconditionally soft-deletes), new test in
-`src/server/entities/goals/__tests__/`.
+`apps/server/src/entities/goals/__tests__/`.
 **Acceptance criteria:**
 - Port the Businesses `confirmation_required`/`dependents`/`confirm=true` pattern
   (already proven in `entities/businesses/`) into Goals' `remove()`.
@@ -332,10 +332,10 @@ takes no `confirm` parameter and unconditionally soft-deletes), new test in
 #### T-COV-05 — Goal detail view surfaces all five measurable dimensions
 **Trace ref:** C5 / COV-05. **Concern:** §4.7 AC6 — Metric, Target, Unit,
 Period/Deadline, Baseline shown together.
-**Files:** `web/src/features/entities/goals/GoalsPage.tsx` (the list row's `fmt()`
+**Files:** `apps/web/src/features/entities/goals/GoalsPage.tsx` (the list row's `fmt()`
 helper only formats `progress_value`/`target_value`/`unit` today — confirmed no Metric
 label, Baseline, or Deadline rendered per row, and no separate detail component exists),
-new `web/src/features/entities/goals/__tests__/GoalsPage.test.tsx`.
+new `apps/web/src/features/entities/goals/__tests__/GoalsPage.test.tsx`.
 **Acceptance criteria:**
 - Each goal row (or a detail expansion) renders all five dimensions together: Metric,
   Target, Unit, Period/Deadline, Baseline — visually grouped, not scattered across
@@ -348,16 +348,16 @@ new `web/src/features/entities/goals/__tests__/GoalsPage.test.tsx`.
 **Trace ref:** C6 / COV-06. **Concern:** §6.7 AC1 — default review queue shows
 unacknowledged plans first; the queue's own copy already claims this but the code
 contradicts it.
-**Files:** `web/src/features/plans/components/ReviewQueue.tsx` (confirmed today:
+**Files:** `apps/web/src/features/plans/components/ReviewQueue.tsx` (confirmed today:
 `DEFAULT_FILTERS.unacknowledgedOnly` is `false` at line 15, while line 91's copy says
 "default-filtered to unacknowledged" — still true as of 2026-07-28), new
-`web/src/features/plans/__tests__/ReviewQueue.test.tsx`.
+`apps/web/src/features/plans/__tests__/ReviewQueue.test.tsx`.
 **Acceptance criteria:**
 - `DEFAULT_FILTERS.unacknowledgedOnly` is `true`.
 - New test asserts a freshly-mounted `ReviewQueue` (no filter interaction) requests
   `acknowledged: false` in its initial params — this is the specific regression the
   coverage plan flags as currently uncaught (no test file existed under
-  `web/src/features/plans/` before this task).
+  `apps/web/src/features/plans/` before this task).
 - This is a one-line fix plus a test — the smallest task in this set; do not scope-creep
   into other `ReviewQueue` behavior.
 **dependsOn:** none.
@@ -365,14 +365,14 @@ contradicts it.
 #### T-COV-07 — Product/Activity deactivation confirmation
 **Trace ref:** C7 / COV-07. **Concern:** §3.5 AC3 — deactivating a Product/Activity with
 ≥1 active Goal referencing it shows a confirmation listing the affected Goal count.
-**Files:** `web/src/features/entities/productsActivities/ProductsActivitiesPage.tsx`,
-new test under `web/src/features/entities/productsActivities/__tests__/`.
+**Files:** `apps/web/src/features/entities/productsActivities/ProductsActivitiesPage.tsx`,
+new test under `apps/web/src/features/entities/productsActivities/__tests__/`.
 **Acceptance criteria:**
 - The backend already returns a dependent count on deactivation attempts (per the
   coverage plan's evidence — confirm this is still true for the products entity, since
   it mirrors Businesses' server-side pattern); if it is not yet returned, add it using
   the same `confirmation_required`/`dependents` shape as T-COV-04, scoped to
-  `src/server/entities/productsActivities/` (or `entities/products/`, matching the
+  `apps/server/src/entities/productsActivities/` (or `entities/products/`, matching the
   actual directory found in the repo — confirm the exact path before starting).
 - The UI shows a confirmation dialog listing the affected Goal count before committing a
   deactivation, and only proceeds on explicit confirm.
@@ -386,12 +386,12 @@ likely UI-only per the coverage plan's original evidence).
 **Concern:** With the SECURITY fix already landed in `router.js` +
 `router-scope.test.js` (confirmed present on 2026-07-28 — **do not re-implement**), the
 remaining open piece is specifically the **dashboard** surface (C9):
-`web/src/features/dashboard/DashboardPage.tsx:33` computes its business filter
+`apps/web/src/features/dashboard/DashboardPage.tsx:33` computes its business filter
 client-side from `session.role`, and no test file exists under
-`web/src/features/dashboard/` to prove the server independently rejects a forged
+`apps/web/src/features/dashboard/` to prove the server independently rejects a forged
 `business_id`.
-**Files:** `web/src/features/dashboard/DashboardPage.tsx`, new
-`web/src/features/dashboard/__tests__/DashboardPage.test.tsx`, and — only if the
+**Files:** `apps/web/src/features/dashboard/DashboardPage.tsx`, new
+`apps/web/src/features/dashboard/__tests__/DashboardPage.test.tsx`, and — only if the
 dashboard's server-side data endpoint does not already route through
 `resolveScopeBusinessId` or an equivalent entity-scoped check — the relevant dashboard
 data route.
@@ -403,11 +403,11 @@ data route.
 - Client-side: `DashboardPage.test.tsx` asserts a `business_admin` session's request
   never sends an unscoped filter (i.e. always includes its own `business_id`, never
   omits it hoping the server defaults correctly).
-- This task explicitly does **not** touch `src/server/agent/router.js`'s
+- This task explicitly does **not** touch `apps/server/src/agent/router.js`'s
   `resolveScopeBusinessId` — that work is done. Re-verify by reading the current file
   before starting to confirm this remains true.
 **dependsOn:** none (the SECURITY prerequisite is already satisfied — confirm this by
-re-reading `src/server/agent/router.js` before starting, since the coverage plan's
+re-reading `apps/server/src/agent/router.js` before starting, since the coverage plan's
 original text still describes it as blocked).
 
 #### T-COV-10 — Agent enforcement against real SQL-backed data (Call-exclusion, paused-goal exclusion)
@@ -416,7 +416,7 @@ Business's `default_channels_allowed` prevents the agent from ever selecting Cal
 §4.7 AC5 (pausing a Goal immediately removes it from the agent's active planning set) —
 both need to be proven against the **real** SQL-backed store, not just the
 `InMemoryDataStore` fixture.
-**Files:** New integration test in `src/server/agent/__tests__/`, e.g.
+**Files:** New integration test in `apps/server/src/agent/__tests__/`, e.g.
 `realStoreEnforcement.test.js`.
 **Acceptance criteria:**
 - Creates a Business with `call` excluded from `default_channels_allowed` via the real
@@ -432,16 +432,16 @@ both need to be proven against the **real** SQL-backed store, not just the
 **dependsOn:** none (re-scoped from the coverage plan's original "blocked on WIRING" —
 the wiring it needed is already present).
 
-#### T-COV-11 — Mount `src/server/bulk/` on a real route + end-to-end partial-commit test
+#### T-COV-11 — Mount `apps/server/src/bulk/` on a real route + end-to-end partial-commit test
 **Trace ref:** C14 / COV-11. **Concern:** §10 CC2 — no bulk upload ever partially
-commits a row — proven at the unit level (`src/server/bulk/__tests__/importBatch.test.js`)
-but unreachable from the running app because `src/server/app.js` never `require`s
+commits a row — proven at the unit level (`apps/server/src/bulk/__tests__/importBatch.test.js`)
+but unreachable from the running app because `apps/server/src/app.js` never `require`s
 `./bulk` (confirmed by grep, zero hits, still true 2026-07-28).
-**Files:** `src/server/app.js` (mount a `POST .../bulk-upload` route, wired through
-`src/server/bulk/index.js`'s existing exports), new
-`src/server/__tests__/bulkIntegration.test.js`.
+**Files:** `apps/server/src/app.js` (mount a `POST .../bulk-upload` route, wired through
+`apps/server/src/bulk/index.js`'s existing exports), new
+`apps/server/src/__tests__/bulkIntegration.test.js`.
 **Acceptance criteria:**
-- `src/server/app.js` requires and mounts `./bulk` on a real HTTP route, guarded by the
+- `apps/server/src/app.js` requires and mounts `./bulk` on a real HTTP route, guarded by the
   same auth/scoping pattern every other entity route uses (business-scoped — this new
   route must be checked against the §0 cross-cutting invariant explicitly, since it's a
   new surface).
@@ -466,8 +466,8 @@ provider configured in Settings → a `business_admin` plans a seeded goal → t
 appears in the Plans UI scoped to that business → today's `.md` export includes it.
 **Files:** Likely no new files if every prerequisite lands cleanly — this task is a
 **verification + targeted fix** task, not a build-from-scratch task. Candidate touch
-points if a link is found broken: `src/server/agent/router.js` (plan-trigger endpoint),
-`web/src/features/plans/` (plan list fetch/scoping), `src/server/agent/export/` (daily
+points if a link is found broken: `apps/server/src/agent/router.js` (plan-trigger endpoint),
+`apps/web/src/features/plans/` (plan list fetch/scoping), `apps/server/src/agent/export/` (daily
 export assembly).
 **Acceptance criteria:**
 - With `claude_cli` ("Claude Subscription") selected as the provider in Settings (the
@@ -527,7 +527,7 @@ Wave 6 (depends on T-AUTH-02/03, T-LOGIN-UI-03, T-SEED-01 — runs last):
   of them touch `auth.js`, `session.ts`, or the new `user` table.
 - Within Wave 1, `T-COV-08/09` explicitly does **not** wait on anything further — the
   coverage plan's original "blocked on SECURITY" note is stale (see the re-grounding
-  note in §0); re-verify this against `src/server/agent/router.js` before starting.
+  note in §0); re-verify this against `apps/server/src/agent/router.js` before starting.
 - T-SEC-01 (the mandatory tenancy proof through the real login path) must land no later
   than T-E2E-01 starts, since a broken tenancy boundary would make T-E2E-01's
   cross-business scoping check meaningless. It is placed in Wave 3 for this reason, not
@@ -576,24 +576,24 @@ Wave 6 (depends on T-AUTH-02/03, T-LOGIN-UI-03, T-SEED-01 — runs last):
   `docs/specs/coverage-completion-plan.md`, `docs/architecture/security-scope-isolation.md`,
   `docs/architecture/current-state-map.md`, `docs/architecture/llm-provider-architecture.md` in full for context.
   Directly re-read against current repo state (2026-07-28) and confirmed with
-  grep/read: `src/server/auth.js`, the login/logout/me routes in `src/server/app.js`
-  (`app.js:104-132`), `web/src/app/session.ts`, `web/src/app/AppShell.tsx`,
-  `migrations/*.sql` (all 5 files — no `user`/credential table, no `baseline_mode`/
-  `growth_pct` columns), `src/server/agent/router.js` in full (confirmed
+  grep/read: `apps/server/src/auth.js`, the login/logout/me routes in `apps/server/src/app.js`
+  (`app.js:104-132`), `apps/web/src/app/session.ts`, `apps/web/src/app/AppShell.tsx`,
+  `db/migrations/*.sql` (all 5 files — no `user`/credential table, no `baseline_mode`/
+  `growth_pct` columns), `apps/server/src/agent/router.js` in full (confirmed
   `resolveScopeBusinessId` and the deny-by-default rules are **already implemented**,
   contradicting the coverage plan's "blocked on SECURITY" framing for COV-08/09),
-  `src/server/agent/__tests__/router-scope.test.js` (confirmed exists and covers
-  T1–T5), `src/server/entities/businesses/__tests__/auditLog.test.js` (exists),
-  `src/server/entities/goals/__tests__/growthPctBaseline.test.js` (exists, but
-  DB-backed columns don't exist yet), `src/server/entities/goals/controller.js`
-  (confirmed no confirm/dependents logic), `web/src/features/plans/components/
+  `apps/server/src/agent/__tests__/router-scope.test.js` (confirmed exists and covers
+  T1–T5), `apps/server/src/entities/businesses/__tests__/auditLog.test.js` (exists),
+  `apps/server/src/entities/goals/__tests__/growthPctBaseline.test.js` (exists, but
+  DB-backed columns don't exist yet), `apps/server/src/entities/goals/controller.js`
+  (confirmed no confirm/dependents logic), `apps/web/src/features/plans/components/
   ReviewQueue.tsx` (confirmed `unacknowledgedOnly: false` still present at line 15),
-  `web/src/features/dashboard/` (confirmed no `__tests__/` directory),
-  `web/src/features/entities/goals/GoalsPage.tsx`/`__tests__/` (confirmed only
+  `apps/web/src/features/dashboard/` (confirmed no `__tests__/` directory),
+  `apps/web/src/features/entities/goals/GoalsPage.tsx`/`__tests__/` (confirmed only
   `GoalForm.test.tsx` exists, no page-level dimension test),
-  `web/src/features/entities/productsActivities/` (confirmed only
-  `ProductActivityForm.test.tsx` exists), `src/server/bulk/` full file listing and
-  confirmed `app.js` never `require`s it, and `src/server/entities/goals/__tests__/`
+  `apps/web/src/features/entities/productsActivities/` (confirmed only
+  `ProductActivityForm.test.tsx` exists), `apps/server/src/bulk/` full file listing and
+  confirmed `app.js` never `require`s it, and `apps/server/src/entities/goals/__tests__/`
   full listing. Wrote `docs/product/task-breakdown-goal-based-agents.md` with 20 tasks across
   six areas, explicit acceptance criteria, `dependsOn` wiring, a sequencing summary, and
   a coverage-gap quick-reference table cross-checked against directly-observed repo

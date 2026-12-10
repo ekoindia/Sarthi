@@ -5,7 +5,7 @@
 //
 // It ALSO runs a true reachability scan (docs/architecture/module-wiring.md §4): every non-test source
 // module under src/ must be reachable by following require() edges from the process entry
-// (src/server/index.js). This is the regression guard for Verify-gate finding #2 — a new
+// (apps/server/src/index.js). This is the regression guard for Verify-gate finding #2 — a new
 // module built but never mounted fails the build here instead of silently shipping as an
 // orphan the running app doesn't contain.
 
@@ -16,12 +16,12 @@ const ROOT = path.join(__dirname, '..');
 
 // --- Reachability scan: walk require() edges from the entry and diff against src/. ------
 function reachabilityOrphans() {
-  const ENTRY = path.join(ROOT, 'src/server/index.js');
+  const ENTRY = path.join(ROOT, 'apps/server/src/index.js');
   const SRC = path.join(ROOT, 'src');
 
   // Every non-test .js under src/, excluding test files and served client assets:
   //   *.test.js / __tests__/*  → run by the test runner, not the app entry.
-  //   src/server/public/*      → browser assets served over HTTP + loaded from index.html,
+  //   apps/server/src/public/*      → browser assets served over HTTP + loaded from index.html,
   //                              reachable through the static route, never via require().
   const allSrc = [];
   (function walk(dir) {
@@ -66,14 +66,14 @@ function reachabilityOrphans() {
   return allSrc.filter((f) => !reached.has(f)).map((f) => path.relative(ROOT, f));
 }
 
-// --- Web reachability scan: walk import/export edges from the web entry and diff against web/src.
-// The src/ scan above deliberately excludes web/ (a separate Vite app at repo root). This closes
-// that gap: every designed-UI source file under web/src/ must be reachable from the single web
-// entry (web/src/main.tsx), so a feature screen/component that is built but never mounted fails
+// --- Web reachability scan: walk import/export edges from the web entry and diff against apps/web/src.
+// The src/ scan above deliberately excludes apps/web/ (a separate Vite app at repo root). This closes
+// that gap: every designed-UI source file under apps/web/src/ must be reachable from the single web
+// entry (apps/web/src/main.tsx), so a feature screen/component that is built but never mounted fails
 // the build here instead of shipping as a UI orphan the served app does not contain. Config and
 // test tooling (*.config.ts, __tests__/, *.test|spec.*, test setup) are not UI and are excluded.
 function webOrphans() {
-  const WEB_SRC = path.join(ROOT, 'web/src');
+  const WEB_SRC = path.join(ROOT, 'apps/web/src');
   const ENTRY = path.join(WEB_SRC, 'main.tsx');
   if (!fs.existsSync(ENTRY)) return []; // no web app present → nothing to assert
   const CODE_EXT = ['.ts', '.tsx', '.js', '.jsx'];
@@ -140,15 +140,15 @@ function webOrphans() {
 }
 
 const modules = [
-  'src/server/config.js',
-  'src/server/db.js',
-  'src/server/adapters.js',
-  'src/server/auth.js',
-  'src/server/productsAdapter.js',
-  'src/server/agent/index.js',
-  'src/server/agent/router.js',
-  'src/server/app.js',
-  'src/server/index.js',
+  'apps/server/src/config.js',
+  'apps/server/src/db.js',
+  'apps/server/src/adapters.js',
+  'apps/server/src/auth.js',
+  'apps/server/src/productsAdapter.js',
+  'apps/server/src/agent/index.js',
+  'apps/server/src/agent/router.js',
+  'apps/server/src/app.js',
+  'apps/server/src/index.js',
 ];
 
 for (const m of modules) {
@@ -156,8 +156,8 @@ for (const m of modules) {
 }
 
 // Exercise the composition path against an in-memory DB so wiring bugs surface here.
-const { openDb } = require(path.join(ROOT, 'src/server/db.js'));
-const { createApp } = require(path.join(ROOT, 'src/server/app.js'));
+const { openDb } = require(path.join(ROOT, 'apps/server/src/db.js'));
+const { createApp } = require(path.join(ROOT, 'apps/server/src/app.js'));
 const db = openDb(':memory:');
 const app = createApp(db);
 if (typeof app !== 'function') {
@@ -169,7 +169,7 @@ db.close();
 const orphans = reachabilityOrphans();
 if (orphans.length) {
   console.error(
-    `build-check: ${orphans.length} source file(s) under src/ are not reachable from src/server/index.js ` +
+    `build-check: ${orphans.length} source file(s) under src/ are not reachable from apps/server/src/index.js ` +
       '(built but never mounted). Wire them into the entry or delete them:'
   );
   for (const o of orphans) console.error(`  - ${o}`);
@@ -177,21 +177,21 @@ if (orphans.length) {
 }
 
 // --- D4: the web build produced a real entry, not the placeholder. -----------------------
-// `npm run build` runs build:web before this, so src/server/public/index.html must exist and
+// `npm run build` runs build:web before this, so apps/server/src/public/index.html must exist and
 // reference the hashed Vite bundle (/assets/index-<hash>.js). This closes the gap that the
 // reachability scan above intentionally leaves open: it excludes public/ (browser assets), so
 // only this assertion proves the frontend the server serves is the built app, not a placeholder.
-const builtIndex = path.join(ROOT, "src/server/public/index.html");
+const builtIndex = path.join(ROOT, "apps/server/src/public/index.html");
 if (!fs.existsSync(builtIndex)) {
   console.error(
-    "build-check: src/server/public/index.html is missing — run `npm run build:web` (the web bundle must exist before the server serves it)."
+    "build-check: apps/server/src/public/index.html is missing — run `npm run build:web` (the web bundle must exist before the server serves it)."
   );
   process.exit(1);
 }
 const builtHtml = fs.readFileSync(builtIndex, "utf8");
 if (!/<script[^>]*type="module"[^>]*src="\/assets\//.test(builtHtml)) {
   console.error(
-    "build-check: src/server/public/index.html does not reference a /assets/ module bundle — it looks like the placeholder, not a real `vite build`. Re-run `npm run build:web`."
+    "build-check: apps/server/src/public/index.html does not reference a /assets/ module bundle — it looks like the placeholder, not a real `vite build`. Re-run `npm run build:web`."
   );
   process.exit(1);
 }
@@ -200,7 +200,7 @@ if (!/<script[^>]*type="module"[^>]*src="\/assets\//.test(builtHtml)) {
 const uiOrphans = webOrphans();
 if (uiOrphans.length) {
   console.error(
-    `build-check: ${uiOrphans.length} web/src file(s) are not reachable from web/src/main.tsx ` +
+    `build-check: ${uiOrphans.length} apps/web/src file(s) are not reachable from apps/web/src/main.tsx ` +
       '(a UI screen/component built but never mounted — the served app does not contain it). ' +
       'Mount them from the app shell/router or delete them:'
   );
@@ -210,5 +210,5 @@ if (uiOrphans.length) {
 
 console.log(
   `build-check: ok — all server modules load, the app composes, every src/ module is reachable from the entry, ` +
-    `every web/src UI module is reachable from web/src/main.tsx, and the web build emitted a real /assets/ bundle`
+    `every apps/web/src UI module is reachable from apps/web/src/main.tsx, and the web build emitted a real /assets/ bundle`
 );

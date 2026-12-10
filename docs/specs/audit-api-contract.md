@@ -34,20 +34,20 @@ not silently picked.
 
 | Fact | Where confirmed |
 |---|---|
-| Route dispatch: a `createHandler(db)` closure per resource, matched by path prefix, mounted before the app-level fallback; method-based branching inside, `405 method_not_allowed` on an unsupported verb for a matched path | `src/server/entities/users/http.js:72-150` |
-| Error shape: `{ error: { code, message, field_errors? } }`, `field_errors` present only when non-empty | `src/server/entities/users/adminController.js:25-36`, `src/server/settings/controller.js:12-23` (identical helper duplicated per resource) |
-| Auth gate order — **capability before tenancy**: (1) no `ctx.auth` → `401 unauthorized`; (2) role not permitted → `403 forbidden`; (3) tenancy scope resolved from `ctx.auth`, never client input; (4) a client-named `business_id` that differs from the resolved scope → `403 forbidden` | `src/server/entities/users/adminController.js:38-62`, mirrored in `src/server/entities/businesses/auth.js`, `src/server/settings/auth.js` |
-| Per-resource dedicated auth module (`isOperator`/`isBusinessAdmin`/`scopeBusinessId`), no inline `if (role === …)` in a controller | `src/server/settings/auth.js`, `src/server/entities/users/adminAuth.js` |
-| Cursor pagination, **actually implemented** (not just documented): `?limit=<1-200, default 50>&cursor=<opaque base64url>`, response `{ data: [...], page: { limit, next_cursor, total_count } }` | `src/server/entities/businesses/controller.js:15-16,38-70`, `src/server/entities/businesses/repository.js:47-94` |
-| `password_hash`/credential material structurally never in a `SELECT` list for a response — not stripped after the fact, never fetched | `src/server/entities/users/adminController.js:64-76`, `src/server/entities/users/repository.js` |
-| Migration discipline: numbered `.sql` in `migrations/`, one transaction each, recorded in `_migrations`, hard-coded file-list assertion in the runner test | `docs/architecture/capabilities/database.md`, `migrations/tests/migration-runner.test.js` |
-| Current migration head: `0007_user_roles_status.sql` (applied). No `0008` file exists — the `0008_rollback_user_roles_status.sql` sketched in `docs/architecture/data-model-users.md` §3.4 was never created, so `0008` is unclaimed | `migrations/` directory listing, `data/app.db` `_migrations` table |
-| `GET /api/v1/users` (list) does **not** paginate today — it returns `{ users: [...] }` unpaginated, appropriate for a small per-business roster | `src/server/entities/users/adminController.js:79-93` |
-| Timestamp convention: epoch-ms integers (`Date.now()`), field names `created_at`/`updated_at` | `migrations/0006_users.sql`, `src/server/entities/users/repository.js` |
+| Route dispatch: a `createHandler(db)` closure per resource, matched by path prefix, mounted before the app-level fallback; method-based branching inside, `405 method_not_allowed` on an unsupported verb for a matched path | `apps/server/src/entities/users/http.js:72-150` |
+| Error shape: `{ error: { code, message, field_errors? } }`, `field_errors` present only when non-empty | `apps/server/src/entities/users/adminController.js:25-36`, `apps/server/src/settings/controller.js:12-23` (identical helper duplicated per resource) |
+| Auth gate order — **capability before tenancy**: (1) no `ctx.auth` → `401 unauthorized`; (2) role not permitted → `403 forbidden`; (3) tenancy scope resolved from `ctx.auth`, never client input; (4) a client-named `business_id` that differs from the resolved scope → `403 forbidden` | `apps/server/src/entities/users/adminController.js:38-62`, mirrored in `apps/server/src/entities/businesses/auth.js`, `apps/server/src/settings/auth.js` |
+| Per-resource dedicated auth module (`isOperator`/`isBusinessAdmin`/`scopeBusinessId`), no inline `if (role === …)` in a controller | `apps/server/src/settings/auth.js`, `apps/server/src/entities/users/adminAuth.js` |
+| Cursor pagination, **actually implemented** (not just documented): `?limit=<1-200, default 50>&cursor=<opaque base64url>`, response `{ data: [...], page: { limit, next_cursor, total_count } }` | `apps/server/src/entities/businesses/controller.js:15-16,38-70`, `apps/server/src/entities/businesses/repository.js:47-94` |
+| `password_hash`/credential material structurally never in a `SELECT` list for a response — not stripped after the fact, never fetched | `apps/server/src/entities/users/adminController.js:64-76`, `apps/server/src/entities/users/repository.js` |
+| Migration discipline: numbered `.sql` in `db/migrations/`, one transaction each, recorded in `_migrations`, hard-coded file-list assertion in the runner test | `docs/architecture/capabilities/database.md`, `db/migrations/tests/migration-runner.test.js` |
+| Current migration head: `0007_user_roles_status.sql` (applied). No `0008` file exists — the `0008_rollback_user_roles_status.sql` sketched in `docs/architecture/data-model-users.md` §3.4 was never created, so `0008` is unclaimed | `db/migrations/` directory listing, `data/app.db` `_migrations` table |
+| `GET /api/v1/users` (list) does **not** paginate today — it returns `{ users: [...] }` unpaginated, appropriate for a small per-business roster | `apps/server/src/entities/users/adminController.js:79-93` |
+| Timestamp convention: epoch-ms integers (`Date.now()`), field names `created_at`/`updated_at` | `db/migrations/0006_users.sql`, `apps/server/src/entities/users/repository.js` |
 
 **Net design shape:** one new resource, `entities/audit`, read-only, mounted the same way
 `entities/users` is — a `createHandler(db)` matched by path prefix, added to the same
-composition point in `src/server/app.js` that already mounts `handleUsers`,
+composition point in `apps/server/src/app.js` that already mounts `handleUsers`,
 `handleBusinesses`, `handleSettings`, etc. It reuses the businesses-list pagination shape
 (cursor, `{data, page}`) rather than the unpaginated users-list shape, because an
 append-only audit table only grows (`audit-trail-prd.md` FR9).
@@ -81,14 +81,14 @@ GET /api/v1/audit-log
 
 ### 2.1 Mechanism — reused, not reinvented
 
-Identical session resolution to every other protected route: `src/server/auth.js#attachAuth`
+Identical session resolution to every other protected route: `apps/server/src/auth.js#attachAuth`
 resolves the signed session cookie once per request, upstream of this resource, and sets
 `req.auth = { role, businessId, userId }` (absent/invalid/expired cookie ⇒ `req.auth` is not
 set at all). This resource's controller **never** re-parses the cookie and **never** accepts
 a role/business from a header — same non-negotiable rule `api-authz-users.md` §2.3 states for
 `/api/v1/users*`.
 
-### 2.2 New auth module: `src/server/entities/audit/auth.js`
+### 2.2 New auth module: `apps/server/src/entities/audit/auth.js`
 
 Mirrors `entities/users/adminAuth.js` and `settings/auth.js` exactly — a small, dedicated,
 unit-testable module the controller calls; no ad-hoc `if (role === …)` inline.
@@ -350,7 +350,7 @@ which would be inconsistent with every other `GET`-collection endpoint in this A
 - A reviewer can confirm this by inspecting the diff for the shipped change: no `UPDATE` or
   `DELETE` statement targets the new audit table anywhere in it (AC10).
 - **No new UI, for any caller.** This document specifies a backend API contract only.
-  Nothing under `web/` is added or changed — no audit screen, no list/filter view, no link
+  Nothing under `apps/web/` is added or changed — no audit screen, no list/filter view, no link
   from the existing Team screen, no export button. Reading the trail happens exclusively
   through the endpoint in §1, for admin tooling or a future UI that is explicitly **not**
   part of this change (PRD §2.2, AC13; `docs/architecture/audit-trail-architecture.md` §7 states the
@@ -403,13 +403,13 @@ intro there) declares for its domain.
 
 - **Proven (read/confirmed live on 2026-07-30):** `docs/product/audit-trail-prd.md` (full PRD, all
   FRs/ACs/open questions this contract resolves or explicitly leaves open);
-  `src/server/entities/users/{adminController,adminAuth,http}.js` (route dispatch, error
+  `apps/server/src/entities/users/{adminController,adminAuth,http}.js` (route dispatch, error
   shape, capability-before-tenancy auth order, serialization discipline — the exact
   patterns this new resource's handler/auth module must mirror);
-  `src/server/entities/businesses/{controller,repository}.js` (the only place in the live
+  `apps/server/src/entities/businesses/{controller,repository}.js` (the only place in the live
   codebase where cursor pagination — `limit`/`cursor`/`{data,page}` — is actually
   implemented, not just documented, confirmed by reading the pagination code, not assumed
-  from `docs/specs/api-contract.md`); `src/server/settings/{auth,controller}.js` (the
+  from `docs/specs/api-contract.md`); `apps/server/src/settings/{auth,controller}.js` (the
   operator-only gate pattern, `requireOperator`); `docs/specs/api-contract.md` §0.4–§0.6
   (pagination/filtering/error conventions); `docs/architecture/data-model-users.md` (schema/migration
   discipline, `user` table shape, `created_at` timestamp convention);
@@ -418,12 +418,12 @@ intro there) declares for its domain.
   `entities/users/repository.js`'s `create`/`changeStatus`, inside their existing
   transactions — §6/§8 of this document were corrected in v2 to match it);
   `docs/architecture/audit-trail-security-review.md` (P0-2 step 4, P1-3 — the atomicity/fail-closed
-  concern that drove the v2 correction); `migrations/` directory listing + `data/app.db`'s
+  concern that drove the v2 correction); `db/migrations/` directory listing + `data/app.db`'s
   `_migrations` table (confirmed `0007` is the current head and `0008` is unclaimed — no
   rollback file was ever created).
 - **Unproven:** No code was written or run in this task — this is an API contract document
   only, per the task's explicit instruction not to implement the handler. No
-  `entities/audit/*` module, no migration file, no route mounting in `src/server/app.js`,
+  `entities/audit/*` module, no migration file, no route mounting in `apps/server/src/app.js`,
   and no capture call inside `entities/users/repository.js` exist yet. The example
   payload in §4.4 and every status-code table are the specification the build must satisfy,
   not observed runtime behavior.

@@ -1,18 +1,18 @@
 # Test report — Settings UI + secure LLM key storage (Task a)
 
-Scope tested: `src/server/settings/**` and `web/src/features/settings/**`, per
+Scope tested: `apps/server/src/settings/**` and `apps/web/src/features/settings/**`, per
 `docs/architecture/llm-provider-architecture.md` §9 Task (a). This task deliberately does **not**
 touch the reasoning engine — that is Task (b)/(c). The app is not served in this
 worktree, so no server was started and no browser/e2e test was run here.
 
 ## How it was run
 
-- Backend: `node --test "src/server/settings/**/*.test.js"` (Node's built-in test
+- Backend: `node --test "apps/server/src/settings/**/*.test.js"` (Node's built-in test
   runner, no install needed — matches the repo's zero-dep `npm test` pattern).
-- Frontend: `cd web/src/features/settings && npm install && npx vitest run`
+- Frontend: `cd apps/web/src/features/settings && npm install && npx vitest run`
   (self-contained vitest harness, per this feature's own `package.json` —
   no app-shell `package.json` exists yet, same pattern as
-  `web/src/features/entities`).
+  `apps/web/src/features/entities`).
 
 ## Result summary
 
@@ -51,9 +51,9 @@ No test was weakened, skipped, or deleted.
 3. **Provider selection persists in `app_setting`.**
    PASS — `appSettingsStore.test.js` (round-trip + upsert-not-duplicate + null
    clears); `repository.test.js` "saveSelection persists the active provider...".
-   Confirmed `migrations/0005_app_settings.sql` matches the schema the store reads
+   Confirmed `db/migrations/0005_app_settings.sql` matches the schema the store reads
    (`key`/`value`/`updated_at`/`updated_by`), and DDL lives only in the migration
-   file (no ad-hoc `CREATE TABLE` elsewhere in `src/server/settings/**`).
+   file (no ad-hoc `CREATE TABLE` elsewhere in `apps/server/src/settings/**`).
 
 4. **Non-operator gets 403 on every settings route; no auth gets 401.**
    PASS — `http.test.js` "401 with no auth, 403 for a business_admin on every
@@ -72,9 +72,9 @@ No test was weakened, skipped, or deleted.
 
 6. **Does not touch the reasoning engine.**
    PASS — confirmed via `git show --stat` on the feature commit and by grep: no
-   changes under `src/server/agent/**`; `reasoningClient.js` / `engine.js` /
+   changes under `apps/server/src/agent/**`; `reasoningClient.js` / `engine.js` /
    `planner.js` untouched. The module is self-contained and not yet mounted into
-   `src/server/app.js` or `src/server/public/app.js` (expected — that wiring is
+   `apps/server/src/app.js` or `apps/server/src/public/app.js` (expected — that wiring is
    explicitly Task (c), not this task's deliverable).
 
 ## Additional checks performed (not separate numbered criteria, but load-bearing)
@@ -83,7 +83,7 @@ No test was weakened, skipped, or deleted.
   `.env.example`; no key ever appears in a committed file. Confirmed by reading
   both files directly.
 - `secrets.js` uses only `node:crypto` (scrypt + AES-256-GCM), no new dependency.
-- `web/src/features/settings/node_modules` is not tracked by git (`git ls-files`
+- `apps/web/src/features/settings/node_modules` is not tracked by git (`git ls-files`
   returned 0 entries there) despite `npm install` populating it locally.
 - Validation rejects `claude_cli`/`offline` from ever holding a key
   (`controller.test.js` "putKey: 422 when ... provider cannot hold a key").
@@ -93,7 +93,7 @@ No test was weakened, skipped, or deleted.
 - No end-to-end browser test was run — the Settings tab is not yet mounted into the
   app shell (Task b/c), and per instructions this worktree does not serve the app.
   A Playwright spec was written (not run) at
-  `web/src/features/settings/e2e/settings.spec.ts`, covering: select-provider +
+  `apps/web/src/features/settings/e2e/settings.spec.ts`, covering: select-provider +
   save-key + banner-clears, key-never-redisplayed, explicit-offline-selection, and
   business_admin-cannot-see-tab. It should be moved to `tests/e2e/` and run once the
   tab is wired in.
@@ -107,7 +107,7 @@ No test was weakened, skipped, or deleted.
 frontend via `vitest run`), covering Task (a)'s full acceptance list — provider
 selection, key save/clear, AES-GCM encryption at rest, key never returned to the
 client, non-operator 403, and no changes to the reasoning engine. Installed the
-frontend test harness once (`npm install` in `web/src/features/settings`) and ran it
+frontend test harness once (`npm install` in `apps/web/src/features/settings`) and ran it
 clean; no flakiness observed across the run.
 
 **Unproven:** No browser/e2e run (app not served in this worktree — spec written,

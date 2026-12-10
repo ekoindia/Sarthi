@@ -20,16 +20,16 @@ the `status` column, the role/`business_id` CHECK), the role/permission intent
 
 | Fact this design builds on | File:line |
 |---|---|
-| Session actor is `{ role, businessId, userId }`, minted **only** from the stored `user` row at login, HMAC-signed cookie, `iat`/`exp` enforced server-side | `src/server/auth.js:28-48`, `src/server/entities/users/controller.js:44-54` |
-| `attachAuth(req)` resolves the cookie once per request and sets `req.auth`/`req.actor`; **absent/invalid/expired ⇒ no `req.auth`** (downstream returns 401) | `src/server/auth.js:89-95`, `src/server/app.js:143` |
-| `ROLES = ['operator', 'business_admin']` today — the build widens the DB CHECK to add `standard_user` (data-model §1.5) and must add `'standard_user'` to this array | `src/server/auth.js:16` |
-| Deny-by-default scope resolver: present+member→allow, present+not-member→`403 forbidden`, absent+pinned→own, absent+unpinned(operator)→`403 business_scope_required`, **never "all"** | `src/server/agent/router.js:77-92` |
-| Per-resource auth module pattern (`isOperator`/`isAdminOwn`/`listScopeBusinessId`/`canReadId`) — a small, testable module, no ad-hoc checks in handlers | `src/server/entities/businesses/auth.js:13-41` |
-| Settings LLM routes are operator-only, enforced **in the controller** (`401` if no auth, `403` if not operator) — not merely hidden in nav | `src/server/settings/controller.js:26-30`, `src/server/settings/auth.js:12` |
-| Router mount order in the assembled app; each handler returns `true` when it claims the request | `src/server/app.js:150-172` |
-| Nav gating today: Settings link rendered only `when resolved.role === 'operator'` | `web/src/app/AppShell.tsx:85-89` |
-| Password hashing (`scrypt`, salted, constant-time verify, dummy-salt timing burn) — the **only** producer of a `password_hash` | `src/server/entities/users/password.js`, referenced `entities/users/repository.js:34-45` |
-| `SESSION_SECRET` fail-closed in production (throws at boot if unset when `NODE_ENV=production`); dev fallback documented | `src/server/config.js:29-38` |
+| Session actor is `{ role, businessId, userId }`, minted **only** from the stored `user` row at login, HMAC-signed cookie, `iat`/`exp` enforced server-side | `apps/server/src/auth.js:28-48`, `apps/server/src/entities/users/controller.js:44-54` |
+| `attachAuth(req)` resolves the cookie once per request and sets `req.auth`/`req.actor`; **absent/invalid/expired ⇒ no `req.auth`** (downstream returns 401) | `apps/server/src/auth.js:89-95`, `apps/server/src/app.js:143` |
+| `ROLES = ['operator', 'business_admin']` today — the build widens the DB CHECK to add `standard_user` (data-model §1.5) and must add `'standard_user'` to this array | `apps/server/src/auth.js:16` |
+| Deny-by-default scope resolver: present+member→allow, present+not-member→`403 forbidden`, absent+pinned→own, absent+unpinned(operator)→`403 business_scope_required`, **never "all"** | `apps/server/src/agent/router.js:77-92` |
+| Per-resource auth module pattern (`isOperator`/`isAdminOwn`/`listScopeBusinessId`/`canReadId`) — a small, testable module, no ad-hoc checks in handlers | `apps/server/src/entities/businesses/auth.js:13-41` |
+| Settings LLM routes are operator-only, enforced **in the controller** (`401` if no auth, `403` if not operator) — not merely hidden in nav | `apps/server/src/settings/controller.js:26-30`, `apps/server/src/settings/auth.js:12` |
+| Router mount order in the assembled app; each handler returns `true` when it claims the request | `apps/server/src/app.js:150-172` |
+| Nav gating today: Settings link rendered only `when resolved.role === 'operator'` | `apps/web/src/app/AppShell.tsx:85-89` |
+| Password hashing (`scrypt`, salted, constant-time verify, dummy-salt timing burn) — the **only** producer of a `password_hash` | `apps/server/src/entities/users/password.js`, referenced `entities/users/repository.js:34-45` |
+| `SESSION_SECRET` fail-closed in production (throws at boot if unset when `NODE_ENV=production`); dev fallback documented | `apps/server/src/config.js:29-38` |
 
 **Net design shape:** add **one new resource** — a users-management surface under `/api/v1/users` — served by a
 new handler in the `entities/users` module, gated by a new `entities/users/auth.js` that mirrors
@@ -131,7 +131,7 @@ Wire conventions match the rest of the app: JSON bodies, error shape `{ error: {
 
 ## 2. Authorization guard — deny-by-default tenancy, enforced in one place
 
-### 2.1 The new module: `src/server/entities/users/auth.js`
+### 2.1 The new module: `apps/server/src/entities/users/auth.js`
 
 Mirrors `entities/businesses/auth.js` (`auth.js:13-41`) exactly — a small, dedicated, unit-testable module that
 handlers call; **no ad-hoc `if (role === …)` in the handlers themselves.** It exposes:
@@ -338,9 +338,9 @@ surface to `business_admin`, minus only the four users-management rows and the o
 Ordered so each step compiles/tests green before the next; the first natural split point is marked.
 
 1. **Migration + role constant** (schema foundation).
-   `migrations/0007_user_roles_status.sql` (data-model §3.3 — copy verbatim), add `'standard_user'` to
+   `db/migrations/0007_user_roles_status.sql` (data-model §3.3 — copy verbatim), add `'standard_user'` to
    `ROLES` in `auth.js:16`, and update the migration-runner file-list assertion
-   (`migrations/tests/migration-runner.test.js:11-21` — data-model §3.5). *Verify:* `npm test` migrations green.
+   (`db/migrations/tests/migration-runner.test.js:11-21` — data-model §3.5). *Verify:* `npm test` migrations green.
 2. **Repository additions.** In `entities/users/repository.js`: `listByBusiness(db, businessId)` (no `password_hash`
    in `SELECT`), `updateStatus`/`updateRole` (scoped `WHERE id=? AND business_id=?`), `countActiveAdmins(db, businessId)`,
    and add `status='active'` filter to `findByEmail` (login gate, §5.2). Unit-test each.
@@ -382,13 +382,13 @@ cut back, not expand).
 
 **STATUS**
 
-- **Proven:** Read directly, before writing, and cited above: `src/server/auth.js` (session mint/resolve/attach,
-  `ROLES`), `src/server/app.js` (mount order, `attachAuth` choke point), `src/server/config.js` (`SESSION_SECRET`
-  fail-closed), `src/server/agent/router.js` (`resolveScopeBusinessId` deny-by-default), `src/server/entities/
-  businesses/auth.js` (the per-resource auth pattern this reuses), `src/server/entities/users/{controller,
-  repository,http,index}.js` and `password.js` reference (existing session surface + hashing), `src/server/
-  settings/{auth,http,controller}.js` (operator gate enforced in controller), `src/server/entities/micro
-  Entrepreneurs/auth.js` (the header-shim pattern explicitly NOT to copy), `web/src/app/AppShell.tsx` (nav gate).
+- **Proven:** Read directly, before writing, and cited above: `apps/server/src/auth.js` (session mint/resolve/attach,
+  `ROLES`), `apps/server/src/app.js` (mount order, `attachAuth` choke point), `apps/server/src/config.js` (`SESSION_SECRET`
+  fail-closed), `apps/server/src/agent/router.js` (`resolveScopeBusinessId` deny-by-default), `apps/server/src/entities/
+  businesses/auth.js` (the per-resource auth pattern this reuses), `apps/server/src/entities/users/{controller,
+  repository,http,index}.js` and `password.js` reference (existing session surface + hashing), `apps/server/src/
+  settings/{auth,http,controller}.js` (operator gate enforced in controller), `apps/server/src/entities/micro
+  Entrepreneurs/auth.js` (the header-shim pattern explicitly NOT to copy), `apps/web/src/app/AppShell.tsx` (nav gate).
   Consumed `docs/specs/user-access-management-spec.md`, `docs/architecture/user-access-data-model.md`, `docs/specs/roles-permissions-matrix.md`.
   Wrote `docs/specs/user-access-api-authz.md` covering all six required areas: (1) the five user-management endpoints with
   method/path/request/response/role; (2) the deny-by-default authorization guard (`entities/users/auth.js`),

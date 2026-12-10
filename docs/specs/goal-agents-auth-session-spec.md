@@ -14,8 +14,8 @@ equivalent for the login screen and `AppShell`. Builds on
 **Read for this spec:** `docs/product/goal-agents-auth-product-brief.md`,
 `docs/architecture/auth-session-architecture.md`, `docs/specs/auth-api-contract.md`,
 `docs/architecture/frontend-session-integration.md`, `docs/architecture/security-scope-isolation.md`; directly read
-`src/server/agent/router.js` (`resolveScopeBusinessId`), `web/src/app/session.ts`
-(`useShellSession`, `DEFAULT_SESSION`), `web/src/app/AppShell.tsx`, and
+`apps/server/src/agent/router.js` (`resolveScopeBusinessId`), `apps/web/src/app/session.ts`
+(`useShellSession`, `DEFAULT_SESSION`), `apps/web/src/app/AppShell.tsx`, and
 `prototype/login.html` (the drawn login/redirect/shell/sign-out screens).
 
 **Constraint carried unchanged:** reasoning stays on the subscription engine —
@@ -28,7 +28,7 @@ path.
 ## 0. The contract this spec assumes (do not re-derive, do not relax)
 
 Every rule below is written against one existing, unchanged access-check:
-`resolveScopeBusinessId(actor, requested)` in `src/server/agent/router.js`, and the
+`resolveScopeBusinessId(actor, requested)` in `apps/server/src/agent/router.js`, and the
 equivalent per-entity checks in `entities/*/auth.js`. They read exactly two fields off the
 session actor — `role` (`'operator' | 'business_admin'`) and `businessId` (`null` for
 operator, a pinned string for business_admin) — plus `userId` for audit columns. This spec
@@ -122,7 +122,7 @@ rejection — see `docs/specs/api-contract.md`.)
 
 ### 2.2 How AppShell must consume it, replacing the hard-coded default
 
-Today `AppShell` (`web/src/app/session.ts`) hands every route a **constant** —
+Today `AppShell` (`apps/web/src/app/session.ts`) hands every route a **constant** —
 `role: 'operator'`, `businessId: null`, `userName: 'Platform Operator'` — regardless of
 who is actually at the keyboard. This spec requires that constant be replaced end to end:
 
@@ -356,12 +356,12 @@ modified or scripted client could attempt it even if the UI never exposes the op
 - **Proven:** Read `docs/product/goal-agents-auth-product-brief.md`,
   `docs/architecture/auth-session-architecture.md`, `docs/specs/auth-api-contract.md`,
   `docs/architecture/frontend-session-integration.md`, and `docs/architecture/security-scope-isolation.md` in full.
-  Directly read `src/server/agent/router.js`'s `resolveScopeBusinessId` (confirmed: an
+  Directly read `apps/server/src/agent/router.js`'s `resolveScopeBusinessId` (confirmed: an
   explicit foreign `businessId` is rejected with `forbidden`; an absent one resolves to
   the caller's own membership or is denied with `business_scope_required` — never "all").
-  Directly read `web/src/app/session.ts` (confirmed the hard-coded `DEFAULT_SESSION`
+  Directly read `apps/web/src/app/session.ts` (confirmed the hard-coded `DEFAULT_SESSION`
   operator constant `useShellSession` currently returns unconditionally) and
-  `web/src/app/AppShell.tsx` (confirmed every feature route/adapter already branches on
+  `apps/web/src/app/AppShell.tsx` (confirmed every feature route/adapter already branches on
   `session.role`/`session.businessId`, so replacing the session source alone is
   sufficient — no feature code needs to change). Read `prototype/login.html` in full for
   the drawn login/redirect/signed-in-shell/sign-out screens this spec's §4 is based on.

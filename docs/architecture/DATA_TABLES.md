@@ -3,7 +3,7 @@
 TARA reads **only its own database**. Two things fill it every day.
 
 ## 1. The SBI database → `src_*` tables (daily sync at 09:50 IST)
-Source: the rack's `csp_data.db` (SBI daily reports), mirrored every 10 minutes. Module: `src/server/sourceSync`.
+Source: the rack's `csp_data.db` (SBI daily reports), mirrored every 10 minutes. Module: `apps/server/src/sourceSync`.
 
 | Table | What it holds | Used by |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Security Design — Deny-by-Default Business Scoping for the Agent Engine
 
-_Author: security architecture · Date: 2026-07-26 · Priority: #1 (data-isolation bug, isolated task) · Scope: `src/server/agent/router.js` only, plus a new test file. Does not touch auth, payments, KYC/AML, or any other Verify task._
+_Author: security architecture · Date: 2026-07-26 · Priority: #1 (data-isolation bug, isolated task) · Scope: `apps/server/src/agent/router.js` only, plus a new test file. Does not touch auth, payments, KYC/AML, or any other Verify task._
 
 This document specifies the fix for the cross-tenant isolation bug in `scopeBusinessId`. It is deliberately self-contained: no schema migration, no session-format change, no coupling to the wiring / LLM-provider / coverage tasks.
 
@@ -8,7 +8,7 @@ This document specifies the fix for the cross-tenant isolation bug in `scopeBusi
 
 ## 1. The vulnerability (precise)
 
-**File:** `src/server/agent/router.js:75-78`
+**File:** `apps/server/src/agent/router.js:75-78`
 
 ```js
 // business_admin callers are pinned to their own business; operators may target any
@@ -42,7 +42,7 @@ This directly contradicts the tenant-isolation contract the rest of the app alre
 
 ## 2. Membership model (what establishes membership)
 
-There is **no user↔business membership table** in the schema (`migrations/0002_entities_goals.sql`); every domain row carries a `business_id` FK, but the *caller's* membership is carried only by the session. The membership anchor is therefore the session actor:
+There is **no user↔business membership table** in the schema (`db/migrations/0002_entities_goals.sql`); every domain row carries a `business_id` FK, but the *caller's* membership is carried only by the session. The membership anchor is therefore the session actor:
 
 ```
 actor = { role: 'operator' | 'business_admin', businessId: string | null, userId: string }
@@ -120,7 +120,7 @@ HTTP/1.1 403 Forbidden
 
 Two files. No other file needs to change.
 
-### 4.1 `src/server/agent/router.js` (modify)
+### 4.1 `apps/server/src/agent/router.js` (modify)
 
 1. **Add** the `AuthorizationError` class (top of file, after the `BASE` const).
 2. **Replace** `scopeBusinessId` (lines 74-78) with `resolveScopeBusinessId(actor, requested)` implementing §3’s rules (a)–(d). Coerce with `String()` on both sides; treat `''` as absent.
@@ -134,9 +134,9 @@ Two files. No other file needs to change.
 6. **Export** `resolveScopeBusinessId` from `module.exports` (line 153) so it can be unit-tested directly.
 7. **Update** the stale comment at lines 74-75 (“operators may target any business (or all…)”) to describe deny-by-default.
 
-### 4.2 `src/server/agent/__tests__/router.scope.test.js` (new)
+### 4.2 `apps/server/src/agent/__tests__/router.scope.test.js` (new)
 
-New test file (§5). Uses `node:test` + `node:assert/strict`, the same harness as the existing entity HTTP tests (`entities/businesses/__tests__/http.test.js`) and the top-level `openDb` (`src/server/db.js`, which runs migrations). Seeds two businesses with goals, boots the real handler over `http.createServer`, and drives it with `fetch`, injecting `req.auth` from an `x-test-auth` header exactly as the entity tests do.
+New test file (§5). Uses `node:test` + `node:assert/strict`, the same harness as the existing entity HTTP tests (`entities/businesses/__tests__/http.test.js`) and the top-level `openDb` (`apps/server/src/db.js`, which runs migrations). Seeds two businesses with goals, boots the real handler over `http.createServer`, and drives it with `fetch`, injecting `req.auth` from an `x-test-auth` header exactly as the entity tests do.
 
 ---
 
@@ -174,7 +174,7 @@ Direct calls against the exported function:
 | `{role:'operator', businessId:null}` | `undefined` | throws, `code:'business_scope_required'` |
 | `{role:'operator', businessId:null}` | `''` | throws, `code:'business_scope_required'` (empty == absent) |
 
-**Run:** `node --test src/server/agent/__tests__/router.scope.test.js` (matches existing `node:test` usage; no new deps).
+**Run:** `node --test apps/server/src/agent/__tests__/router.scope.test.js` (matches existing `node:test` usage; no new deps).
 
 ---
 
@@ -182,7 +182,7 @@ Direct calls against the exported function:
 
 **Rollout**
 1. Land both files in one commit (isolated from the wiring/LLM/coverage tasks).
-2. Run `node --test src/server/agent/__tests__/` — new scope tests plus the existing agent suite must pass.
+2. Run `node --test apps/server/src/agent/__tests__/` — new scope tests plus the existing agent suite must pass.
 3. Run the full server test suite to confirm no entity/route regressions.
 4. This is a pure server-side authorization tightening — no migration, no session-format change, no client change required.
 

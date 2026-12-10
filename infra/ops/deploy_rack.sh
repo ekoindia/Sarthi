@@ -1,7 +1,7 @@
 #!/bin/bash
 # Deploy TARA on the rack (what is run today, by hand, after a fresh "deploy" from the owner).
 # From a dev machine:
-#   tar czf ../tara_deploy_ss.tgz --exclude=src/server/public --exclude=node_modules migrations src web/src tools docs
+#   tar czf ../tara_deploy_ss.tgz --exclude=apps/server/src/public --exclude=node_modules migrations src apps/web/src tools docs
 #   scp -P 2222 ../tara_deploy_ss.tgz <user>@<rack>:/home/shumit/ORCH_NEW/deploy_staging/
 #   ssh -p 2222 <user>@<rack> "bash /home/shumit/ORCH_NEW/repo/scripts/ops/deploy_rack.sh"
 # Steps: database backup (must pass its integrity check, else stop) -> unpack -> docker build -> restart -> health check.

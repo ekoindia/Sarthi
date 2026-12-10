@@ -123,7 +123,7 @@ call converge on identical behavior, so there is exactly one refresh code path.
 ### 2.2 `POST /agent/context-refresh` — trigger a refresh
 
 Owned by **C3** (agent engine), alongside the existing `/agent/plan` and `/agent/sweep`
-routes in `src/server/agent/router.js` (ARCH-CHANGE §6 touched-files table).
+routes in `apps/server/src/agent/router.js` (ARCH-CHANGE §6 touched-files table).
 
 **Auth scope:** `scope: "platform"` → `operator` only. `scope: "business"` or
 `scope: "micro_entrepreneur"` → `operator, admin:own` (own Business only — same
@@ -172,7 +172,7 @@ can poll it instead of retrying blind.
 
 ### 2.3 `GET /settings/context-refresh` — cadence + status
 
-Mirrors `GET /settings/llm` exactly (`src/server/settings/{http,controller}.js` pattern,
+Mirrors `GET /settings/llm` exactly (`apps/server/src/settings/{http,controller}.js` pattern,
 reused per ARCH-CHANGE §3 — same `app_setting` table, same operator-only, platform-wide
 shape; no Business scoping, matching the existing LLM-provider settings surface).
 
@@ -290,7 +290,7 @@ factual claim is made).
 ### 4.1 New `WithheldReason` enum value
 
 `context_incomplete` — added to the existing `WithheldReason` enum
-(`docs/architecture/data-model.md` §3, `src/server/agent/domain/enums.js`) alongside `fatigue_cap`,
+(`docs/architecture/data-model.md` §3, `apps/server/src/agent/domain/enums.js`) alongside `fatigue_cap`,
 `no_consent`, etc. Additive: existing values and existing consumers of this enum are
 unaffected; a client that doesn't recognize a new enum value should already treat an
 unrecognized `withheld_reason` as "needs attention, see rationale" (the existing UI
@@ -447,13 +447,13 @@ plan is (re)generated through either entry point, not only on a later `GET`.
   `docs/product/changes/DESIGN-CHANGE.md` (component/screen requirements driving each field), and the
   existing `docs/specs/api-contract.md` in full for conventions and the exact shapes being
   extended. Read the current implementation these routes sit on —
-  `src/server/agent/router.js`, `src/server/agent/plansRouter.js` (confirmed the real
+  `apps/server/src/agent/router.js`, `apps/server/src/agent/plansRouter.js` (confirmed the real
   `rowToSummary`/`rowToNudge`/`PLAN_SELECT` field names and the `planGoal` result shape
-  `{goalId, decision, plan, nudge, withheldReason, detail}`), `src/server/agent/domain/
+  `{goalId, decision, plan, nudge, withheldReason, detail}`), `apps/server/src/agent/domain/
   gate.js` (confirmed the exact `decision`/`withheldReason` vocabulary a completeness
-  branch would extend), `src/server/settings/{http,controller}.js` (confirmed the
+  branch would extend), `apps/server/src/settings/{http,controller}.js` (confirmed the
   operator-only, platform-wide, `app_setting`-backed pattern §2.3–§2.4 mirrors), and
-  `src/server/agent/domain/enums.js` (confirmed `WithheldReason`'s current 6 values
+  `apps/server/src/agent/domain/enums.js` (confirmed `WithheldReason`'s current 6 values
   before adding a 7th). Authored `docs/product/changes/API-CONTRACT-CHANGE.md` specifying method,
   path/signature, request/response field-level detail, status/error codes, and auth for
   every new/changed interface across all three features, and showed field-by-field how

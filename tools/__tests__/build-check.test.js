@@ -42,17 +42,17 @@ test('build-check reports zero unreachable src/ modules', () => {
   );
 });
 
-test('build-check reports zero unreachable web/src UI modules', () => {
+test('build-check reports zero unreachable apps/web/src UI modules', () => {
   const { stdout, stderr } = run();
   const combined = `${stdout}\n${stderr}`;
   assert.doesNotMatch(
     combined,
-    /not reachable from web\/src\/main\.tsx/,
+    /not reachable from apps\/web\/src\/main\.tsx/,
     'build-check flagged orphaned UI modules; every designed-UI file must be mounted from the web entry'
   );
   assert.match(
     stdout,
-    /every web\/src UI module is reachable from web\/src\/main\.tsx/,
+    /every apps\/web\/src UI module is reachable from apps\/web\/src\/main\.tsx/,
     'expected the explicit web-reachability confirmation message'
   );
 });

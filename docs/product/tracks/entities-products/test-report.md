@@ -1,6 +1,6 @@
 # Test report — Products/Activities CRUD (entities-products track)
 
-**Scope:** `src/server/entities/products/` — manual CRUD + bulk-upload for the
+**Scope:** `apps/server/src/entities/products/` — manual CRUD + bulk-upload for the
 ProductActivity entity, per `docs/specs/api-contract.md` §3 (and the §0 conventions it pulls
 in: §0.2 tenant scoping, §0.3 by-ref addressing, §0.4 pagination, §0.5 filtering, §0.6
 errors, §0.7 JSON Merge Patch, §0.9 idempotency, §6 shared bulk-upload mechanics).
@@ -20,13 +20,13 @@ post-merge Verify step's job. No e2e spec was needed for this pass; the existing
 layer that a Playwright spec would otherwise re-verify at the wire level.
 
 **Test files:**
-- `src/server/entities/products/__tests__/acceptance.test.js` — **new, written this
+- `apps/server/src/entities/products/__tests__/acceptance.test.js` — **new, written this
   pass** — one test (or small group) per numbered AC below.
-- `src/server/entities/products/__tests__/{service,repository,routes,validation}.test.js`
+- `apps/server/src/entities/products/__tests__/{service,repository,routes,validation}.test.js`
   — pre-existing (implementer-authored), re-run as part of this verification pass; not
   modified.
 
-**Run command:** `cd src/server/entities/products && node --test __tests__/*.test.js`
+**Run command:** `cd apps/server/src/entities/products && node --test __tests__/*.test.js`
 
 **Result:** `53 pass, 0 fail` (11 new acceptance tests + 42 pre-existing tests).
 

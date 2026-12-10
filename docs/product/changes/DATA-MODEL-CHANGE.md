@@ -4,7 +4,7 @@
 **Date:** 2026-08-01
 **Implements:** [`docs/product/changes/ARCH-CHANGE.md`](ARCH-CHANGE.md) §9 deferred items, for
 [`docs/product/changes/DESIGN-CHANGE.md`](DESIGN-CHANGE.md) (approved spec).
-**Extends:** [`docs/architecture/data-model.md`](../../architecture/data-model.md) (logical model), `migrations/0002_entities_goals.sql`
+**Extends:** [`docs/architecture/data-model.md`](../../architecture/data-model.md) (logical model), `db/migrations/0002_entities_goals.sql`
 (physical schema this change adds onto).
 
 **Revision 2** — Development review of Revision 1 found `context_refresh_run`
@@ -14,7 +14,7 @@ so a single-ME "Run now" and a full business-wide refresh persisted an identical
 run object (`POST /agent/context-refresh` response, `GET /settings/context-refresh`'s
 `last_run`/`recent_runs`) to carry `scope: 'platform'|'business'|'micro_entrepreneur'` plus
 `micro_entrepreneur_id`. §2 below adds both columns plus the `agent_feedback`-style CHECK
-that ties them to `business_id` (precedent: `migrations/0002_entities_goals.sql:269-295`),
+that ties them to `business_id` (precedent: `db/migrations/0002_entities_goals.sql:269-295`),
 so the wire shape is fully derivable from storage. Blocks
 [`docs/product/changes/JOB-PIPELINE-CHANGE.md`](JOB-PIPELINE-CHANGE.md) T6/T7.
 
@@ -67,7 +67,7 @@ Three additive changes, reusing existing tables wherever the shape already fits:
    a blocked plan is blocked before any nudge is written (ARCH-CHANGE §5: gate runs
    pre-model, so `context_incomplete` never applies to a `nudge` row).
 
-Everything below is one migration file: **`migrations/0009_context_refresh.sql`**.
+Everything below is one migration file: **`db/migrations/0009_context_refresh.sql`**.
 
 ---
 
@@ -315,7 +315,7 @@ already-shipped table) — no other table. This is where each enum key resolves 
 | `channel_preference_or_quiet_hours` | `micro_entrepreneur.preferred_channel`, `micro_entrepreneur.quiet_hours` | either is non-NULL |
 
 Six of the eight keys resolve to `micro_entrepreneur` columns that already exist and ship
-today (`migrations/0002_entities_goals.sql`) — no migration needed for those. Only the two
+today (`db/migrations/0002_entities_goals.sql`) — no migration needed for those. Only the two
 progress-reading keys and the achievement-state key need new `me_context_snapshot` storage,
 and `achievement_state` reuses the `awards` column §1 already defines for the evidence-chip
 UI rather than adding a dedicated column — one column, two jobs (evidence-chip content and
@@ -323,7 +323,7 @@ completeness signal), because both jobs need the identical NULL-vs-`[]` distinct
 
 ---
 
-## 5. Forward migration — `migrations/0009_context_refresh.sql` (outline)
+## 5. Forward migration — `db/migrations/0009_context_refresh.sql` (outline)
 
 ```sql
 -- 0009_context_refresh.sql — refreshed ME context snapshot, refresh-run history, and
@@ -532,12 +532,12 @@ schema reversal.
 
 - **Proven:** Read `docs/product/changes/ARCH-CHANGE.md` in full, `docs/product/changes/DESIGN-CHANGE.md` §1.4–§6 (the
   specific completeness/evidence/freshness UI this schema must back), `docs/architecture/data-model.md`
-  (logical model + conventions), and the physical schema in `migrations/0001_init.sql`,
+  (logical model + conventions), and the physical schema in `db/migrations/0001_init.sql`,
   `0002_entities_goals.sql`, `0005_app_settings.sql`, `0007_user_roles_status.sql` (for the
-  SQLite rebuild-vs-ALTER convention), plus `src/server/agent/ports/sqliteDataStore.js`
+  SQLite rebuild-vs-ALTER convention), plus `apps/server/src/agent/ports/sqliteDataStore.js`
   (confirmed `agent_plan.withheld_reason` is derived from `rationale` text via
   `deriveWithheldReason()`/`WITHHELD_REASON_RE`, not a stored column — the exact mechanism
-  §3.3 extends) and `src/server/agent/domain/gate.js` (confirmed the first-true-wins
+  §3.3 extends) and `apps/server/src/agent/domain/gate.js` (confirmed the first-true-wins
   decision/reason shape a `context_incomplete` branch would emit). Authored
   `docs/product/changes/DATA-MODEL-CHANGE.md` defining one additive migration (`0009_context_refresh.sql`):
   two new tables, two new `agent_plan` columns, one new `nudge` column, with types,
@@ -548,7 +548,7 @@ schema reversal.
   fields) and §2.3 (`GET /settings/context-refresh` `last_run`/`recent_runs` shape), and
   `docs/product/changes/JOB-PIPELINE-CHANGE.md` (`getActiveContextRefreshRun(scope)` overlap guard, T6/T7),
   confirmed `agent_feedback`'s existing `scope` + nullable-FK + table-CHECK pattern
-  (`migrations/0002_entities_goals.sql:269–295`) as the precedent to reuse rather than
+  (`db/migrations/0002_entities_goals.sql:269–295`) as the precedent to reuse rather than
   invent a new shape, and added `scope`/`micro_entrepreneur_id` columns plus a mirrored
   CHECK constraint to `context_refresh_run` (§2), updating its index and the forward/
   rollback SQL outlines (§5/§6) and the impact-on-existing-queries note (§8) accordingly.
@@ -559,7 +559,7 @@ schema reversal.
   threshold)` reads only `me_context_snapshot` + `micro_entrepreneur`, no other table) and
   confirmed the existing `micro_entrepreneur` columns (`phone_e164`/`email`+opt-in flags,
   `geo_state`/`geo_city`, `tier`, `tenure_start`, `preferred_channel`/`quiet_hours`,
-  `migrations/0002_entities_goals.sql:52-77`) against the six non-progress-reading enum
+  `db/migrations/0002_entities_goals.sql:52-77`) against the six non-progress-reading enum
   keys. Replaced §1's `performance_trend_pct`/`performance_trend_metric` columns with
   `current_progress_reading`/`current_progress_reading_metric`/`current_progress_reading_at`
   and `prior_progress_reading`/`prior_progress_reading_at` (matching the enum's split of

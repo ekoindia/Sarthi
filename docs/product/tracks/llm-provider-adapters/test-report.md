@@ -1,13 +1,13 @@
 # Test report — LLM provider abstraction + 3 real adapters (Task b)
 
-**Scope tested:** `src/server/agent/reasoning/providers/` — the `LlmProvider` interface, the
+**Scope tested:** `apps/server/src/agent/reasoning/providers/` — the `LlmProvider` interface, the
 registry (`index.js`), and the four adapters (`anthropic.js`, `openrouter.js`,
 `claudeCli.js`, `offline.js`), per `docs/architecture/llm-provider-architecture.md` §9 Task (b). No
 `docs/acceptance-criteria.md` exists in this repo; criteria below are the numbered
 acceptance items for Task (b) as specified in that architecture doc (§1, §2, §7, §9).
 
 **What was NOT tested here (out of scope for this task):** Settings UI + secure key storage
-(Task a — `src/server/secrets.js`, `src/server/settings.js` do not exist yet), and wiring
+(Task a — `apps/server/src/secrets.js`, `apps/server/src/settings.js` do not exist yet), and wiring
 the engine/router to the registry with the fail-loud 409 (Task c —
 `reasoningClient.js`/`engine.js`/`planner.js`/`router.js` are unchanged). This is expected:
 the architecture doc states Task (b) is "pure library, not yet wired."
@@ -23,7 +23,7 @@ real keys, no network, no live CLI).
 ## Commands run
 
 ```
-node --test src/server/agent/reasoning/providers/*.test.js   # 32/32 pass
+node --test apps/server/src/agent/reasoning/providers/*.test.js   # 32/32 pass
 npm test                                                      # 405/405 pass (full repo)
 ```
 
@@ -56,7 +56,7 @@ npm test                                                      # 405/405 pass (fu
 - `reasoningContract.test.js` — **8 new tests** (added this pass, closing gaps 9/11/12 above
   plus the no-npm-dependency and unconfigured-never-produces-a-plan checks)
 
-**Total: 32/32 passing** in `src/server/agent/reasoning/providers/`. Full repo suite:
+**Total: 32/32 passing** in `apps/server/src/agent/reasoning/providers/`. Full repo suite:
 **405/405 passing** (`npm test`).
 
 No test was weakened, skipped, or deleted to reach a pass. No adapter source file needed a

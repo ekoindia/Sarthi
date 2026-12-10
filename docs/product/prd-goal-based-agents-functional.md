@@ -25,7 +25,7 @@ multi-tenant product today**, for one root reason: there is no real login.
 
 Concretely, as the code stands:
 
-- The server already has session machinery — `src/server/auth.js` signs a cookie
+- The server already has session machinery — `apps/server/src/auth.js` signs a cookie
   (`role`, `businessId`, `userId`), `POST /api/login` mints one, `POST /api/logout`
   clears it, `GET /api/me` reads it back, and every entity/agent router already
   reads `req.auth`/`req.actor` and denies by default when it's absent
@@ -33,7 +33,7 @@ Concretely, as the code stands:
   mints a session for whatever `role`/`businessId` the caller claims, because there is
   no credential store (no `user` table exists anywhere in the schema). It is a session
   mechanism, not an authentication mechanism.
-- The frontend never calls any of this. `web/src/app/session.ts` returns a
+- The frontend never calls any of this. `apps/web/src/app/session.ts` returns a
   **hard-coded `Platform Operator` session** for every visitor (`useShellSession()`),
   which is what lets the dashboard render at all with zero auth in place. It does not
   read the session cookie, does not offer a login screen, and does not have a sign-out
@@ -142,7 +142,7 @@ the object model, the agent's planning contract, or existing screen designs.
 **What:** A real authentication path — `POST /api/v1/login` verifies a credential
 (not a self-declared role) and, only on success, produces the same kind of
 signed-cookie/token session the app already knows how to mint and verify
-(`src/server/auth.js`'s `createSession`/`resolveActor` machinery). Add `GET
+(`apps/server/src/auth.js`'s `createSession`/`resolveActor` machinery). Add `GET
 /api/v1/session` (current authenticated user, or explicitly "none") and `POST
 /api/v1/logout` (ends the session). The session this path establishes must populate
 exactly the actor shape (`role`, `businessId`, `userId`) that the existing
@@ -171,7 +171,7 @@ session-mint, not a login.
 
 ### (b) Login UI + real session driving AppShell
 
-**What:** A login screen, and `web/src/app/session.ts`'s `useShellSession()` (today a
+**What:** A login screen, and `apps/web/src/app/session.ts`'s `useShellSession()` (today a
 hard-coded `Platform Operator` constant) replaced with the real session obtained from
 `GET /api/v1/session`. Once real, `AppShell` — which already adapts one canonical
 session into each feature's prop shape — needs no changes to its adapter logic, only
@@ -350,7 +350,7 @@ data / test setup instead — never the access-check contract.
    something else? This PRD requires "real" (verified, not self-declared) but does not
    mandate a specific mechanism; recommend the simplest option that still satisfies §5.
 2. Is a `business_admin` allowed to belong to more than one business? Current schema/
-   session model (`src/server/auth.js`) assumes exactly one `businessId` per admin —
+   session model (`apps/server/src/auth.js`) assumes exactly one `businessId` per admin —
    this PRD does not change that assumption; flag if product intent differs.
 3. Does the seeded `operator` credential in (c) need any scope at all to be useful for
    demoing area (e), given §3's rule that an operator with no explicit scope sees
@@ -365,13 +365,13 @@ data / test setup instead — never the access-check contract.
 - **Proven:** Read `docs/product/prd.md`, `docs/specs/functional-spec.md`, `docs/specs/product-ia.md`,
   `docs/architecture/current-state-map.md`, `docs/architecture/security-scope-isolation.md`,
   `docs/specs/coverage-completion-plan.md`, and `docs/architecture/llm-provider-architecture.md` in full.
-  Directly read `src/server/auth.js`, the login/logout/me routes in `src/server/app.js`,
-  `web/src/app/session.ts`, and `web/src/app/AppShell.tsx`, and grepped the full
-  `migrations/` directory for table definitions. Confirmed with these reads: session
+  Directly read `apps/server/src/auth.js`, the login/logout/me routes in `apps/server/src/app.js`,
+  `apps/web/src/app/session.ts`, and `apps/web/src/app/AppShell.tsx`, and grepped the full
+  `db/migrations/` directory for table definitions. Confirmed with these reads: session
   signing/verification machinery already exists server-side and is already consumed by
   `req.auth`/`req.actor`; `POST /api/login` mints a session from caller-supplied
   role/businessId with no credential check; no `user`/credential table exists in any
-  migration; `web/src/app/session.ts` returns a hard-coded `Platform Operator` session
+  migration; `apps/web/src/app/session.ts` returns a hard-coded `Platform Operator` session
   for every visitor with an explicit code comment confirming this is a placeholder
   "until an auth system (S1) exists"; no seed script exists in the repo (only an
   unrelated `node_modules/playwright` file matched a seed-file search). Wrote

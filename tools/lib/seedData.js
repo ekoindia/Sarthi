@@ -12,7 +12,7 @@
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const src = (p) => path.join(ROOT, 'src', 'server', p);
+const src = (p) => path.join(ROOT, 'apps', 'server', 'src', p);
 
 const businesses = require(src('entities/businesses/repository'));
 const users = require(src('entities/users/repository'));

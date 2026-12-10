@@ -29,7 +29,7 @@ names these as three honest gaps; this PRD makes each one a committed, testable 
 
 All three share one existing surface — the `AgentPlan`/`Nudge` pipeline and its `verified /
 running / parked / failed` states (`docs/specs/agent-planning-spec.md` §1.3 step 12) — and one existing
-gate — `src/server/agent/domain/gate.js`'s park/proceed decision (`docs/specs/agent-planning-spec.md`
+gate — `apps/server/src/agent/domain/gate.js`'s park/proceed decision (`docs/specs/agent-planning-spec.md`
 §1.3, step 4). Nothing here introduces a parallel plan-status system or a second gate.
 
 ---
@@ -495,7 +495,7 @@ generic plan — visible everywhere a plan or partner is shown.
 - **Proven:** Read `docs/product/changes/DESIGN-CHANGE.md` in full (the approved spec for this change),
   `docs/architecture/data-model.md` and `docs/specs/agent-planning-spec.md` (to ground field names, the existing
   `AgentPlan`/`Nudge`/`ProgressEvent` model, and the existing park/proceed gate exactly as coded),
-  and confirmed `src/server/agent/domain/gate.js` exists in the repo as the gate this change
+  and confirmed `apps/server/src/agent/domain/gate.js` exists in the repo as the gate this change
   extends. `docs/DESIGN.md` does not exist as a separate file — `docs/product/changes/DESIGN-CHANGE.md` §1 states
   it folds the "pre-existing UI" audit into itself (its deliverable was fixed to
   `docs/product/changes/DESIGN-CHANGE.md` + `prototype/redesign.html` only); §1 of that document was read and used

@@ -2,15 +2,15 @@
 
 // Test plan for docs/runbooks/first-run-seed.md §7 — idempotency, fresh-install detection,
 // crash-recovery self-heal, and non-trivial progress. Runs against an isolated
-// :memory: db per test (migrations applied by src/server/db.js#openDb).
+// :memory: db per test (migrations applied by apps/server/src/db.js#openDb).
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const { openDb } = require(path.join(ROOT, 'src', 'server', 'db.js'));
-const businesses = require(path.join(ROOT, 'src', 'server', 'entities', 'businesses', 'repository.js'));
+const { openDb } = require(path.join(ROOT, 'apps', 'server', 'src', 'db.js'));
+const businesses = require(path.join(ROOT, 'apps', 'server', 'src', 'entities', 'businesses', 'repository.js'));
 const { seedSampleData } = require('../lib/seedData');
 
 const FIXED_NOW = new Date('2026-07-28T12:00:00Z');

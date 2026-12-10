@@ -7,7 +7,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { openDb } = require('../src/server/entities/jobs/db');
+const { openDb } = require('../apps/server/src/entities/jobs/db');
 
 const OUT = path.join(__dirname, '..', 'docs', 'architecture', 'DATABASE_SCHEMA.md');
 const POINTS = require('./schema_points');

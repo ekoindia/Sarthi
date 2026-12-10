@@ -26,9 +26,9 @@ single-session; anything larger is **SPLIT** into the sub-tasks shown, each its 
 
 ### SEC-01 — Deny-by-default business scoping in the agent router
 - **Concern:** close the cross-tenant read + platform-enumeration bug in `scopeBusinessId`.
-- **Files:** `src/server/agent/router.js` (modify), `src/server/agent/__tests__/router.scope.test.js` (new).
+- **Files:** `apps/server/src/agent/router.js` (modify), `apps/server/src/agent/__tests__/router.scope.test.js` (new).
 - **dependsOn:** _none_ (deliberately self-contained; no migration, no session/auth change).
-- **Acceptance:** `node --test src/server/agent/__tests__/router.scope.test.js` passes,
+- **Acceptance:** `node --test apps/server/src/agent/__tests__/router.scope.test.js` passes,
   including T1 (operator cannot read another business — 403 `forbidden`), T2 (operator with
   no `businessId` gets 403 `business_scope_required`, never a platform load), T3/T4
   (business_admin positive + foreign-id denial), T5 (`resolveScopeBusinessId` unit table).
@@ -43,7 +43,7 @@ single-session; anything larger is **SPLIT** into the sub-tasks shown, each its 
 ## Phase ② — WIRING / reachability (one integration task)
 
 ### WIRE-01 — Reachability guard against future orphans
-- **Concern:** make "zero orphans, reachable from `src/server/index.js`" a build-enforced
+- **Concern:** make "zero orphans, reachable from `apps/server/src/index.js`" a build-enforced
   invariant. Per `module-wiring.md` §0/§2/§3, the actual mounting (agent router, adapters
   seam, bulk track) and dead-launcher deletion were **already realized by commit `8f9ddc4`**;
   the residual single task is to replace the hand-curated `build-check.js` list with a real
@@ -57,7 +57,7 @@ single-session; anything larger is **SPLIT** into the sub-tasks shown, each its 
 - **~15 min?** Yes — one ~50-line script (body given verbatim in design §5) + two small
   config edits.
 - **⚠ Verification note (reconcile before phase ④):** `module-wiring.md` asserts
-  `adapters.js` and `src/server/bulk/` are already reachable (via `payments.js`/`messaging.js`
+  `adapters.js` and `apps/server/src/bulk/` are already reachable (via `payments.js`/`messaging.js`
   → `adapters.js`, and `products/service.js` → `../../bulk`). `coverage-completion-plan.md`
   C12/C14 (measured earlier) claims `app.js` never `require`s them. **WIRE-01's check is the
   tie-breaker:** its output is the ground truth for whether COV-10/COV-11's precondition
@@ -76,8 +76,8 @@ so it is **SPLIT** further below; every sub-task is its own green commit.
 
 #### LLM-A1 — Secret store + settings persistence (backend, no HTTP)
 - **Concern:** encrypted at-rest storage for user keys + a place to persist the provider selection.
-- **Files:** `src/server/secrets.js` (AES-256-GCM via `node:crypto`), `src/server/settings.js`
-  (`app_setting` read/write), `migrations/0005_app_settings.sql` (new numbered migration —
+- **Files:** `apps/server/src/secrets.js` (AES-256-GCM via `node:crypto`), `apps/server/src/settings.js`
+  (`app_setting` read/write), `db/migrations/0005_app_settings.sql` (new numbered migration —
   **schema lives only here**, per DB capability pack), `.env.example` (`APP_SECRET=`),
   `.gitignore` (`data/secrets.enc`); unit test for `secrets.js`.
 - **dependsOn:** _none_.
@@ -88,7 +88,7 @@ so it is **SPLIT** further below; every sub-task is its own green commit.
 
 #### LLM-A2 — Settings API routes (operator-guarded)
 - **Concern:** expose selection + key management over HTTP, never leaking key material.
-- **Files:** `src/server/app.js` (add `GET/PUT/DELETE /api/v1/settings/llm`,
+- **Files:** `apps/server/src/app.js` (add `GET/PUT/DELETE /api/v1/settings/llm`,
   `PUT .../llm/key`, `POST .../llm/test`, before the 404); API test.
 - **dependsOn:** **LLM-A1**.
 - **Acceptance:** `PUT .../llm/key` then `GET .../llm` returns `hasKey:true` and **no key
@@ -97,7 +97,7 @@ so it is **SPLIT** further below; every sub-task is its own green commit.
 
 #### LLM-A3 — Settings tab UI
 - **Concern:** operator screen to pick a provider and save/clear keys.
-- **Files:** `src/server/public/app.js` (`['settings','Settings']` tab + `renderSettings()`,
+- **Files:** `apps/server/src/public/app.js` (`['settings','Settings']` tab + `renderSettings()`,
   `data-testid` hooks); component/e2e spec under `tests/e2e/` per e2e pack.
 - **dependsOn:** **LLM-A2**.
 - **Acceptance:** e2e spec drives the real UI: select provider, save key, see `key saved ✓`
@@ -147,8 +147,8 @@ so it is **SPLIT** further below; every sub-task is its own green commit.
 #### LLM-C1 — Reasoning client resolution + fail-loud (delete silent fallback)
 - **Concern:** the client resolves the Settings-selected provider and **fails loud**;
   the "fall through to local on any failure" path is deleted.
-- **Files:** `src/server/agent/reasoning/reasoningClient.js` (registry resolution + §7 rules;
-  keep the validate/repair loop), `src/server/agent/config.js` (drop selector role; add
+- **Files:** `apps/server/src/agent/reasoning/reasoningClient.js` (registry resolution + §7 rules;
+  keep the validate/repair loop), `apps/server/src/agent/config.js` (drop selector role; add
   optional one-time migration seed; add `appSecret` read); unit tests.
 - **dependsOn:** **LLM-B1**, **LLM-A1**.
 - **Acceptance:** unit tests over injected `deps` prove: selection NULL →
@@ -160,9 +160,9 @@ so it is **SPLIT** further below; every sub-task is its own green commit.
 #### LLM-C2 — Thread selection through engine/planner/router + surface fail-loud (RE-VERIFY COMMIT)
 - **Concern:** construct the client with `{settings,secrets,config}` and surface the
   not-configured state to the UI.
-- **Files:** `src/server/agent/engine.js`, `src/server/agent/planner.js`,
-  `src/server/agent/router.js` (build `deps`, pass `reasoningClient`, emit 409
-  `provider_not_configured`), `src/server/public/app.js` ("Connect an LLM provider in
+- **Files:** `apps/server/src/agent/engine.js`, `apps/server/src/agent/planner.js`,
+  `apps/server/src/agent/router.js` (build `deps`, pass `reasoningClient`, emit 409
+  `provider_not_configured`), `apps/server/src/public/app.js` ("Connect an LLM provider in
   Settings" banner); integration test.
 - **dependsOn:** **LLM-C1**, **LLM-B2**, **LLM-B3**, **LLM-B4**, **LLM-A3**.
 - **Acceptance:** integration test — with a Settings-selected stubbed real provider the plan
@@ -179,17 +179,17 @@ Closes the 14 partial criteria (26/40 → 40/40). IDs and paths per `coverage-co
 
 | ID | Concern (closes) | Files | dependsOn | Acceptance | ~15 min? |
 |----|------------------|-------|-----------|------------|----------|
-| **COV-01** | Audit-log Business permission denials (C1) | `src/server/entities/businesses/auth.js`, new `__tests__/auditLog.test.js` | none | test asserts a `permission_denied` audit row exists after a denied write | Yes |
-| **COV-02** | Goal growth-% baseline schema + validation (C2) | new migration in `migrations/`, `entities/goals/validation.js`, `entities/goals/__tests__/` | none | migration adds `baseline_mode`/`growth_pct`; test proves reject/fallback-with-warning when no prior period | Yes |
+| **COV-01** | Audit-log Business permission denials (C1) | `apps/server/src/entities/businesses/auth.js`, new `__tests__/auditLog.test.js` | none | test asserts a `permission_denied` audit row exists after a denied write | Yes |
+| **COV-02** | Goal growth-% baseline schema + validation (C2) | new migration in `db/migrations/`, `entities/goals/validation.js`, `entities/goals/__tests__/` | none | migration adds `baseline_mode`/`growth_pct`; test proves reject/fallback-with-warning when no prior period | Yes |
 | **COV-03** | Goal auto-expire sweep (C3) | `entities/goals/` (new `expireOverdueGoals()`), `entities/goals/__tests__/` | none | unit test flips overdue one-time Goal → `expired`, blocks edits except Notes | Yes |
 | **COV-04** | Goal delete requires `confirm` + dependent count (C4) | `entities/goals/controller.js`, `entities/goals/__tests__/` | none | first `remove()` without `confirm` returns dependent count, does **not** delete (seed a `running` `agent_plan`) | Yes |
-| **COV-05** | Goal view surfaces all 5 dimensions (C5) | `web/src/features/entities/goals/GoalsPage.tsx`, new `__tests__/` | none | component test asserts Metric/Target/Unit/Period-Deadline/Baseline shown together | Yes |
-| **COV-06** | Fix review-queue default filter (C6) | `web/src/features/plans/components/ReviewQueue.tsx`, new `__tests__/ReviewQueue.test.tsx` | none | default-mounted queue requests `acknowledged:false` (`unacknowledgedOnly:true`) | Yes |
-| **COV-07** | Product/Activity deactivation confirmation (C7) | `web/src/features/entities/productsActivities/` + its `__tests__/` | none | page test proves deactivation with ≥1 active Goal shows affected-count confirmation | Yes |
-| **COV-08** | Agent/plan-review cross-tenant scoping tests (C8, C10, C11) | new `src/server/agent/__tests__/scoping.test.js` | **SEC-01** | proves business_admin foreign-id denied and non-admin null never = "all", across plan/sweep/feedback/queue routes | Yes |
-| **COV-09** | Dashboard scoping test client+server (C9) | `web/src/features/dashboard/DashboardPage.tsx`, new `__tests__/DashboardPage.test.tsx` | **SEC-01** | server rejects forged `business_id`; client never sends unscoped filter for non-operator | Yes |
-| **COV-10** | Agent enforcement vs real SQL data — Call-exclusion, paused-Goal (C12, C13) | new integration test in `src/server/agent/__tests__/` | **WIRE-01** | against wired SQL-backed store: Business with `call` excluded → no Call plan; paused Goal → 0 plans | Yes |
-| **COV-11** | Bulk-upload reachability + partial-commit end-to-end (C14) | new `src/server/__tests__/bulkIntegration.test.js` (or `tests/e2e/bulk.spec.ts`) | **WIRE-01** | HTTP-level upload commits valid rows, fully rejects invalid, reports both — no partial row | Yes |
+| **COV-05** | Goal view surfaces all 5 dimensions (C5) | `apps/web/src/features/entities/goals/GoalsPage.tsx`, new `__tests__/` | none | component test asserts Metric/Target/Unit/Period-Deadline/Baseline shown together | Yes |
+| **COV-06** | Fix review-queue default filter (C6) | `apps/web/src/features/plans/components/ReviewQueue.tsx`, new `__tests__/ReviewQueue.test.tsx` | none | default-mounted queue requests `acknowledged:false` (`unacknowledgedOnly:true`) | Yes |
+| **COV-07** | Product/Activity deactivation confirmation (C7) | `apps/web/src/features/entities/productsActivities/` + its `__tests__/` | none | page test proves deactivation with ≥1 active Goal shows affected-count confirmation | Yes |
+| **COV-08** | Agent/plan-review cross-tenant scoping tests (C8, C10, C11) | new `apps/server/src/agent/__tests__/scoping.test.js` | **SEC-01** | proves business_admin foreign-id denied and non-admin null never = "all", across plan/sweep/feedback/queue routes | Yes |
+| **COV-09** | Dashboard scoping test client+server (C9) | `apps/web/src/features/dashboard/DashboardPage.tsx`, new `__tests__/DashboardPage.test.tsx` | **SEC-01** | server rejects forged `business_id`; client never sends unscoped filter for non-operator | Yes |
+| **COV-10** | Agent enforcement vs real SQL data — Call-exclusion, paused-Goal (C12, C13) | new integration test in `apps/server/src/agent/__tests__/` | **WIRE-01** | against wired SQL-backed store: Business with `call` excluded → no Call plan; paused Goal → 0 plans | Yes |
+| **COV-11** | Bulk-upload reachability + partial-commit end-to-end (C14) | new `apps/server/src/__tests__/bulkIntegration.test.js` (or `tests/e2e/bulk.spec.ts`) | **WIRE-01** | HTTP-level upload commits valid rows, fully rejects invalid, reports both — no partial row | Yes |
 
 ---
 

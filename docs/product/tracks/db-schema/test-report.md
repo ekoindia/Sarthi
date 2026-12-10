@@ -1,15 +1,15 @@
-# Test Report — Entity & Goal Schema Migration (`migrations/0002_entities_goals.sql`)
+# Test Report — Entity & Goal Schema Migration (`db/migrations/0002_entities_goals.sql`)
 
 **Track:** `track/db-schema`
-**Scope tested:** `migrations/0001_init.sql` … `migrations/0004_outbox.sql`, with focus on
+**Scope tested:** `db/migrations/0001_init.sql` … `db/migrations/0004_outbox.sql`, with focus on
 `0002_entities_goals.sql` (Business, MicroEntrepreneur, ProductActivity, Goal,
 ProgressEvent and the downstream planning/reporting tables it also introduces).
 **Test type:** Unit / integration only, against a real SQLite engine (Node's built-in
 `node:sqlite`, in-memory). No server exists in this worktree, so nothing was started and
 no e2e/browser tests were run or written — none were needed here, since this track has
 no UI surface.
-**Test files:** `migrations/tests/helpers.js`, `migrations/tests/migration-runner.test.js`,
-`migrations/tests/entities-goals.test.js`
+**Test files:** `db/migrations/tests/helpers.js`, `db/migrations/tests/migration-runner.test.js`,
+`db/migrations/tests/entities-goals.test.js`
 
 ## How the tests run
 
@@ -18,10 +18,10 @@ project scaffolding out of scope for a schema-only track, the suite uses Node 22
 built-in `node:sqlite` and `node:test` — zero install required:
 
 ```
-node --test "migrations/tests/*.test.js"
+node --test "db/migrations/tests/*.test.js"
 ```
 
-`migrations/tests/helpers.js` implements a runner that mirrors the contract in
+`db/migrations/tests/helpers.js` implements a runner that mirrors the contract in
 `docs/architecture/capabilities/database.md` (apply pending `*.sql` files in filename order, each in
 a transaction, record in `_migrations`, idempotent), so the tests exercise the migration
 files exactly the way the real app's boot-time runner will once it's implemented.
@@ -74,7 +74,7 @@ layer, and are called out so that track doesn't assume the DB already guards the
 ## Fixes made during testing
 
 None — every test passed against the migration files as committed. No changes were made
-to `migrations/*.sql`.
+to `db/migrations/*.sql`.
 
 ---
 
@@ -96,5 +96,5 @@ spec was written either, since this track has no UI/API surface for one to drive
 
 **Open questions:** None blocking. Whoever implements the real `getDb()`/`migrate()`
 runner (per `docs/architecture/capabilities/database.md`) and the service layer should port the
-`migrations/tests/helpers.js` runner semantics (or point straight at the real one) so
+`db/migrations/tests/helpers.js` runner semantics (or point straight at the real one) so
 this suite keeps testing the actual boot path instead of a parallel implementation.

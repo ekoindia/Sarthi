@@ -59,7 +59,7 @@ mv "$tmp" "$out"
 # the senders' own files: without their 'already sent' state a rebuilt server could send today's messages a second time.
 # Not part of the pass/fail of the database backup: a problem here is reported but never blocks it.
 if [ -d "$SENDERS_PARENT/senders" ]; then
-  tar czf "$DIR/senders-$stamp.tgz" -C "$SENDERS_PARENT" --exclude='senders/.venv' --exclude='senders/__pycache__' --exclude='senders/*.log'       --exclude='senders/.env' --exclude='senders/.env.*' --exclude='senders/.*.lock' senders 2>/dev/null     || echo "$(date -Is) warning: could not save the senders folder" >&2
+  tar czf "$DIR/senders-$stamp.tgz" -C "$SENDERS_PARENT" --exclude='apps/senders/jobs/.venv' --exclude='apps/senders/jobs/__pycache__' --exclude='apps/senders/jobs/*.log'       --exclude='apps/senders/jobs/.env' --exclude='apps/senders/jobs/.env.*' --exclude='apps/senders/jobs/.*.lock' senders 2>/dev/null     || echo "$(date -Is) warning: could not save the senders folder" >&2
 fi
 crontab -l 2>/dev/null | grep -E 'ORCH_NEW' > "$DIR/cron-$stamp.txt" || true
 # the same lines, where TARA's Schedule page reads them (so the page always shows what the rack really does)

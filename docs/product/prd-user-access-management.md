@@ -22,12 +22,12 @@ Verified against the current code and docs, so the build starts from fact, not a
 
 | Piece | Where | State today |
 |---|---|---|
-| Real credential login | `POST /api/v1/login` → `src/server/entities/users/controller.js` | **Exists.** Verifies email+password against a `user` table row; role/businessId come only from the row, never the request body. |
-| Session | `GET /api/v1/session`, `POST /api/v1/logout`, `src/server/auth.js` | **Exists.** Signed HMAC cookie, `iat`/`exp`, `SESSION_SECRET` fail-closed in production (`config.js` throws at boot if unset when `NODE_ENV=production`) — already correct, must not be weakened. |
-| Roles | `ROLES = ['operator', 'business_admin']` (`src/server/auth.js`) | Only **two** roles exist today. There is **no standard/non-admin business role** — every business-scoped user is currently a full `business_admin`. |
-| `user` table | `migrations/0006_users.sql` | Columns: `id, business_id (nullable), role, email, password_hash, created_at/by, updated_at/by`. **No active/deactivated flag exists yet.** `business_id` is `NULL` only for `role='operator'`. |
-| Tenancy scoping | `resolveScopeBusinessId` (`src/server/agent/router.js`), per-entity `entities/*/auth.js` | **Exists and is correct** — deny-by-default, absent scope never resolves to "all," a `business_admin` is pinned to `actor.businessId` from the session, never from request input. This PRD's new role(s) must compose with this pattern, not bypass it. |
-| Settings — LLM Provider | `src/server/settings/`, `web/src/features/settings/` | **Exists, operator-only.** `settings/auth.js` `isOperator()` gates every settings endpoint 403 for `business_admin`; the web shell nav (`web/src/app/AppShell.tsx`) only renders the `Settings` nav link `when resolved.role === 'operator'`. **Today a `business_admin` has no Settings screen at all** — this is the "silently missing tab" this PRD is scoped to fix. |
+| Real credential login | `POST /api/v1/login` → `apps/server/src/entities/users/controller.js` | **Exists.** Verifies email+password against a `user` table row; role/businessId come only from the row, never the request body. |
+| Session | `GET /api/v1/session`, `POST /api/v1/logout`, `apps/server/src/auth.js` | **Exists.** Signed HMAC cookie, `iat`/`exp`, `SESSION_SECRET` fail-closed in production (`config.js` throws at boot if unset when `NODE_ENV=production`) — already correct, must not be weakened. |
+| Roles | `ROLES = ['operator', 'business_admin']` (`apps/server/src/auth.js`) | Only **two** roles exist today. There is **no standard/non-admin business role** — every business-scoped user is currently a full `business_admin`. |
+| `user` table | `db/migrations/0006_users.sql` | Columns: `id, business_id (nullable), role, email, password_hash, created_at/by, updated_at/by`. **No active/deactivated flag exists yet.** `business_id` is `NULL` only for `role='operator'`. |
+| Tenancy scoping | `resolveScopeBusinessId` (`apps/server/src/agent/router.js`), per-entity `entities/*/auth.js` | **Exists and is correct** — deny-by-default, absent scope never resolves to "all," a `business_admin` is pinned to `actor.businessId` from the session, never from request input. This PRD's new role(s) must compose with this pattern, not bypass it. |
+| Settings — LLM Provider | `apps/server/src/settings/`, `apps/web/src/features/settings/` | **Exists, operator-only.** `settings/auth.js` `isOperator()` gates every settings endpoint 403 for `business_admin`; the web shell nav (`apps/web/src/app/AppShell.tsx`) only renders the `Settings` nav link `when resolved.role === 'operator'`. **Today a `business_admin` has no Settings screen at all** — this is the "silently missing tab" this PRD is scoped to fix. |
 | User/team management | — | **Does not exist.** `entities/users/` today is session-only (login/session/logout controller); there is no list/invite/create/deactivate/remove surface for any role. |
 
 **Net:** this PRD adds (a) a new **standard user** role, (b) a **Team/Users** management
@@ -136,7 +136,7 @@ coverage without inferring intent.
 > As a newly created standard user, I log in with my email and password through the existing login screen and land in an app scoped to my business.
 
 **In scope:**
-- **Reuses the existing login flow unmodified** — `POST /api/v1/login`, `GET /api/v1/session`, the signed cookie, the React `useShellSession`/`AppShell` boot flow (`web/src/app/session.ts`, `AppShell.tsx`). This PRD does not touch that code path's mechanics — only what an authenticated actor with `role='standard_user'` is subsequently allowed to reach.
+- **Reuses the existing login flow unmodified** — `POST /api/v1/login`, `GET /api/v1/session`, the signed cookie, the React `useShellSession`/`AppShell` boot flow (`apps/web/src/app/session.ts`, `AppShell.tsx`). This PRD does not touch that code path's mechanics — only what an authenticated actor with `role='standard_user'` is subsequently allowed to reach.
 - After login, the actor shape gains a role the rest of the stack must recognize: `{ role: 'standard_user', businessId: '<own business>', userId }`. Every existing tenancy check that already reads `actor.role`/`actor.businessId` (entities/*/auth.js, the agent router's `resolveScopeBusinessId`) must treat `standard_user` exactly as it treats `business_admin` for **data scope** (both are "a member of exactly one business, pinned at session-mint") — the difference between the two roles is *capability* (§3.4), not *tenancy*.
 - Dashboard, Entities, Plans screens are reachable and scoped to the standard user's one business — no regression to the existing `business_admin` experience on these screens (§6).
 
@@ -245,7 +245,7 @@ functional, not a stub.
 
 - **Subscription engine, $0.** No billing/metering/seat-limit engine exists or is to be added. User count per business is unbounded by this PRD (no artificial cap tied to a payment plan) — if a future pricing model needs a cap, that is a separate PRD.
 - **No regression to login.** The existing `POST /api/v1/login` / `GET /api/v1/session` / `POST /api/v1/logout` contract, the signed-cookie scheme, and every existing test around them (`entities/users/__tests__/loginTenancy.test.js`, `loginRoute.test.js`, `sessionToken.test.js`, `sessionEdgeCases.test.js`) must continue to pass unmodified in behavior — this PRD adds a role and a management surface, it does not touch the login mechanics.
-- **No regression to tenancy.** `resolveScopeBusinessId` and every existing `entities/*/auth.js` gate are reused, not rewritten. The one and only change to the actor shape is that `role` can now additionally be `'standard_user'`, which must be threaded through `ROLES` in `src/server/auth.js` and every place that currently branches on `role === 'business_admin'` for **data-scope purposes** (not capability purposes) — those call sites must treat `standard_user` the same as `business_admin` for tenancy, per §3.3.
+- **No regression to tenancy.** `resolveScopeBusinessId` and every existing `entities/*/auth.js` gate are reused, not rewritten. The one and only change to the actor shape is that `role` can now additionally be `'standard_user'`, which must be threaded through `ROLES` in `apps/server/src/auth.js` and every place that currently branches on `role === 'business_admin'` for **data-scope purposes** (not capability purposes) — those call sites must treat `standard_user` the same as `business_admin` for tenancy, per §3.3.
 - **No regression to Plans or Dashboard.** Both screens are role-agnostic today for any authenticated business-scoped actor; they must remain reachable and correctly scoped for `standard_user` exactly as they are for `business_admin` (§3.3), and unchanged for `operator`.
 - **No regression to the operator's Settings → LLM Provider screen** (§5) — verified live as part of Done, not inferred from code review alone.
 - **One agent, one build, expect a security review.** This PRD is scoped tightly enough (new role + one management surface + one settings screen, all layered on existing, unmodified auth/tenancy) to be buildable by a single agent in one pass. It is written as the reviewable source of truth for that build and for the security reviewer who checks it against §4.
@@ -286,15 +286,15 @@ Proven/Unproven status section rather than a self-graded report.
   `docs/architecture/security-scope-isolation.md`, `docs/specs/auth-api-contract.md`, `docs/architecture/data-model.md`,
   `docs/specs/product-ia.md`, `docs/architecture/llm-provider-architecture.md` (§1–2), `docs/architecture/security-privacy.md`
   (§1 role/tenancy model), `docs/architecture/current-state-map.md`, `docs/runbooks/first-run-seed.md` (seed/role
-  excerpts), `docs/specs/functional-spec.md` (§9 pointer). Read the live code: `src/server/auth.js`
-  (`ROLES`, `createSession`, `resolveActor`), `src/server/entities/users/controller.js` and
+  excerpts), `docs/specs/functional-spec.md` (§9 pointer). Read the live code: `apps/server/src/auth.js`
+  (`ROLES`, `createSession`, `resolveActor`), `apps/server/src/entities/users/controller.js` and
   `settings/auth.js` (confirmed `entities/users` today is session-only, no management CRUD;
   confirmed `settings/auth.js` is operator-only and gates 403 for `business_admin`),
-  `migrations/0006_users.sql` (confirmed the `user` table schema and the absence of an
-  active/deactivated column), `web/src/app/AppShell.tsx` and `session.ts` (confirmed the
+  `db/migrations/0006_users.sql` (confirmed the `user` table schema and the absence of an
+  active/deactivated column), `apps/web/src/app/AppShell.tsx` and `session.ts` (confirmed the
   Settings nav link is operator-only today — the concrete "silently missing tab" this PRD
   addresses for `business_admin`, and confirmed the actor/session shape `{role, businessId,
-  userId}` every downstream check reads), and `src/server/config.js` (confirmed
+  userId}` every downstream check reads), and `apps/server/src/config.js` (confirmed
   `SESSION_SECRET` is already fail-closed in production — a fact stated, not invented, in
   §4.4). Wrote `docs/product/prd-user-access-management.md` covering all six requested areas:
   problem/goals, personas + three roles, user stories with in/out-of-scope, security

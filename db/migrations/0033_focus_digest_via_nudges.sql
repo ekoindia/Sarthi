@@ -1,0 +1,14 @@
+-- 0033_focus_digest_via_nudges.sql — SARA's WhatsApp digest content now
+-- sends through the REAL per-Goal Nudge/AgentPlan pipeline (Agent Sweep →
+-- human Acknowledge → Nudge Sender), not a separate standalone daily
+-- scheduler — per explicit user request 2026-08-27: "the sara one is the
+-- same as of the product... nudges should be sent for it only" (i.e. stop
+-- running two disconnected systems for the same real decision; the CSP's
+-- currently-focused DFS-scheme Goal already gets a real Nudge from the
+-- ordinary pipeline, so THAT'S what should carry this content).
+--
+-- apps/server/src/index.js no longer starts jobs/focusDigest/scheduler.js's
+-- automatic daily tick. Disabling it here too keeps the System Jobs panel
+-- honest about that (it stays listed — "Run now" still works as a manual
+-- batch fallback via the unchanged runner.js — but autopilot is off).
+UPDATE job_schedule_state SET enabled = 0, cadence = 'manual' WHERE job_name = 'focusDigest';

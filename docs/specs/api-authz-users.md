@@ -21,16 +21,16 @@ exactly the four operations this session's task requires — role-change (§1.3 
 
 | Fact | File:line |
 |---|---|
-| Session actor `{ role, businessId, userId }`, minted only from the stored `user` row at login (`auth.js#createSession`), HMAC-signed cookie, `iat`/`exp` enforced server-side | `src/server/auth.js:16-48` |
-| `attachAuth(req)` resolves the cookie once per request and sets `req.auth`/`req.actor`; absent/invalid/expired cookie ⇒ no `req.auth` set at all | `src/server/auth.js:89-95` |
-| `ROLES = ['operator', 'business_admin']` today — this change adds `'standard_user'` to this array (and to the DB `CHECK`, `migrations/0007_user_roles_status.sql`, already specified in `data-model-users.md` §3.3) | `src/server/auth.js:16` |
-| Per-resource auth-module pattern — a small, dedicated, unit-testable module the handler calls; no ad-hoc `if (role === …)` in handlers | `src/server/entities/businesses/auth.js:13-41` |
-| Operator-only gate enforced **in the controller**, not just hidden client-side (`401` no session, `403` wrong role) | `src/server/settings/controller.js:23-30`, `src/server/settings/auth.js:12` |
-| Route mount order: `handleUsers` (session routes) is checked first inside `/api/` dispatch; new entity handlers are added the same way, each returning `true` when it claims the request | `src/server/app.js:158-175` |
-| `entities/users/repository.js` today exposes only `findByEmail`/`findById`/`create`, no `SELECT` list, no `UPDATE` — this change adds `listByBusiness`, `updateStatus`, `countActiveAdmins` | `src/server/entities/users/repository.js:1-48` |
-| Password hashing: `entities/users/password.js#hash` — scrypt, random 16-byte salt, format `scrypt$<cost>$<saltB64>$<hashB64>`; the only producer of `password_hash` | `src/server/entities/users/password.js:20-25` |
+| Session actor `{ role, businessId, userId }`, minted only from the stored `user` row at login (`auth.js#createSession`), HMAC-signed cookie, `iat`/`exp` enforced server-side | `apps/server/src/auth.js:16-48` |
+| `attachAuth(req)` resolves the cookie once per request and sets `req.auth`/`req.actor`; absent/invalid/expired cookie ⇒ no `req.auth` set at all | `apps/server/src/auth.js:89-95` |
+| `ROLES = ['operator', 'business_admin']` today — this change adds `'standard_user'` to this array (and to the DB `CHECK`, `db/migrations/0007_user_roles_status.sql`, already specified in `data-model-users.md` §3.3) | `apps/server/src/auth.js:16` |
+| Per-resource auth-module pattern — a small, dedicated, unit-testable module the handler calls; no ad-hoc `if (role === …)` in handlers | `apps/server/src/entities/businesses/auth.js:13-41` |
+| Operator-only gate enforced **in the controller**, not just hidden client-side (`401` no session, `403` wrong role) | `apps/server/src/settings/controller.js:23-30`, `apps/server/src/settings/auth.js:12` |
+| Route mount order: `handleUsers` (session routes) is checked first inside `/api/` dispatch; new entity handlers are added the same way, each returning `true` when it claims the request | `apps/server/src/app.js:158-175` |
+| `entities/users/repository.js` today exposes only `findByEmail`/`findById`/`create`, no `SELECT` list, no `UPDATE` — this change adds `listByBusiness`, `updateStatus`, `countActiveAdmins` | `apps/server/src/entities/users/repository.js:1-48` |
+| Password hashing: `entities/users/password.js#hash` — scrypt, random 16-byte salt, format `scrypt$<cost>$<saltB64>$<hashB64>`; the only producer of `password_hash` | `apps/server/src/entities/users/password.js:20-25` |
 | Error shape convention across the app: `{ error: { code, message } }` | `docs/specs/api-contract.md` §0 |
-| `SESSION_SECRET` fail-closed in production (throws at boot if unset when `NODE_ENV=production`) — unchanged, no new secret introduced | `src/server/config.js` |
+| `SESSION_SECRET` fail-closed in production (throws at boot if unset when `NODE_ENV=production`) — unchanged, no new secret introduced | `apps/server/src/config.js` |
 
 **Net design shape:** one new resource, `entities/users` extended with an **admin surface** (list/create/deactivate/
 reactivate), guarded by a new `entities/users/adminAuth.js` module mirroring `entities/businesses/auth.js`, mounted
@@ -144,7 +144,7 @@ A11/A12/A14 (list/create/deactivate) and its A14 reactivate note.
 
 ## 2. Authorization guard — deny-by-default tenancy
 
-### 2.1 New module: `src/server/entities/users/adminAuth.js`
+### 2.1 New module: `apps/server/src/entities/users/adminAuth.js`
 
 Mirrors `entities/businesses/auth.js` exactly — a small, dedicated module the handlers call; **no inline
 `if (role === …)` in the handlers.**
@@ -191,13 +191,13 @@ gets `403` even against their **own** business — "it's my own business" is nev
   `adminController.js`.
 - **Step 5 is structurally backed by the DB:** every write is `WHERE id = ? AND business_id = ?` (data-model §5),
   so even a handler bug that let a foreign `:id` through mutates **zero rows**, not a foreign row. The
-  `(role, business_id)` `CHECK` constraint (`migrations/0007_user_roles_status.sql`) is the final backstop — a
+  `(role, business_id)` `CHECK` constraint (`db/migrations/0007_user_roles_status.sql`) is the final backstop — a
   `business_admin`/`standard_user` row can never be written with a `NULL`/foreign scope.
 - **Absent scope ⇒ deny, never "all":** `scopeBusinessId` returns the session's concrete `businessId`. A
   `business_admin` session is always pinned to exactly one business at mint time (`auth.js#createSession`), so
   there is no "unpinned business admin" state. If `req.auth.businessId` were ever falsy, the request must `403`,
   never fall back to an unfiltered `SELECT`/`UPDATE` — the same invariant `resolveScopeBusinessId`
-  (`src/server/agent/router.js`) enforces for the agent routes.
+  (`apps/server/src/agent/router.js`) enforces for the agent routes.
 
 ---
 
@@ -371,16 +371,16 @@ this doc (runtime confirmation of "no regression" is the build/test step, not th
 
 **STATUS**
 
-- **Proven (read directly, before writing this doc, 2026-07-29):** `src/server/auth.js` (session mint/resolve/
-  attach, `ROLES`), `src/server/app.js` (mount order, `attachAuth`/`handleUsers` dispatch), `src/server/entities/
+- **Proven (read directly, before writing this doc, 2026-07-29):** `apps/server/src/auth.js` (session mint/resolve/
+  attach, `ROLES`), `apps/server/src/app.js` (mount order, `attachAuth`/`handleUsers` dispatch), `apps/server/src/entities/
   users/{repository,controller,http,password}.js` (existing session surface + hashing + current repository
-  surface — confirmed no list/deactivate/reactivate exists yet), `src/server/entities/businesses/auth.js` (the
-  per-resource auth pattern this reuses), `src/server/settings/{auth,controller}.js` (operator gate enforced in
+  surface — confirmed no list/deactivate/reactivate exists yet), `apps/server/src/entities/businesses/auth.js` (the
+  per-resource auth pattern this reuses), `apps/server/src/settings/{auth,controller}.js` (operator gate enforced in
   the controller, the pattern this mirrors), `docs/specs/api-contract.md` (error-shape convention), and the approved
   design chain — `docs/architecture/data-model-users.md`, `docs/specs/user-access-api-authz.md`, `docs/specs/roles-permissions-matrix.md`
   — confirmed consistent with this doc's four endpoints; no redesign introduced.
 - **Unproven:** No code was written or run in this session. This is a design/spec document — the endpoints, the
-  `adminAuth.js` guard, the `adminController.js` handlers, `migrations/0007_user_roles_status.sql`, the
+  `adminAuth.js` guard, the `adminController.js` handlers, `db/migrations/0007_user_roles_status.sql`, the
   `attachAuth` active-user check, and the four repository functions listed in §0 do not exist in the codebase yet.
   The request/response examples in §8 are the specification the build must satisfy, not observed runtime
   behavior — they were not executed against a running server or database in this session.

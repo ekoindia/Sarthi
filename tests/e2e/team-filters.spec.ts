@@ -3,7 +3,7 @@ import { loginAsBusinessAdmin, goToTeam, unique } from './helpers'
 
 // Team screen: live search (matches email) + 3-way role filter (Operator / Admin /
 // Standard) narrowing the roster as either changes (docs/product/changes/DESIGN-CHANGE.md, Toolbar +
-// ToolbarSelect wiring in web/src/features/settings/components/TeamPage.tsx).
+// ToolbarSelect wiring in apps/web/src/features/settings/components/TeamPage.tsx).
 //
 // The seeded business_admin (docs/runbooks/first-run-seed.md §3.2) is the only user the app ships
 // with in-business, so each test creates its own uniquely-emailed teammates through the

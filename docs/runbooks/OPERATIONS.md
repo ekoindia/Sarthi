@@ -6,9 +6,9 @@ How TARA actually runs, where everything lives, and how to deploy, back up, rest
 
 | Piece | Where | Notes |
 |---|---|---|
-| TARA (API + web app) | Docker container `orchestrator-new` on the rack (`122.176.147.78`, ssh port 2222) | Built from this repo by `Dockerfile` / `docker-compose.yml`; listens on `127.0.0.1:9401` |
+| TARA (API + web app) | Docker container `orchestrator-new` on the rack (`122.176.147.78`, ssh port 2222) | Built from this repo by `infra/Dockerfile` / `infra/docker-compose.yml`; listens on `127.0.0.1:9401` |
 | Public address | `https://indev.eko.in/orchestrator/` | nginx on the rack (file `/etc/nginx/sites-available/csp-dashboard`, needs sudo) proxies `/orchestrator/` to `:9401` |
-| Database | `/home/shumit/ORCH_NEW/repo/data/app.db` (SQLite), mounted into the container as `/app/data` | Migrations in `migrations/` run by themselves at start |
+| Database | `/home/shumit/ORCH_NEW/repo/data/app.db` (SQLite), mounted into the container as `/app/data` | Migrations in `db/migrations/` run by themselves at start |
 | Backups | `/home/shumit/ORCH_NEW/backups/` | `scripts/ops/backup.sh`, at 02:00, 08:00, 14:00 and 20:00; integrity-checked; the Watchdog alarms if one fails or is old |
 | Senders (WhatsApp, email, leader report, RM mails, Login Day, inbox watcher) | `/home/shumit/ORCH_NEW/senders/` (Python venv `.venv`) | Source in `scripts/senders/`; run by cron (`infra/ops/crontab.tara`) |
 | Mail server (tara@eko.co.in) | `/home/kapil/gmail-mcp-server/`, port 8077, nginx `/gmail/mcp` | Owned by Kapil's project. TARA's additions (`inbox_tools.py`, `authorize_read.py`) are kept in `apps/senders/mail_server/` |
@@ -34,7 +34,7 @@ Rule: deploy only on the owner's explicit "deploy", with tests passing and a fre
 1. Run the tests: `npm test`, plus `npm --prefix web test`. GitHub runs the same on every push (`.github/workflows/ci.yml`).
 2. Bundle and copy the code:
    ```bash
-   tar czf ../tara_deploy_ss.tgz --exclude=src/server/public --exclude=node_modules migrations src web/src scripts docs
+   tar czf ../tara_deploy_ss.tgz --exclude=apps/server/src/public --exclude=node_modules migrations src apps/web/src scripts docs
    scp -P 2222 ../tara_deploy_ss.tgz <user>@122.176.147.78:/home/shumit/ORCH_NEW/deploy_staging/
    ```
 3. Deploy on the rack: `bash /home/shumit/ORCH_NEW/repo/scripts/ops/deploy_rack.sh`. It backs up first and stops if the backup fails; then it builds, restarts and checks health.

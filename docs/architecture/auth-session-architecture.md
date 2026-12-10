@@ -12,10 +12,10 @@ Sized to **one short build session**: one migration, one password helper, one us
 
 | Component | File | Status |
 |---|---|---|
-| Signed-cookie mint/verify (`createSession`, `resolveActor`, `attachAuth`) | `src/server/auth.js` | **Reuse unchanged** except the expiry hardening in §2. |
-| Actor attach on every request (`req.auth` **and** `req.actor`) | `src/server/app.js:166` | Reuse — the pipeline already runs before every router. |
-| Scope resolver `resolveScopeBusinessId(actor, requested)` | `src/server/agent/router.js` | Reuse — reads `actor.role`, `actor.businessId`. |
-| Per-entity scope rules (`isOperator`/`isAdminOwn`/`listScopeBusinessId`/`canAccess`) | `src/server/entities/{businesses,goals,products,microEntrepreneurs}/auth.js` | Reuse — all read `auth.role` + `auth.businessId`. |
+| Signed-cookie mint/verify (`createSession`, `resolveActor`, `attachAuth`) | `apps/server/src/auth.js` | **Reuse unchanged** except the expiry hardening in §2. |
+| Actor attach on every request (`req.auth` **and** `req.actor`) | `apps/server/src/app.js:166` | Reuse — the pipeline already runs before every router. |
+| Scope resolver `resolveScopeBusinessId(actor, requested)` | `apps/server/src/agent/router.js` | Reuse — reads `actor.role`, `actor.businessId`. |
+| Per-entity scope rules (`isOperator`/`isAdminOwn`/`listScopeBusinessId`/`canAccess`) | `apps/server/src/entities/{businesses,goals,products,microEntrepreneurs}/auth.js` | Reuse — all read `auth.role` + `auth.businessId`. |
 | Deny-by-default 401 when `req.auth` absent | `entities/goals/controller.js:33`, `agent/router.js:133-135` | Reuse — the failure-closed floor. |
 | Session secret from env | `config.sessionSecret` ← `SESSION_SECRET` (`config.js:28-35`) | Reuse — the only place env is read. |
 | Test auth-injection harness (`x-test-auth` header) | `agent/__tests__/router-scope.test.js:62`, `entities/*/__tests__/http.test.js` | Reuse for existing tests; the new negative test uses **real cookies** instead (§5). |
@@ -38,7 +38,7 @@ All three live in `app.js`'s `apiRoutes` block, replacing the current `/api/logi
 3. On success, call the existing `auth.createSession({ role: user.role, businessId: user.business_id, userId: user.id })`. Both `role` and `businessId` come **only from the stored row**. `createSession` already forces `businessId: null` for an `operator` and requires a `businessId` for a `business_admin` (`auth.js:28-30`), so an inconsistent row fails closed at mint time.
 4. Respond `200 { actor }` with the `Set-Cookie` header `createSession` returns.
 
-**How it replaces the hard-coded operator:** today the shell's apparent "operator" identity is a client-side default (`web/src/app/session.ts` `DEFAULT_SESSION`) resting on a server login that rubber-stamps whatever role the caller claims. After this change the role/business are a property of an authenticated **row**, and an unauthenticated caller gets no actor at all — the deny-by-default floor already returns 401 everywhere `req.auth` is absent.
+**How it replaces the hard-coded operator:** today the shell's apparent "operator" identity is a client-side default (`apps/web/src/app/session.ts` `DEFAULT_SESSION`) resting on a server login that rubber-stamps whatever role the caller claims. After this change the role/business are a property of an authenticated **row**, and an unauthenticated caller gets no actor at all — the deny-by-default floor already returns 401 everywhere `req.auth` is absent.
 
 ### `GET /api/v1/session`
 
@@ -105,7 +105,7 @@ These are the guarantees the login layer must **not** regress. They already hold
 
 **Goal:** prove the invariants hold through the **real login seam** — a `POST /api/v1/login` → `Set-Cookie` → authenticated request path — not via injected `req.auth`. The existing `router-scope.test.js` already proves the resolver via the `x-test-auth` shortcut; this test proves the new login is not a bypass of it.
 
-**File:** new `src/server/__tests__/loginTenancy.test.js` (`node:test` + `node:assert/strict`, boots the real `createApp(db)` over `http.createServer`, drives it with `fetch`, threading the real `Set-Cookie` back on subsequent requests — no `x-test-auth`).
+**File:** new `apps/server/src/__tests__/loginTenancy.test.js` (`node:test` + `node:assert/strict`, boots the real `createApp(db)` over `http.createServer`, drives it with `fetch`, threading the real `Set-Cookie` back on subsequent requests — no `x-test-auth`).
 
 **Arrange (real rows, via the seed/migration of §4):** two businesses `biz-A`, `biz-B`, each with one goal; a `business_admin` user for `biz-A`; an `operator` user.
 
@@ -124,17 +124,17 @@ These are the guarantees the login layer must **not** regress. They already hold
 
 | # | File | Change |
 |---|---|---|
-| 1 | `migrations/0006_users.sql` (new) | `CREATE TABLE user (id, email UNIQUE, password_hash, role, business_id NULL FK, created_at)`. **DDL only in a numbered migration** (database pack). Applied on boot by the existing runner. |
-| 2 | `src/server/auth/password.js` (new) | `hash(plaintext)` / `verify(plaintext, hash)` over Node's built-in `crypto.scrypt` (self-salting string; no dependency). Unit-tested; never logs/persists plaintext. |
-| 3 | `src/server/entities/users/repository.js` (new) | `findByEmail(db, email)` → row or null. Read-only; no DDL. |
-| 4 | `src/server/auth.js` (modify) | Add `iat`/`exp` to the signed payload in `createSession`; reject absent/expired `exp` in `resolveActor` (§2 expiry hardening). Nothing else changes. |
-| 5 | `src/server/app.js` (modify) | Replace `/api/login`, `/api/logout`, `/api/me` (`app.js:107-132`) with `/api/v1/login` (credential verify — no `role`/`businessId` from body), `/api/v1/session` (`200 {actor}` or `{actor:null}`), `/api/v1/logout`. |
+| 1 | `db/migrations/0006_users.sql` (new) | `CREATE TABLE user (id, email UNIQUE, password_hash, role, business_id NULL FK, created_at)`. **DDL only in a numbered migration** (database pack). Applied on boot by the existing runner. |
+| 2 | `apps/server/src/auth/password.js` (new) | `hash(plaintext)` / `verify(plaintext, hash)` over Node's built-in `crypto.scrypt` (self-salting string; no dependency). Unit-tested; never logs/persists plaintext. |
+| 3 | `apps/server/src/entities/users/repository.js` (new) | `findByEmail(db, email)` → row or null. Read-only; no DDL. |
+| 4 | `apps/server/src/auth.js` (modify) | Add `iat`/`exp` to the signed payload in `createSession`; reject absent/expired `exp` in `resolveActor` (§2 expiry hardening). Nothing else changes. |
+| 5 | `apps/server/src/app.js` (modify) | Replace `/api/login`, `/api/logout`, `/api/me` (`app.js:107-132`) with `/api/v1/login` (credential verify — no `role`/`businessId` from body), `/api/v1/session` (`200 {actor}` or `{actor:null}`), `/api/v1/logout`. |
 | 6 | seed hook (first-run seed task) | Insert the sample `business_admin` + `operator` users so login has real credentials — coordinates with the separate seed task; this doc only requires the two test users exist for §5. |
 | 7 | `.env.example` (modify) | Document `SESSION_SECRET` (name only); note `Secure` cookie flag for TLS deployments. |
-| 8 | `src/server/__tests__/loginTenancy.test.js` (new) | The §5 negative test. |
-| 9 | `src/server/auth/__tests__/password.test.js`, `.../loginRoute.test.js` (new) | Password round-trip; login success sets cookie, failure sets none. |
+| 8 | `apps/server/src/__tests__/loginTenancy.test.js` (new) | The §5 negative test. |
+| 9 | `apps/server/src/auth/__tests__/password.test.js`, `.../loginRoute.test.js` (new) | Password round-trip; login success sets cookie, failure sets none. |
 
-**Out of scope (separate tasks, per the PRD's task-breakdown):** the login UI + `useShellSession` rewrite (`web/`), the full seed dataset, coverage-gap closure, and the agent-loop end-to-end wiring. This doc is the server auth+session slice only.
+**Out of scope (separate tasks, per the PRD's task-breakdown):** the login UI + `useShellSession` rewrite (`apps/web/`), the full seed dataset, coverage-gap closure, and the agent-loop end-to-end wiring. This doc is the server auth+session slice only.
 
 ---
 

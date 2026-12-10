@@ -1,6 +1,6 @@
 # Test report — Team screen search + role filter
 
-Scope tested: `web/src/features/settings/components/TeamPage.tsx` (+ `Toolbar`/`ToolbarSelect`)
+Scope tested: `apps/web/src/features/settings/components/TeamPage.tsx` (+ `Toolbar`/`ToolbarSelect`)
 against the requirement:
 
 > On the Team screen, add a search box (matches user name/email) and a role filter
@@ -16,13 +16,13 @@ and was left untouched, not run — it will run against the assembled app post-m
 
 1. **Search box narrows the list live, matching by email, as the admin types.** **PASS.**
    Covered by the pre-existing `TeamPage — search + role filter` suite
-   (`web/src/features/settings/__tests__/TeamPage.test.tsx`, re-run in this pass) and by
+   (`apps/web/src/features/settings/__tests__/TeamPage.test.tsx`, re-run in this pass) and by
    new test `AC1` in `tests/unit/team-filters.test.tsx`, which additionally proves the
    match is case-insensitive (typing `"JANE"` matches `Jane.Doe@acme.test`).
 
 2. **Search box matches by user *name*.** **FAIL (data-model gap, not a frontend defect).**
-   `TeamUser` (`web/src/features/settings/types.ts`) has no `name` field, and the `user`
-   table (`migrations/0006_users.sql`, `migrations/0007_user_roles_status.sql`) has no
+   `TeamUser` (`apps/web/src/features/settings/types.ts`) has no `name` field, and the `user`
+   table (`db/migrations/0006_users.sql`, `db/migrations/0007_user_roles_status.sql`) has no
    name column anywhere in the schema — users are identified purely by email. The
    frontend correctly matches everything it has (email); it cannot match on a field the
    API never returns. New test `AC4` in `tests/unit/team-filters.test.tsx` asserts this
@@ -48,16 +48,16 @@ and was left untouched, not run — it will run against the assembled app post-m
 
 ## What was added vs. what already existed
 
-- `web/src/features/settings/__tests__/TeamPage.test.tsx` already had a
+- `apps/web/src/features/settings/__tests__/TeamPage.test.tsx` already had a
   `TeamPage — search + role filter` describe block (9 tests total in the file) — this
   predates this pass and was re-run, unmodified, to confirm it still passes (it does).
 - New: `tests/unit/team-filters.test.tsx` — 4 additional tests targeting the specific
   gaps above (option-list exhaustiveness, case-insensitivity, filter independence, and
   the name/email data-model check) that weren't asserted by name anywhere else.
 - New: `tests/unit/vitest.config.mjs` — a standalone Vitest config so tests placed under
-  the Tester's `tests/` write scope can run with `web/`'s installed toolchain (jsdom,
+  the Tester's `tests/` write scope can run with `apps/web/`'s installed toolchain (jsdom,
   `@testing-library/react`, `@vitejs/plugin-react`) without touching
-  `web/vite.config.ts`'s `include` glob, which only discovers `web/src/**/__tests__/**`
+  `apps/web/vite.config.ts`'s `include` glob, which only discovers `apps/web/src/**/__tests__/**`
   and is out of this Tester's write scope.
 
 ## Commands run
@@ -76,6 +76,6 @@ Both runs are clean; no flaky retries were needed.
   happen post-merge against the assembled app.
 - Server-side query-param filtering was checked and confirmed **not to exist**:
   `useTeamUsers` calls `listUsers()` with no arguments and `/api/v1/users` always returns
-  the full business roster (see `web/src/features/settings/hooks/useTeamUsers.ts`); all
+  the full business roster (see `apps/web/src/features/settings/hooks/useTeamUsers.ts`); all
   filtering here is client-side over that full list. No new server test was written for
   this, since there is no server-side filtering behavior to test.

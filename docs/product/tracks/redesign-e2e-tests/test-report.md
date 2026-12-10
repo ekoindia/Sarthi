@@ -5,7 +5,7 @@ requester asks in `docs/product/changes/DESIGN-CHANGE.md` (the approved spec):
 
 1. Three-panel professional layout (Plans hero surface).
 2. Apple-calm mail-dashboard finish — covered by a separate, already-existing suite
-   (`tests/e2e/dashboard-redesign.spec.ts`, `web/src/features/dashboard/__tests__/*`) and
+   (`tests/e2e/dashboard-redesign.spec.ts`, `apps/web/src/features/dashboard/__tests__/*`) and
    **not duplicated here**, matching how the pre-existing
    `tests/e2e/layout-logo-redesign.spec.ts` scopes itself.
 3. Eko logo present on the login screen and top-left of every authenticated screen.
@@ -20,21 +20,21 @@ staleness (`npx playwright test --list`, below) but not run, per this worktree's
 Three prior tracks (`design-foundation-logo`, `login-screen-redesign`, `three-panel-app-shell`)
 each built a well-tested, isolated piece of this change:
 
-- `web/src/shell/{EkoLogo,AppRail,AppFrame,ThreePaneLayout}.tsx` — the global icon rail +
+- `apps/web/src/shell/{EkoLogo,AppRail,AppFrame,ThreePaneLayout}.tsx` — the global icon rail +
   logo + three-pane primitive.
-- `web/src/features/auth/LoginPage.tsx` + `web/src/components/branding/EkoLogo.tsx` — the
+- `apps/web/src/features/auth/LoginPage.tsx` + `apps/web/src/components/branding/EkoLogo.tsx` — the
   redesigned login screen with the real logo.
 
-Each has its own passing suite (`web/src/shell/__tests__/*`, `web/src/features/auth/__tests__/LoginPage.test.tsx`,
-`web/src/components/branding/__tests__/EkoLogo.test.tsx` — 22 files / 115 tests, all green,
-re-run this session). Their own code comments (`web/src/shell/index.ts`) explicitly say an
+Each has its own passing suite (`apps/web/src/shell/__tests__/*`, `apps/web/src/features/auth/__tests__/LoginPage.test.tsx`,
+`apps/web/src/components/branding/__tests__/EkoLogo.test.tsx` — 22 files / 115 tests, all green,
+re-run this session). Their own code comments (`apps/web/src/shell/index.ts`) explicitly say an
 "assembly step" wires them into the app without editing that folder — but no such step has
-happened. **The real entry point, `web/src/main.tsx` → `web/src/app/AppShell.tsx`, still
-imports the pre-redesign `web/src/app/LoginPage.tsx` (a blank `.mark` placeholder square, no
+happened. **The real entry point, `apps/web/src/main.tsx` → `apps/web/src/app/AppShell.tsx`, still
+imports the pre-redesign `apps/web/src/app/LoginPage.tsx` (a blank `.mark` placeholder square, no
 image) and still renders the old plain-text `.app-nav` sidebar** — no `<EkoLogo>`, no
-`<AppFrame>`/`<AppRail>` anywhere in it (confirmed via `git log -- web/src/app/AppShell.tsx`:
+`<AppFrame>`/`<AppRail>` anywhere in it (confirmed via `git log -- apps/web/src/app/AppShell.tsx`:
 last touched at `6d4718c`, before any of the three redesign tracks). Likewise
-`web/src/features/plans/PlansApp.tsx` still does a full-page swap (`view.name === "queue" ?
+`apps/web/src/features/plans/PlansApp.tsx` still does a full-page swap (`view.name === "queue" ?
 <ReviewQueue/> : <PlanDetail/>`) — it never imports `ThreePaneLayout`.
 
 **Net effect: today, a real user signing in sees no Eko logo anywhere, and opening a plan
@@ -44,7 +44,7 @@ are met in the shipped app, despite three tracks of component-level work.**
 I wrote two new integration test files that exercise the actual mounted components (not the
 isolated ones) to pin this down reproducibly, per repo convention for this Tester role
 (`docs/product/tracks/team-filters-e2e/test-report.md` — write scope is `tests/` +
-`docs/product/tracks/redesign-e2e-tests/`, not `web/src`, so the fix itself is a product/wiring
+`docs/product/tracks/redesign-e2e-tests/`, not `apps/web/src`, so the fix itself is a product/wiring
 decision flagged here rather than made by this pass):
 
 - `tests/unit/shell-logo-integration.test.tsx` — renders the real, unmodified `AppShell`
@@ -58,10 +58,10 @@ decision flagged here rather than made by this pass):
 
 | # | Criterion (docs/product/changes/DESIGN-CHANGE.md) | Test | Result |
 |---|---|---|---|
-| 1 | `<EkoLogo>` renders the real bundled brand asset (not a redraw), sized per placement, with an accessible name (§5). | Pre-existing `web/src/shell/__tests__/EkoLogo.test.tsx` (5 tests) + `web/src/components/branding/__tests__/EkoLogo.test.tsx` — both re-run this session. | **PASS** (component level) |
-| 2 | The login screen shows the real logo twice (aside pill + above the sign-in card), no behaviour change (§6.1). | Pre-existing `web/src/features/auth/__tests__/LoginPage.test.tsx` — re-run this session. | **PASS** (component level) |
-| 3 | The global rail pins the real logo top-left, nav items keep stable test-ids, active item gets the single selection accent, sign-out works (§6.2). | Pre-existing `web/src/shell/__tests__/{AppRail,AppFrame}.test.tsx` — re-run this session. | **PASS** (component level) |
-| 4 | `ThreePaneLayout` renders a list slot + an `aria-live="polite"` reading-pane slot, and drives the mobile single-pane push via `data-active-pane` (§5/§6.3). | Pre-existing `web/src/shell/__tests__/ThreePaneLayout.test.tsx` — re-run this session. | **PASS** (component level) |
+| 1 | `<EkoLogo>` renders the real bundled brand asset (not a redraw), sized per placement, with an accessible name (§5). | Pre-existing `apps/web/src/shell/__tests__/EkoLogo.test.tsx` (5 tests) + `apps/web/src/components/branding/__tests__/EkoLogo.test.tsx` — both re-run this session. | **PASS** (component level) |
+| 2 | The login screen shows the real logo twice (aside pill + above the sign-in card), no behaviour change (§6.1). | Pre-existing `apps/web/src/features/auth/__tests__/LoginPage.test.tsx` — re-run this session. | **PASS** (component level) |
+| 3 | The global rail pins the real logo top-left, nav items keep stable test-ids, active item gets the single selection accent, sign-out works (§6.2). | Pre-existing `apps/web/src/shell/__tests__/{AppRail,AppFrame}.test.tsx` — re-run this session. | **PASS** (component level) |
+| 4 | `ThreePaneLayout` renders a list slot + an `aria-live="polite"` reading-pane slot, and drives the mobile single-pane push via `data-active-pane` (§5/§6.3). | Pre-existing `apps/web/src/shell/__tests__/ThreePaneLayout.test.tsx` — re-run this session. | **PASS** (component level) |
 | **5** | **The Eko logo actually appears on the real `/login` screen the app serves (ask #3, end-to-end of the built component).** | New `tests/unit/shell-logo-integration.test.tsx` — `AC1` | **FAIL** — `AppShell.tsx` mounts the old placeholder `LoginPage`, not the redesigned one. |
 | **6** | **The Eko logo is actually pinned top-left of every authenticated screen the app serves, for every route (ask #3, end-to-end).** | New `tests/unit/shell-logo-integration.test.tsx` — `AC2` (×4 routes: dashboard/entities/plans/settings) | **FAIL** — `AuthenticatedShell` renders the old text-only `.app-nav`; `AppRail`/`AppFrame` are never imported. |
 | **7** | **Selecting a plan in the real Plans screen keeps the list visible in a reading pane, instead of navigating away from it (ask #1, end-to-end).** | New `tests/unit/plans-three-pane-integration.test.tsx` — `AC3` | **FAIL** — `PlansApp.tsx` still fully replaces the queue with the detail view; `ThreePaneLayout` is never imported. |
@@ -73,8 +73,8 @@ the shipped app, and they fail — consistently and reproducibly.
 ## What I did this session
 
 1. Read `docs/product/changes/DESIGN-CHANGE.md` in full and the delivered redesign source
-   (`web/src/shell/*`, `web/src/features/auth/LoginPage.tsx`, `web/src/components/branding/EkoLogo.tsx`,
-   `web/src/app/AppShell.tsx`, `web/src/app/LoginPage.tsx`, `web/src/features/plans/PlansApp.tsx`).
+   (`apps/web/src/shell/*`, `apps/web/src/features/auth/LoginPage.tsx`, `apps/web/src/components/branding/EkoLogo.tsx`,
+   `apps/web/src/app/AppShell.tsx`, `apps/web/src/app/LoginPage.tsx`, `apps/web/src/features/plans/PlansApp.tsx`).
 2. Traced `git log` per file to confirm which files each redesign track (`design-foundation-logo`,
    `login-screen-redesign`, `three-panel-app-shell`) actually touched, and confirmed
    `AppShell.tsx`/`PlansApp.tsx` were untouched by any of them.
@@ -105,8 +105,8 @@ npx playwright test --list tests/e2e/layout-logo-redesign.spec.ts # 10 tests lis
 
 ## Why this was not fixed in this pass
 
-Wiring `AppFrame`/`AppRail`/the redesigned `LoginPage` into `web/src/app/AppShell.tsx`, and
-`ThreePaneLayout` into `web/src/features/plans/PlansApp.tsx`, means editing `web/src`. That is
+Wiring `AppFrame`/`AppRail`/the redesigned `LoginPage` into `apps/web/src/app/AppShell.tsx`, and
+`ThreePaneLayout` into `apps/web/src/features/plans/PlansApp.tsx`, means editing `apps/web/src`. That is
 outside this Tester's write scope (`tests/` + `docs/product/tracks/redesign-e2e-tests/` only, per the
 established convention in `docs/product/tracks/team-filters-e2e/test-report.md`), and it is a
 non-trivial product/composition decision (which of the two now-duplicate `LoginPage`/`EkoLogo`
@@ -127,7 +127,7 @@ failing tests pinned to the exact gap, for whoever owns that assembly step next.
 (`EkoLogo`, `AppRail`, `AppFrame`, `ThreePaneLayout`, the redesigned `LoginPage`) are correct
 and covered — 115 pre-existing tests pass. The production build succeeds. **Conclusively
 proven, via 2 new integration test files (6 failing tests), that none of this work is wired
-into the app that `web/src/main.tsx` actually mounts** — no Eko logo anywhere in the real
+into the app that `apps/web/src/main.tsx` actually mounts** — no Eko logo anywhere in the real
 login screen or shell chrome, and Plans still does a full-page swap instead of a three-pane
 inbox.
 
@@ -137,8 +137,8 @@ the wiring gap below is closed regardless.
 
 **Open questions:** this worktree surfaced a genuine integration gap spanning three merged
 tracks, not a testing gap — whoever runs the assembly/wiring step needs to: (a) pick one
-`LoginPage`/`EkoLogo` pair as canonical (`web/src/features/auth` + `web/src/components/branding`,
-or `web/src/shell`'s `EkoLogo` re-pointed at the login screen — both render the same
+`LoginPage`/`EkoLogo` pair as canonical (`apps/web/src/features/auth` + `apps/web/src/components/branding`,
+or `apps/web/src/shell`'s `EkoLogo` re-pointed at the login screen — both render the same
 `<img alt="Eko">` contract) and delete the other; (b) swap `AppShell.tsx`'s hand-rolled
 `.app-nav` sidebar for `<AppFrame>`/`SHELL_NAV`; (c) restructure `PlansApp.tsx` to compose
 `ReviewQueue` + `PlanDetail` inside `<ThreePaneLayout>` with selection state instead of a

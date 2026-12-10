@@ -13,10 +13,10 @@ design/compliance guidance, not legal advice.**
 [`docs/architecture/audit-trail-architecture.md`](audit-trail-architecture.md),
 [`docs/architecture/audit-log-migration.md`](audit-log-migration.md),
 [`docs/specs/audit-api-contract.md`](../specs/audit-api-contract.md).
-**Live code (read & confirmed 2026-07-30):** `src/server/auth.js`,
-`src/server/db.js`, `src/server/app.js` (mount/dispatch),
-`src/server/entities/users/{adminController,adminAuth,repository,password}.js`,
-`src/server/settings/auth.js`.
+**Live code (read & confirmed 2026-07-30):** `apps/server/src/auth.js`,
+`apps/server/src/db.js`, `apps/server/src/app.js` (mount/dispatch),
+`apps/server/src/entities/users/{adminController,adminAuth,repository,password}.js`,
+`apps/server/src/settings/auth.js`.
 **Aligned to prior posture:** [`docs/architecture/privacy-review.md`](privacy-review.md) (DPDP: Eko =
 Data Fiduciary; staff = Data Principals; findings F-1 retention, F-4) and the sibling
 [`docs/architecture/audit-security-privacy-review.md`](audit-security-privacy-review.md) — this review
@@ -29,7 +29,7 @@ The design is **security-conscious and, on data minimisation, genuinely strong**
 row stores only opaque IDs, role/status enums, a business id, and a timestamp — **no email,
 name, phone, or credential material**. Admin gating reuses the proven per-resource auth
 module pattern. Immutability is enforced at three layers including engine-level triggers,
-and `PRAGMA foreign_keys = ON` / per-file migration transactions (`src/server/db.js:33-40,49`)
+and `PRAGMA foreign_keys = ON` / per-file migration transactions (`apps/server/src/db.js:33-40,49`)
 mean those triggers and the `business_id` FK will actually fire.
 
 Five items need attention before ship, none of them a redesign. The two that matter most are
@@ -51,7 +51,7 @@ track / document.
 hashes a plaintext" (`repository.js:38-52`) — so **plaintext passwords cannot reach the audit
 row**, good. But the *hash* is a different story:
 
-- `repository.findById` **selects `password_hash`** (`src/server/entities/users/repository.js:28`),
+- `repository.findById` **selects `password_hash`** (`apps/server/src/entities/users/repository.js:28`),
   and `create()` returns `findById(id)` (`repository.js:51`). So the row object that M1's
   capture site will have in hand **does contain `password_hash`**.
 - The architecture doc's defence (`audit-trail-architecture.md` §3.2, §5.2) is that capture
@@ -123,7 +123,7 @@ explicitly forbidden:
 ### ☐ P1-1 — [Concern 1] Admin-only read: reuses primitives correctly; close the two ways it can become bypassable
 
 **Verified (genuinely admin-only, no new identity path):**
-- The read gate reuses the exact primitives: `attachAuth` (`src/server/auth.js:98-121`)
+- The read gate reuses the exact primitives: `attachAuth` (`apps/server/src/auth.js:98-121`)
   resolves `req.auth` from the HMAC-signed cookie, **re-derived from the live `user` row per
   request**, and drops the session if the row is missing or `status !== 'active'`; a
   tampered/expired cookie makes `resolveActor` return `null` (`auth.js:66-93`). There is **no
@@ -138,7 +138,7 @@ explicitly forbidden:
 
 **Two conditions the build must not miss (else it becomes bypassable):**
 1. **The gate lives in the controller, so the router must not answer before the gate runs.**
-   In `src/server/app.js:161-175`, resource handlers are dispatched by path prefix and each is
+   In `apps/server/src/app.js:161-175`, resource handlers are dispatched by path prefix and each is
    `return`ed on match. The audit handler must be mounted so `/api/v1/audit-log` reaches the
    **gated** controller — and the controller's **first** statements must be `requireAuth` then
    `isAuditReader`, before any DB read (mirror `adminController.list` `adminController.js:79-93`).
@@ -210,7 +210,7 @@ consistent with what the code will support:
   exposing only `create`/`changeStatus`, never a `DELETE FROM user`.
 - **Engine triggers** `trg_user_audit_log_no_update` / `_no_delete` `RAISE(ABORT …)` on any
   `UPDATE`/`DELETE` (`audit-log-migration.md` §4). Confirmed these will fire: the runner
-  applies the file and the connection runs with triggers active (`src/server/db.js:33-40`).
+  applies the file and the connection runs with triggers active (`apps/server/src/db.js:33-40`).
 - **No write route** on the resource (`audit-api-contract.md` §1, §6) — 405 on any non-GET.
 
 **Residual risks to state honestly (these are the "resistant" in tamper-*resistant*, not
@@ -269,15 +269,15 @@ are themselves unaudited (P1-2). None blocks build; all should be tracked.
 
 ## STATUS
 
-- **Proven (read/confirmed live 2026-07-30):** `src/server/auth.js` (`attachAuth` re-derives
+- **Proven (read/confirmed live 2026-07-30):** `apps/server/src/auth.js` (`attachAuth` re-derives
   from the live `user` row and drops non-active/missing; `resolveActor` rejects tampered/expired
-  → 401; no default-open); `src/server/db.js` (per-file migration transaction; `PRAGMA
-  foreign_keys = ON`; triggers/FK in `0008` will be enforced); `src/server/entities/users/`
+  → 401; no default-open); `apps/server/src/db.js` (per-file migration transaction; `PRAGMA
+  foreign_keys = ON`; triggers/FK in `0008` will be enforced); `apps/server/src/entities/users/`
   `adminController.js` (capability-before-tenancy, `serializeUser` excludes `password_hash`),
   `repository.js` (sole `user` writer; **`findById` selects `password_hash` at line 28**;
   `create` returns that row; `changeStatus` transactional, reads only `{id,business_id,role,
   status}`), `adminAuth.js` / `settings/auth.js` (per-resource auth-module pattern the audit
-  gate reuses); `src/server/app.js:100-175` (mount/dispatch point). Cross-read against the three
+  gate reuses); `apps/server/src/app.js:100-175` (mount/dispatch point). Cross-read against the three
   target design docs and the sibling `docs/architecture/audit-security-privacy-review.md` and
   `docs/architecture/privacy-review.md`.
 - **Unproven:** No audit-trail code, migration, endpoint, or test exists or was run in this

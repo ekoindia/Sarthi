@@ -26,19 +26,19 @@ Verified against the current code and docs, so this PRD starts from fact, not as
 
 | Piece | Where | State today |
 |---|---|---|
-| Roles | `ROLES = ['operator', 'business_admin', 'standard_user']` | `src/server/auth.js:16` |
-| `user` table | `migrations/0006_users.sql`, widened by `migrations/0007_user_roles_status.sql` | Columns: `id, business_id, role, email, password_hash, status, created_at, created_by, updated_at, updated_by`. `role ∈ {operator, business_admin, standard_user}`, `status ∈ {active, deactivated}`, both DB-`CHECK`-enforced. |
-| Session actor | `req.auth = { role, businessId, userId }`, minted at login, re-derived from the `user` row on every request | `src/server/auth.js` (`createSession`, `attachAuth`) |
-| Per-resource admin auth gate pattern | `src/server/entities/users/adminAuth.js` (`isBusinessAdmin`, `scopeBusinessId`, `assignableRoles`), mirrored from `src/server/entities/businesses/auth.js` and `src/server/settings/auth.js` (`isOperator`) | Exists, reused pattern for every gated resource |
-| Error shape | `{ error: { code, message } }` | `docs/specs/api-contract.md` §0.6, `src/server/entities/users/adminController.js` |
+| Roles | `ROLES = ['operator', 'business_admin', 'standard_user']` | `apps/server/src/auth.js:16` |
+| `user` table | `db/migrations/0006_users.sql`, widened by `db/migrations/0007_user_roles_status.sql` | Columns: `id, business_id, role, email, password_hash, status, created_at, created_by, updated_at, updated_by`. `role ∈ {operator, business_admin, standard_user}`, `status ∈ {active, deactivated}`, both DB-`CHECK`-enforced. |
+| Session actor | `req.auth = { role, businessId, userId }`, minted at login, re-derived from the `user` row on every request | `apps/server/src/auth.js` (`createSession`, `attachAuth`) |
+| Per-resource admin auth gate pattern | `apps/server/src/entities/users/adminAuth.js` (`isBusinessAdmin`, `scopeBusinessId`, `assignableRoles`), mirrored from `apps/server/src/entities/businesses/auth.js` and `apps/server/src/settings/auth.js` (`isOperator`) | Exists, reused pattern for every gated resource |
+| Error shape | `{ error: { code, message } }` | `docs/specs/api-contract.md` §0.6, `apps/server/src/entities/users/adminController.js` |
 | Pagination convention | Cursor-based: `?limit=<1-200,default 50>&cursor=<opaque>`, response envelope `{ data: [...], page: { limit, next_cursor, total_count } }` | `docs/specs/api-contract.md` §0.4 |
-| Migration system | Numbered SQL files in `migrations/`, applied once each in its own transaction, recorded in `_migrations`; never edit an applied file | `docs/architecture/capabilities/database.md`; current files run `0001`–`0007` |
+| Migration system | Numbered SQL files in `db/migrations/`, applied once each in its own transaction, recorded in `_migrations`; never edit an applied file | `docs/architecture/capabilities/database.md`; current files run `0001`–`0007` |
 | Append-only ledger precedent | The domain already distinguishes soft-delete (mutable, current-state) tables from **append-only ledgers** for anything that is itself a history (e.g. `agent_plan` versions, `daily_plan_export`) — "never soft-deleted or purged" | `docs/architecture/data-architecture.md` (soft-delete-vs.-append-only-ledger split, lines ~688–695, ~917–921) |
 
 ### 0.2 The three mutation paths that change a user's role or permission state today
 
-Confirmed by reading `src/server/entities/users/adminController.js` (exports exactly
-`{ list, create, patch }`) and `src/server/entities/users/http.js` (route table):
+Confirmed by reading `apps/server/src/entities/users/adminController.js` (exports exactly
+`{ list, create, patch }`) and `apps/server/src/entities/users/http.js` (route table):
 
 | # | Route | Handler | What it mutates |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Confirmed by reading `src/server/entities/users/adminController.js` (exports exa
 ### 0.3 What already partially exists for accountability, and its limit
 
 Every `user` row already carries `created_by`/`updated_by` (the acting user's id) and
-`created_at`/`updated_at` (`migrations/0006_users.sql`, `0007_user_roles_status.sql`) —
+`created_at`/`updated_at` (`db/migrations/0006_users.sql`, `0007_user_roles_status.sql`) —
 `docs/product/prd-user-access-management.md` §3.2 explicitly named this as the reason a hard
 delete was rejected in favor of soft-deactivation ("must not orphan or corrupt audit
 trails that reference `created_by`/`updated_by`"). **This is not an audit trail**: it is
@@ -114,7 +114,7 @@ change what any actor is allowed to do.
 
 ### 2.2 Explicitly out of scope
 
-- **No new UI.** Nothing in `web/` is added or changed by this PRD — no audit screen, no
+- **No new UI.** Nothing in `apps/web/` is added or changed by this PRD — no audit screen, no
   link from the existing Team screen (`docs/product/changes/DESIGN-CHANGE.md`, `docs/product/team-management-prd.md`),
   no export button. The endpoint in §4.2 is consumed by tooling/future UI, not by this
   change.
@@ -203,8 +203,8 @@ requirement; it is not a request to build the two endpoints themselves.
   audit record for a mutation that didn't happen, e.g. a `404`/`409 last_admin`/`422`
   refusal on any of the three routes).
 - **FR2.** Capture is enumerated exhaustively against the live route table
-  (`src/server/entities/users/http.js`) and the live handler exports
-  (`src/server/entities/users/adminController.js`), not assumed from documentation — if a
+  (`apps/server/src/entities/users/http.js`) and the live handler exports
+  (`apps/server/src/entities/users/adminController.js`), not assumed from documentation — if a
   fourth mutation path is added to that file in the future (role-change, remove, or
   anything else that writes to `user`), it is a bug for that path to ship without an
   audit-capture call, by the same discipline this PRD applies to M1–M3.
@@ -309,12 +309,12 @@ continue to work exactly as they do today:
 
 | Existing feature | File(s) | Must-not-break constraint |
 |---|---|---|
-| **Create/list/deactivate/reactivate users** (Change A backend) | `src/server/entities/users/{adminController,adminAuth,repository,http}.js` | Request/response shapes, status codes, and all existing behavior (last-admin guardrail, anti-enumeration, foreign-business `403`/`404`) are unchanged for the *caller* of these routes — this PRD adds a side effect, not a new precondition, response field, or failure mode to the existing three endpoints. |
-| **Team management screen** (Change B, live) | `web/src/features/settings/*` (Team UI), consuming the four `/api/v1/users*` endpoints | Continues to call the same endpoints with the same contracts; §2.2 confirms no UI changes accompany this PRD, so the Team screen's create/list/deactivate/reactivate flows (`docs/product/team-management-prd.md` J1–J4) must keep passing unmodified. |
-| **Login gate + live-session revocation** | `src/server/auth.js` (`attachAuth`, per-request active-user check) | Unaffected — this PRD does not touch login, session minting, or the per-request `status` check; a deactivated user's session still drops on their next request exactly as today, independent of whether/when the audit record for that deactivation was written. |
-| **Last-admin guardrail** | `src/server/entities/users/repository.js#changeStatus` | The guardrail's refusal (`409 last_admin`) still produces **zero** audit records (FR3) — the transaction this PRD extends must not accidentally record a refused deactivate as if it succeeded. |
-| **Migration runner + its test** | `docs/architecture/capabilities/database.md`, `migrations/tests/migration-runner.test.js` | The new migration is a new numbered file (next after `0007_user_roles_status.sql`) applied by the existing unchanged runner; the runner test's hard-coded expected-file-list assertion (already a known follow-up item from `0007`, per `docs/architecture/data-model-users.md` §3.5) must be extended again for the new file, exactly as it was for `0007`. |
-| **Existing `entities/users` test suites** | `src/server/entities/users/__tests__/*` | All existing tests continue to pass unmodified in behavior — this PRD adds new tests for capture, it does not change what the existing suite asserts about login/session/create/list/deactivate/reactivate. |
+| **Create/list/deactivate/reactivate users** (Change A backend) | `apps/server/src/entities/users/{adminController,adminAuth,repository,http}.js` | Request/response shapes, status codes, and all existing behavior (last-admin guardrail, anti-enumeration, foreign-business `403`/`404`) are unchanged for the *caller* of these routes — this PRD adds a side effect, not a new precondition, response field, or failure mode to the existing three endpoints. |
+| **Team management screen** (Change B, live) | `apps/web/src/features/settings/*` (Team UI), consuming the four `/api/v1/users*` endpoints | Continues to call the same endpoints with the same contracts; §2.2 confirms no UI changes accompany this PRD, so the Team screen's create/list/deactivate/reactivate flows (`docs/product/team-management-prd.md` J1–J4) must keep passing unmodified. |
+| **Login gate + live-session revocation** | `apps/server/src/auth.js` (`attachAuth`, per-request active-user check) | Unaffected — this PRD does not touch login, session minting, or the per-request `status` check; a deactivated user's session still drops on their next request exactly as today, independent of whether/when the audit record for that deactivation was written. |
+| **Last-admin guardrail** | `apps/server/src/entities/users/repository.js#changeStatus` | The guardrail's refusal (`409 last_admin`) still produces **zero** audit records (FR3) — the transaction this PRD extends must not accidentally record a refused deactivate as if it succeeded. |
+| **Migration runner + its test** | `docs/architecture/capabilities/database.md`, `db/migrations/tests/migration-runner.test.js` | The new migration is a new numbered file (next after `0007_user_roles_status.sql`) applied by the existing unchanged runner; the runner test's hard-coded expected-file-list assertion (already a known follow-up item from `0007`, per `docs/architecture/data-model-users.md` §3.5) must be extended again for the new file, exactly as it was for `0007`. |
+| **Existing `entities/users` test suites** | `apps/server/src/entities/users/__tests__/*` | All existing tests continue to pass unmodified in behavior — this PRD adds new tests for capture, it does not change what the existing suite asserts about login/session/create/list/deactivate/reactivate. |
 | **Settings/LLM Provider, Businesses, Goals, Achievements, Plans, Dashboard** | respective `entities/*`/`settings/*` modules | Entirely untouched — none of these mutate the `user` table and none are in scope for capture (§2.2); this PRD's migration adds one new table and instruments three existing handlers in `entities/users/`, nothing else. |
 
 ---
@@ -362,7 +362,7 @@ continue to work exactly as they do today:
       management UI journeys J1–J4 (`docs/product/team-management-prd.md` §6), and the migration
       runner test (extended for the new file) all pass against the changed code, run live
       against a running instance, not inferred from code review alone.
-- [ ] **AC13 — No UI shipped.** The diff contains no changes under `web/` — confirmed by
+- [ ] **AC13 — No UI shipped.** The diff contains no changes under `apps/web/` — confirmed by
       reviewing the file list of the change, matching the "no new UI" requirement (§2.2)
       literally.
 
@@ -389,13 +389,13 @@ continue to work exactly as they do today:
 
 **STATUS**
 
-- **Proven (read/confirmed live on 2026-07-30):** `src/server/auth.js` (`ROLES`,
-  `createSession`, `attachAuth`'s per-request active-user check); `src/server/entities/
+- **Proven (read/confirmed live on 2026-07-30):** `apps/server/src/auth.js` (`ROLES`,
+  `createSession`, `attachAuth`'s per-request active-user check); `apps/server/src/entities/
   users/{adminController,adminAuth,repository,http,controller}.js` (confirmed the exact
   three mutation paths — create, deactivate, reactivate — and confirmed no role-change or
-  hard-delete handler exists); `src/server/entities/businesses/auth.js` and
-  `src/server/settings/auth.js` (the per-resource admin-gate pattern this PRD's endpoint
-  must follow); `migrations/0001`–`0007` (current migration set, confirming `0007` is the
+  hard-delete handler exists); `apps/server/src/entities/businesses/auth.js` and
+  `apps/server/src/settings/auth.js` (the per-resource admin-gate pattern this PRD's endpoint
+  must follow); `db/migrations/0001`–`0007` (current migration set, confirming `0007` is the
   latest and the next file is unclaimed); `docs/architecture/capabilities/database.md` (migration
   runner contract); `docs/specs/api-contract.md` §0.4–§0.6 (pagination/filtering/error
   conventions this PRD's endpoint must match); `docs/architecture/data-architecture.md` (the existing

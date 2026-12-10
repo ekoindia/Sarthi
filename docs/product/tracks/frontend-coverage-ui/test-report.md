@@ -1,6 +1,6 @@
 # Test report — frontend-coverage-ui (dashboard scoping + UI confirmations)
 
-Scope tested: `web/src/features/dashboard/**`, `web/src/features/plans/**` — unit/integration
+Scope tested: `apps/web/src/features/dashboard/**`, `apps/web/src/features/plans/**` — unit/integration
 only (Vitest + Testing Library). No server was started in this worktree; no e2e/browser tests
 were run here per instructions.
 
@@ -34,8 +34,8 @@ is not vacuous. Restored the fix; full suite is green with it applied.
 
 ## Result
 
-- `web/src/features/dashboard`: `npm test` → 6/6 passed (1 test added this run).
-- `web/src/features/plans`: `npm test` → 2/2 passed (no changes needed).
+- `apps/web/src/features/dashboard`: `npm test` → 6/6 passed (1 test added this run).
+- `apps/web/src/features/plans`: `npm test` → 2/2 passed (no changes needed).
 - No source changes were required to make tests pass — the dashboard-scoping fix already present
   (uncommitted) in the worktree was correct; one test was added to close a gap (async session
   resolution → gating transition) that the existing suite didn't exercise.

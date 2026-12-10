@@ -106,16 +106,16 @@ WHY (see `docs/product/goal-agents-auth-product-brief.md` §1).
 
 | Criterion | Given/When/Then anchor | Current coverage | Test to add |
 |---|---|---|---|
-| AC-A1 | login success | missing | `src/server/entities/users/__tests__/loginRoute.test.js` |
+| AC-A1 | login success | missing | `apps/server/src/entities/users/__tests__/loginRoute.test.js` |
 | AC-A2 | login failure | missing | same file |
 | AC-A3 | login failure (malformed) | missing | same file |
-| AC-A4 | session hydration | missing | `src/server/__tests__/sessionRoute.test.js` |
+| AC-A4 | session hydration | missing | `apps/server/src/__tests__/sessionRoute.test.js` |
 | AC-A5 | session hydration (never 401) | missing | same file |
-| AC-A6 | logout | missing | `src/server/__tests__/logoutRoute.test.js` |
+| AC-A6 | logout | missing | `apps/server/src/__tests__/logoutRoute.test.js` |
 | AC-A7 | regression | missing | same suite |
 | AC-A8 | regression | partial (proven pre-change by existing `entities/*/__tests__/http.test.js`) | re-run unmodified after (a) lands |
 | AC-A9 | login failure (fail-closed) | missing | `loginRoute.test.js` |
-| AC-A10 | session hydration (expiry) | missing | `src/server/__tests__/auth.expiry.test.js` |
+| AC-A10 | session hydration (expiry) | missing | `apps/server/src/__tests__/auth.expiry.test.js` |
 
 ---
 
@@ -130,7 +130,7 @@ WHY (see `docs/product/goal-agents-auth-product-brief.md` §1).
 - **Given** a successful login as the seeded `business_admin`
 - **When** the user visits Dashboard, Entities, Plans, Settings
 - **Then** every screen reflects `biz_sample`'s data only — never the old hard-coded
-  `Platform Operator` shape (`DEFAULT_SESSION` in `web/src/app/session.ts:26-35`), and never
+  `Platform Operator` shape (`DEFAULT_SESSION` in `apps/web/src/app/session.ts:26-35`), and never
   another business's rows.
 
 **AC-B3 — Session hydration replaces the hard-coded default (operator, no implicit scope)**
@@ -160,11 +160,11 @@ WHY (see `docs/product/goal-agents-auth-product-brief.md` §1).
 
 | Criterion | Given/When/Then anchor | Current coverage | Test to add |
 |---|---|---|---|
-| AC-B1 | unauthenticated redirect | missing | `web/src/app/__tests__/AppShell.test.tsx` |
+| AC-B1 | unauthenticated redirect | missing | `apps/web/src/app/__tests__/AppShell.test.tsx` |
 | AC-B2 | session hydration | missing | same file / manual E2E |
 | AC-B3 | session hydration (operator) | missing | same file |
 | AC-B4 | logout | missing | same file |
-| AC-B5 | session hydration (refresh) | missing | `web/src/app/__tests__/session.test.ts` |
+| AC-B5 | session hydration (refresh) | missing | `apps/web/src/app/__tests__/session.test.ts` |
 | AC-B6 | session hydration (no fallback) | missing | same file + static check |
 
 ---
@@ -211,7 +211,7 @@ WHY (see `docs/product/goal-agents-auth-product-brief.md` §1).
 
 | Criterion | Given/When/Then anchor | Current coverage | Test to add |
 |---|---|---|---|
-| AC-C1 | fresh install → login | missing | `src/server/__tests__/seed.test.js` |
+| AC-C1 | fresh install → login | missing | `apps/server/src/__tests__/seed.test.js` |
 | AC-C2 | fresh install → seeded data | missing | same file / manual E2E |
 | AC-C3 | fresh install → goal types | missing | `seed.test.js` |
 | AC-C4 | fresh install → achievement history | missing | `seed.test.js` |
@@ -232,11 +232,11 @@ not-evaluated = 23).
 | Trace id | Coverage status (live check) | Evidence path | Given/When/Then to close the gap | Test/fix to add |
 |---|---|---|---|---|
 | §1.6 AC2 | FAIL (unchanged) | `docs/product/tracks/coverage-goals-businesse/test-report.md:63` | **Given** a Business Admin denied a write, **when** the 403 is returned, **then** a `permission_denied` audit row is written | `entities/businesses/__tests__/auditLog.test.js` — assert the row is written on every 403 |
-| §1.6 AC3 | FAIL — not implemented | `docs/product/tracks/entities-businesses/test-report.md:58` | **Given** a CSV of 100 rows with 5 invalid `timezone` values, **when** it is bulk-uploaded through a mounted route, **then** the 95 valid rows commit and the 5 invalid rows are rejected individually | `src/server/__tests__/bulkIntegration.test.js` — e2e through the mounted `src/server/bulk/` route |
+| §1.6 AC3 | FAIL — not implemented | `docs/product/tracks/entities-businesses/test-report.md:58` | **Given** a CSV of 100 rows with 5 invalid `timezone` values, **when** it is bulk-uploaded through a mounted route, **then** the 95 valid rows commit and the 5 invalid rows are rejected individually | `apps/server/src/__tests__/bulkIntegration.test.js` — e2e through the mounted `apps/server/src/bulk/` route |
 | §1.6 AC4 | FAIL — not implemented | `docs/product/tracks/entities-businesses/test-report.md:59` | **Given** a re-upload with an existing `business_code`, **when** it is bulk-uploaded, **then** the existing row is updated, not duplicated | same `bulkIntegration.test.js` — natural-key upsert case |
-| §1.6 AC5 | N/A to this module; PASS | `docs/product/tracks/entities-businesses/test-report.md:60` | **Given** `default_channels_allowed` excludes `call`, **when** the agent plans through the real SQL-backed store, **then** no Call plan is ever selected | `src/server/agent/__tests__/realStoreEnforcement.test.js` |
+| §1.6 AC5 | N/A to this module; PASS | `docs/product/tracks/entities-businesses/test-report.md:60` | **Given** `default_channels_allowed` excludes `call`, **when** the agent plans through the real SQL-backed store, **then** no Call plan is ever selected | `apps/server/src/agent/__tests__/realStoreEnforcement.test.js` |
 | §2.5 AC3 | N/A for this track | `docs/product/tracks/entities-micro-entrepren/test-report.md:49` | **Given** a bulk-update row with a blank `tier` cell, **when** it is applied through the mounted bulk route, **then** the existing `tier` value is not cleared | `bulkIntegration.test.js` — bulk ME update case |
-| §3.5 AC1 | NOT EVALUATED | — (no test-report evidence) | **Given** a Product create with no `unit_of_sale`, **when** it is submitted, **then** it is rejected; an Activity is unaffected | `web/src/features/entities/productsActivities/__tests__/ProductsActivitiesPage.test.tsx` or server validation test |
+| §3.5 AC1 | NOT EVALUATED | — (no test-report evidence) | **Given** a Product create with no `unit_of_sale`, **when** it is submitted, **then** it is rejected; an Activity is unaffected | `apps/web/src/features/entities/productsActivities/__tests__/ProductsActivitiesPage.test.tsx` or server validation test |
 | §3.5 AC2 | NOT EVALUATED | — | **Given** a bulk-upload row changing an existing Product/Activity's `type`, **when** applied, **then** it is rejected | bulk products test (`bulkIntegration.test.js`) |
 | §3.5 AC3 | NOT EVALUATED | — | **Given** deactivating a Product/Activity with ≥1 active Goal referencing it, **when** the action is submitted, **then** a confirmation dialog with the dependent count blocks the action until confirmed | `ProductsActivitiesPage.test.tsx` |
 | §3.5 AC4 | NOT EVALUATED | — | **Given** a deactivated Product/Activity, **when** the "select Product/Activity" list is rendered, **then** it does not appear | component test on the product/activity select |
@@ -244,10 +244,10 @@ not-evaluated = 23).
 | §4.7 AC2 | FAIL — not implemented (no scheduler) | `docs/product/tracks/entities-goals/test-report.md:64` | **Given** a One-time goal past its deadline, **when** a day passes, **then** its status auto-transitions to `Expired` and edits are blocked except Notes | new `entities/goals/__tests__/expireOverdueGoals.test.js` |
 | §4.7 AC3 | N/A to this module — no bulk-upload endpoint | `docs/product/tracks/entities-goals/test-report.md:65` | **Given** a bulk `target` change for an Active Monthly goal, **when** applied, **then** the current period is not altered mid-period | bulk goal-update test (`bulkIntegration.test.js`) |
 | §4.7 AC5 | partial (`docs/specs/coverage-completion-plan.md` C13) | `docs/specs/coverage-completion-plan.md` §1 | **Given** a Goal is paused, **when** `dailySweep` runs against the real SQL-backed store, **then** it enqueues 0 plans for that goal | extend `realStoreEnforcement.test.js` |
-| §6.7 AC1 | NOT EVALUATED (blocked on Plans read route) | — | **Given** an unacknowledged plan, **when** the Review Queue's default view loads, **then** it appears first; acknowledging it removes it from the default view | fix `ReviewQueue.tsx`'s `DEFAULT_FILTERS.unacknowledgedOnly` to `true`; `web/src/features/plans/__tests__/ReviewQueue.test.tsx` |
+| §6.7 AC1 | NOT EVALUATED (blocked on Plans read route) | — | **Given** an unacknowledged plan, **when** the Review Queue's default view loads, **then** it appears first; acknowledging it removes it from the default view | fix `ReviewQueue.tsx`'s `DEFAULT_FILTERS.unacknowledgedOnly` to `true`; `apps/web/src/features/plans/__tests__/ReviewQueue.test.tsx` |
 | §6.7 AC4 | NOT EVALUATED (no `agent-feedback` route mounted) | — | **Given** a Business Admin for business A, **when** they submit feedback or read plans for business B, **then** the request is denied | extend `plansRoutes.test.js` with a feedback-route scoping case |
 | §6.7 AC5 | NOT EVALUATED | — | **Given** a Business with "Call requires approval" enabled, **when** the agent plans, **then** Call is withheld until approved | agent guardrail test against the SQL-backed store (`realStoreEnforcement.test.js`) |
-| §7.5 AC1 | NOT EVALUATED (enforced client-side only) | — | **Given** a Business Admin's dashboard, **when** a forged `business_id` is sent directly to the data route, **then** the server independently rejects it (not just the UI omitting the control) | `web/src/features/dashboard/__tests__/DashboardPage.test.tsx` (client) + server-side forged-id rejection test |
+| §7.5 AC1 | NOT EVALUATED (enforced client-side only) | — | **Given** a Business Admin's dashboard, **when** a forged `business_id` is sent directly to the data route, **then** the server independently rejects it (not just the UI omitting the control) | `apps/web/src/features/dashboard/__tests__/DashboardPage.test.tsx` (client) + server-side forged-id rejection test |
 | §7.5 AC2 | NOT EVALUATED (blocked on Plans read route) | — | **Given** the Plans filter is set to "Parked", **when** results render, **then** no plan that actually failed to send appears | `plansRoutes.test.js` filter assertion once the route exists |
 | §7.5 AC3 | NOT EVALUATED | — | **Given** seeded data, **when** the dashboard renders, **then** the month-on-month earnings trend and goal-achievement-rate metrics render correctly | `DashboardPage.test.tsx` with seeded data |
 | §7.5 AC4 | NOT EVALUATED (blocked on plans-persistence gap) | — | **Given** plans exist, **when** the dashboard renders, **then** the "pending acknowledgment" count equals the actual queue length from `GET /api/v1/agent-plans` | `DashboardPage.test.tsx` — assert count equality once the route exists |
@@ -285,13 +285,13 @@ links in this chain are currently **broken** and must be wired for this acceptan
 
 - **Link 3 — persistence:** `hydrateStore` builds a fresh `InMemoryDataStore` per request
   (`agent/router.js:62`); nothing writes to the existing `agent_plan`/`nudge`/
-  `agent_feedback` tables (`migrations/0002_entities_goals.sql:209,241,269`). **Must wire:**
-  a SQL-backed `DataStore` adapter (`src/server/agent/ports/sqlDataStore.js`) implementing
+  `agent_feedback` tables (`db/migrations/0002_entities_goals.sql:209,241,269`). **Must wire:**
+  a SQL-backed `DataStore` adapter (`apps/server/src/agent/ports/sqlDataStore.js`) implementing
   the existing `ports/dataStore.js` interface.
 - **Link 4 — Plans UI read routes:** the client already calls
   `GET /api/v1/agent-plans`, `/agent-plans/:id`, `/agent-plans/:id/acknowledge`,
-  `/agent-feedback` (`web/src/features/plans/api.ts:112-198`), but no server route answers
-  them (confirmed: `grep -rn agent-plans src/server/app.js src/server/agent/*.js` → no
+  `/agent-feedback` (`apps/web/src/features/plans/api.ts:112-198`), but no server route answers
+  them (confirmed: `grep -rn agent-plans apps/server/src/app.js apps/server/src/agent/*.js` → no
   match). **Must wire:** mount these routes, scoped via the existing
   `resolveScopeBusinessId`.
 - **Link 6 — real session:** the whole loop must run under a real authenticated actor, not
@@ -346,7 +346,7 @@ state so the export and the Plans UI cannot silently disagree.
 
 | Criterion | Current coverage | Link(s) it needs wired | Test to add |
 |---|---|---|---|
-| AC-E1 | partial — provider selection + planner call wired; "admin retrieves it as a real user" half missing | link 6 | `src/server/agent/__tests__/loopE2E.test.js` |
+| AC-E1 | partial — provider selection + planner call wired; "admin retrieves it as a real user" half missing | link 6 | `apps/server/src/agent/__tests__/loopE2E.test.js` |
 | AC-E2 | missing | link 3, link 4 | `sqlDataStore.test.js` + `plansRoutes.test.js` |
 | AC-E3 | missing (route doesn't exist) | link 4 | `plansRoutes.test.js` |
 | AC-E4 | partial — export renders correctly today but re-plans inline | link 3, link 5 | `dailyExportPersisted.test.js` |
@@ -398,7 +398,7 @@ proving that an authenticated operator cannot read another business's data, thro
 
 | Criterion | Current coverage | Test to add |
 |---|---|---|
-| AC-SEC1 | partial — resolver logic proven via injected `x-test-auth` (`agent/__tests__/router-scope.test.js` T1–T5); real-login seam unproven | `src/server/__tests__/loginTenancy.test.js` (mandatory, PRD §5) |
+| AC-SEC1 | partial — resolver logic proven via injected `x-test-auth` (`agent/__tests__/router-scope.test.js` T1–T5); real-login seam unproven | `apps/server/src/__tests__/loginTenancy.test.js` (mandatory, PRD §5) |
 | AC-SEC2 | partial — same as above | same file, additional assertion for the no-`businessId` case |
 | AC-SEC3 | partial | same file, admin-role variant |
 | AC-SEC4 | partial — entity-level scoping itself is covered, not proven through a real cookie | same file — `GET /api/v1/goals?business_id=biz-B` as `biz-A` admin |
@@ -421,7 +421,7 @@ proving that an authenticated operator cannot read another business's data, thro
 - **When** `node tools/build-check.js` is run
 - **Then** zero orphaned files, confirming the app composes end to end — including the
   newly-added `sqlDataStore.js`, the mounted `agent-plans`/`agent-feedback` routes, and
-  `src/server/bulk/`.
+  `apps/server/src/bulk/`.
 
 **Subscription-engine constraint, asserted:** every fix in this document stays inside the
 existing local-SQLite + single-Node-process shape. Auth is a stateless signed HttpOnly
@@ -429,7 +429,7 @@ cookie — no Redis, no session table (`docs/architecture/auth-session-architect
 LLM remains the Settings-selected provider (`app_setting` key `llm.provider`, defaulting to
 `claude_cli` = Claude Subscription), fail-loud when unconfigured (`agent/config.js:8-18`,
 re-confirmed this session). The persistence fix (link 3, §5) writes only to local SQLite
-tables that already exist in `migrations/0002` — no new schema mechanism, no external
+tables that already exist in `db/migrations/0002` — no new schema mechanism, no external
 service, no hosted LLM gateway. No workstream in this document introduces SSO/MFA, a shared
 session store, or any cloud dependency.
 

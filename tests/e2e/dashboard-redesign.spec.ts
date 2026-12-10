@@ -4,7 +4,7 @@ import { loginAsBusinessAdmin } from './helpers'
 // Dashboard efd-token restyle (docs/product/tracks/dashboard-efd-redesign, commits
 // 5adbe4a/7b03b6a): a visual-only redesign of the existing Segmented Platform
 // Dashboard — cleaner KPI cards, tighter spacing/type, same data. The unit
-// suite (web/src/features/dashboard/__tests__/dashboard-efd-redesign.test.tsx)
+// suite (apps/web/src/features/dashboard/__tests__/dashboard-efd-redesign.test.tsx)
 // already proves the token-only CSS and component-class rules statically; this
 // spec proves the redesign actually renders and behaves correctly against the
 // live server — the piece the prior track's test report flagged as not run.

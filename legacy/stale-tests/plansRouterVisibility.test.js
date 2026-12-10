@@ -147,7 +147,7 @@ test('routine parked plans reappear the moment status=parked is explicitly reque
 // Detail timeline needs a real "was this actually sent" timestamp per
 // nudge, not just `scheduled_for` (a bare date that can't tell an
 // already-sent message from one still pending). `sent_at` was already a
-// real column (migrations/0019) but rowToNudge silently dropped it.
+// real column (db/migrations/0019) but rowToNudge silently dropped it.
 test('a plan detail exposes each nudge\'s real sent_at, not just scheduled_for', () => {
   const db = openDb(':memory:');
   const businessId = seedBusiness(db);

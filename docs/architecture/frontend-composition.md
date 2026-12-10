@@ -2,7 +2,7 @@
 
 **Owner:** Architecture · **Date:** 2026-07-27
 **Depends on:** `docs/architecture/current-state-map.md` (ground truth for HEAD `657fca7`).
-**Scope (this stage only):** *compose* the four designed `web/` features into ONE
+**Scope (this stage only):** *compose* the four designed `apps/web/` features into ONE
 buildable app — a single entry, a shell/router that mounts each feature, and a Vite build
 config. **Out of scope (other stages):** pruning the backend, and wiring the server to
 serve the build (this doc only *chooses* an output dir the serve stage can consume).
@@ -10,7 +10,7 @@ serve the build (this doc only *chooses* an output dir the serve stage can consu
 > **Non-goal — do not rewrite the features.** Every feature App is mounted as-is via its
 > existing named export. The only new code is the shell (entry + router + nav + one
 > canonical session that adapts to each feature's prop shape). No file under
-> `web/src/features/**` is edited.
+> `apps/web/src/features/**` is edited.
 
 ---
 
@@ -27,7 +27,7 @@ serve the build (this doc only *chooses* an output dir the serve stage can consu
 
 - **All four are React 18.3.1**, zero runtime deps beyond React. The shell may add deps
   (react-router) freely; the features must keep resolving `react`/`react-dom` from a
-  single `web/node_modules`.
+  single `apps/web/node_modules`.
 - **API base is already correct for same-origin serving.** `entities/api/http.ts` hard-codes
   `API_BASE = '/api/v1'`; dashboard reuses it; `plans/api.ts` and `settings/api/settingsApi.ts`
   use `import.meta.env.VITE_API_BASE_URL ?? '/api/v1'`. Served from the node server's own
@@ -47,10 +47,10 @@ serve the build (this doc only *chooses* an output dir the serve stage can consu
 
 ### 1.1 The single web entry
 
-Vite's project root is **`web/`**. The entry is the standard Vite pair:
+Vite's project root is **`apps/web/`**. The entry is the standard Vite pair:
 
-- **`web/index.html`** — the one HTML entry. `<div id="root">` + `<script type="module" src="/src/main.tsx">`.
-- **`web/src/main.tsx`** — creates the React root and renders the shell inside a router:
+- **`apps/web/index.html`** — the one HTML entry. `<div id="root">` + `<script type="module" src="/src/main.tsx">`.
+- **`apps/web/src/main.tsx`** — creates the React root and renders the shell inside a router:
 
 ```tsx
 import React from 'react';
@@ -71,7 +71,7 @@ createRoot(document.getElementById('root')!).render(
 unknown path to `index.html`** (current-state-map §2.2) — a deep link like `/plans/abc`
 reloads to the app, then the client router resolves it.
 
-### 1.2 The shell — `web/src/app/AppShell.tsx`
+### 1.2 The shell — `apps/web/src/app/AppShell.tsx`
 
 One canonical session, a nav, and the route table. The shell owns the *only* place that
 adapts the session to each feature's expected shape.
@@ -159,21 +159,21 @@ function PlanRoute({ session, businesses }) {
 | **Canonical session** | Both feature `SessionContext`s default to `operator`, so nothing breaks if the shell passes nothing. | **One** `useShellSession()` returning `{ role, businessId, businessName, userName }`, plus three pure adapters — `toEntitiesSession` (`{role,businessId,userName}`), `toSettingsViewer` (`{role,userName}`), `toPlansViewer` (`{role,businessId,businessName,actorName:userName}`). Until auth (S1) exists, `useShellSession` returns a hard-coded operator default — matching the features' own defaults. **We do not merge the two duplicate contexts** (that's feature code); the shell is the single adapter point. |
 | **`businesses` list for Plans** | `entities/api/businesses.ts` → `listBusinesses()` returns `ListResponse<Business>`; `Business` has `{id, external_ref, name}` which **is** the `BusinessRef` shape Plans wants. | New `useBusinessRefs()` hook: calls `listBusinesses()` once, maps `data → BusinessRef[]`, returns `[]` while loading. ~15 lines, reuses the existing API client (no new fetch layer). |
 | **Nav / layout** | — | New `AppShell` header + `<main>` (§1.2). Settings link gated on `role === 'operator'`. |
-| **Routing dep** | None exists (features are router-agnostic by design). | Add **`react-router-dom` v6** in the shell's `web/package.json`. Justified: the requirement asks for a real route table + default landing; features stay router-free. |
+| **Routing dep** | None exists (features are router-agnostic by design). | Add **`react-router-dom` v6** in the shell's `apps/web/package.json`. Justified: the requirement asks for a real route table + default landing; features stay router-free. |
 
-**Explicitly NOT changed:** no edits to `web/src/features/**`, no merging of the two
+**Explicitly NOT changed:** no edits to `apps/web/src/features/**`, no merging of the two
 `SessionContext`s, no new API/fetch layer. Composition only.
 
 ---
 
-## 3. Vite config sketch — `web/vite.config.ts`
+## 3. Vite config sketch — `apps/web/vite.config.ts`
 
 ```ts
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';   // already a devDep in the feature test harnesses
 
 export default defineConfig({
-  root: __dirname,                 // project root is web/ (index.html lives here)
+  root: __dirname,                 // project root is apps/web/ (index.html lives here)
   base: '/',                       // server serves assets from origin root; SPA-fallback handles deep links
   plugins: [react()],
   build: {
@@ -189,30 +189,30 @@ export default defineConfig({
 
 **Decisions & rationale**
 
-- **Entry:** `web/index.html` → `web/src/main.tsx` (Vite convention; root = `web/`).
+- **Entry:** `apps/web/index.html` → `apps/web/src/main.tsx` (Vite convention; root = `apps/web/`).
 - **Output dir → `../src/server/public`.** The server hard-codes
-  `PUBLIC_DIR = src/server/public` and SPA-falls back to its `index.html`
+  `PUBLIC_DIR = apps/server/src/public` and SPA-falls back to its `index.html`
   (current-state-map §2.2). Emitting the build there means the **serve stage needs zero
   server-code change** — and `emptyOutDir` deletes the placeholder, which *is* the
   "replace the placeholder" outcome the serve stage owns. **Fallback** if the serve stage
-  prefers to keep `src/server/public/` clean in git: set `outDir: 'dist'` and have the serve
+  prefers to keep `apps/server/src/public/` clean in git: set `outDir: 'dist'` and have the serve
   stage repoint `PUBLIC_DIR` (or copy). Recommendation: use `../src/server/public` — least
   server churn; the serve stage decides gitignore handling. (Answers current-state-map open
   question #1.)
 - **Base `/`.** Vite emits hashed assets under `/assets/*`; `serveStatic` maps URL paths into
   `PUBLIC_DIR`, so `/assets/index-*.js` resolves directly.
-- **Dev vs build.** `vite` (dev) serves `web/` with HMR on :5173 and proxies `/api` → node
+- **Dev vs build.** `vite` (dev) serves `apps/web/` with HMR on :5173 and proxies `/api` → node
   :3000. `vite build` emits the static bundle to `outDir`. `vite preview` optional.
-- **Single React copy.** `npm install` in `web/` creates one `web/node_modules`; Vite resolves
+- **Single React copy.** `npm install` in `apps/web/` creates one `apps/web/node_modules`; Vite resolves
   react from there. The nested per-feature `package.json`/`node_modules` (entities, settings)
   are **test-only** and don't participate in the Vite graph — but see the risk below.
 
-**`web/package.json` (new).** deps: `react@^18.3.1`, `react-dom@^18.3.1`,
+**`apps/web/package.json` (new).** deps: `react@^18.3.1`, `react-dom@^18.3.1`,
 `react-router-dom@^6`. devDeps: `vite@^5`, `@vitejs/plugin-react@^4.3.4`,
 `typescript@^5.7.3`, `@types/react@^18.3`, `@types/react-dom@^18.3`. scripts:
 `{ "dev": "vite", "build": "vite build", "preview": "vite preview" }`.
 
-**`web/tsconfig.json` (new).** `jsx: "react-jsx"`, `module: "ESNext"`,
+**`apps/web/tsconfig.json` (new).** `jsx: "react-jsx"`, `module: "ESNext"`,
 `moduleResolution: "bundler"`, `lib: ["DOM","DOM.Iterable","ESNext"]`, `types: ["vite/client"]`
 (so `import.meta.env` typechecks for plans/settings).
 
@@ -224,17 +224,17 @@ appear, scope them out via Vite `resolve`/`optimizeDeps` rather than editing fea
 
 ## 4. File-level change list (sized for one short session)
 
-**New files (7) — all additive, all under `web/`:**
+**New files (7) — all additive, all under `apps/web/`:**
 
-1. `web/package.json` — shell deps + `dev`/`build`/`preview` scripts.
-2. `web/tsconfig.json` — jsx + bundler resolution + `vite/client` types.
-3. `web/index.html` — single HTML entry (`#root` + module script).
-4. `web/src/main.tsx` — React root render inside `<BrowserRouter>`.
-5. `web/src/app/AppShell.tsx` — nav + layout + route table (§1.2/§1.3).
-6. `web/src/app/session.ts` — `useShellSession()` + `toPlansViewer`/`toEntitiesSession`/`toSettingsViewer` adapters (§2).
-7. `web/src/app/useBusinessRefs.ts` — fetch+map businesses for Plans, reusing `entities/api/businesses.ts` (§2).
-8. `web/vite.config.ts` — the config in §3.
-9. `web/src/app/app-shell.css` — ~30 lines of nav/layout styling.
+1. `apps/web/package.json` — shell deps + `dev`/`build`/`preview` scripts.
+2. `apps/web/tsconfig.json` — jsx + bundler resolution + `vite/client` types.
+3. `apps/web/index.html` — single HTML entry (`#root` + module script).
+4. `apps/web/src/main.tsx` — React root render inside `<BrowserRouter>`.
+5. `apps/web/src/app/AppShell.tsx` — nav + layout + route table (§1.2/§1.3).
+6. `apps/web/src/app/session.ts` — `useShellSession()` + `toPlansViewer`/`toEntitiesSession`/`toSettingsViewer` adapters (§2).
+7. `apps/web/src/app/useBusinessRefs.ts` — fetch+map businesses for Plans, reusing `entities/api/businesses.ts` (§2).
+8. `apps/web/vite.config.ts` — the config in §3.
+9. `apps/web/src/app/app-shell.css` — ~30 lines of nav/layout styling.
 
 *(9 small files; items 5–7 are the only ones with real logic, ~40–60 lines total.)*
 
@@ -248,10 +248,10 @@ wiring are the **serve stage's** edits, not this one.)
 
 | # | Task | dependsOn | Done-when |
 |---|---|---|---|
-| **T1** | Scaffold the web app: `web/package.json`, `web/tsconfig.json`, `web/index.html`, `web/src/main.tsx` (renders a placeholder inside `<BrowserRouter>`). `npm install` in `web/`. | — | `web/` installs; `vite` dev server boots and renders an empty shell. |
-| **T2** | Shell session layer: `web/src/app/session.ts` (canonical session + 3 adapters) and `web/src/app/useBusinessRefs.ts`. | T1 | Adapters typecheck against each feature's prop types; `useBusinessRefs` maps `Business → BusinessRef`. |
+| **T1** | Scaffold the web app: `apps/web/package.json`, `apps/web/tsconfig.json`, `apps/web/index.html`, `apps/web/src/main.tsx` (renders a placeholder inside `<BrowserRouter>`). `npm install` in `apps/web/`. | — | `apps/web/` installs; `vite` dev server boots and renders an empty shell. |
+| **T2** | Shell session layer: `apps/web/src/app/session.ts` (canonical session + 3 adapters) and `apps/web/src/app/useBusinessRefs.ts`. | T1 | Adapters typecheck against each feature's prop types; `useBusinessRefs` maps `Business → BusinessRef`. |
 | **T3** | `AppShell` + route table + nav + `app-shell.css`; wire `main.tsx` to render `<AppShell/>`. Mount all four feature Apps via §1.2. | T2 | `/dashboard`,`/entities`,`/plans`,`/plans/:id`,`/settings` all render; `/` redirects to `/dashboard`; Settings link hidden for non-operator. |
-| **T4** | `web/vite.config.ts` (§3): root, `base:'/'`, `outDir:'../src/server/public'`, react plugin, dev `/api` proxy. | T3 | `vite build` emits a hashed bundle into `../src/server/public`; `vite dev` proxies `/api` to :3000. |
+| **T4** | `apps/web/vite.config.ts` (§3): root, `base:'/'`, `outDir:'../src/server/public'`, react plugin, dev `/api` proxy. | T3 | `vite build` emits a hashed bundle into `../src/server/public`; `vite dev` proxies `/api` to :3000. |
 
 **Sequencing rationale:** shell+entry scaffold first (T1), then the session/data seam the
 routes depend on (T2), then the router that mounts features (T3), then the build config that
@@ -267,8 +267,8 @@ Serving the emitted bundle and pruning the backend are **separate stages** that 
   `plans/api.ts` + `settings/api/settingsApi.ts` (`VITE_API_BASE_URL ?? '/api/v1'`),
   `entities/api/businesses.ts` (`listBusinesses` → `{id,external_ref,name}` = `BusinessRef`),
   the `plans`/`settings` barrels, both feature `package.json`s (React 18.3.1), the entities
-  `vitest.config.ts` (`@vitejs/plugin-react` present), and `src/server/public/index.html`.
-  Confirmed via current-state-map §2.2 that `PUBLIC_DIR` is hard-coded to `src/server/public`
+  `vitest.config.ts` (`@vitejs/plugin-react` present), and `apps/server/src/public/index.html`.
+  Confirmed via current-state-map §2.2 that `PUBLIC_DIR` is hard-coded to `apps/server/src/public`
   with SPA fallback.
 - **Unproven (design, not yet executed):** No code was written or run this stage — no
   `vite build`/`vite dev` has been executed, no bundle emitted, the dashboard has **not** yet
@@ -276,6 +276,6 @@ Serving the emitted bundle and pruning the backend are **separate stages** that 
   Vite is a flagged risk, not tested. react-router-dom is a proposed (not yet installed) dep.
 - **Open questions:** (1) Canonical session source once auth/S1 lands — the shell hard-codes
   an operator default for now (matches feature defaults). (2) Should the build output be
-  git-tracked in `src/server/public/` or gitignored + built on `prestart`? — deferred to the
+  git-tracked in `apps/server/src/public/` or gitignored + built on `prestart`? — deferred to the
   serve stage. (3) Does the reachability/build gate need extending to assert the web build
   produced an entry (it currently covers `src/` only)? — deferred (current-state-map §5).

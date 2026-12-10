@@ -14,16 +14,16 @@ redesign it.
 
 | Piece | Where confirmed | Convention taken |
 |---|---|---|
-| DB engine | `docs/architecture/capabilities/database.md`; `better-sqlite3` in the runner snippet; `migrations/tests/helpers` use `node:sqlite`'s `DatabaseSync` for tests | SQLite. No ORM — hand-written SQL via prepared statements, one repository module per resource (`src/server/entities/users/repository.js`). |
-| Migration tool | `docs/architecture/capabilities/database.md` — numbered `.sql` files in `migrations/`, applied once each in its own transaction, recorded in a `_migrations` table by the runner in `getDb()`; **never edit an applied file** | Numbered-SQL, forward-only, no down-runner. Current set: `0001_init.sql` … `0007_user_roles_status.sql` (confirmed via `ls migrations/`). Next file is `0008`. |
-| Table naming | `user`, `business`, `outbox`, `agent_plan`, `daily_plan_export`, `dashboard_segment` (`migrations/000*.sql`, `docs/architecture/data-architecture.md`) | Singular noun, `snake_case`. A table scoped to the `user` domain is prefixed `user_*` (no existing precedent table is prefixed this way yet, but `user` itself and its FK-bearing siblings establish the domain-prefix pattern used in `docs/architecture/data-architecture.md` for other entities, e.g. `daily_plan_export_nudge`). |
-| Column naming/types | `migrations/0006_users.sql`, `0007_user_roles_status.sql` | `id TEXT PRIMARY KEY` (app-generated `crypto.randomUUID()`, no prefix — `src/server/entities/businesses/repository.js:104`, reused by `entities/users/adminController.js#create`); timestamps are `INTEGER NOT NULL` epoch-milliseconds, **always supplied by the application as `Date.now()`** at write time — **no table in this schema uses a SQL-level `DEFAULT`/`CURRENT_TIMESTAMP` for a timestamp column**; enums are `TEXT NOT NULL CHECK (col IN (...))`, not a native `ENUM` (`docs/architecture/data-architecture.md` line 857: "No native `ENUM`/`ARRAY`/`JSONB` types — handled with `CHECK` constraints"). |
+| DB engine | `docs/architecture/capabilities/database.md`; `better-sqlite3` in the runner snippet; `db/migrations/tests/helpers` use `node:sqlite`'s `DatabaseSync` for tests | SQLite. No ORM — hand-written SQL via prepared statements, one repository module per resource (`apps/server/src/entities/users/repository.js`). |
+| Migration tool | `docs/architecture/capabilities/database.md` — numbered `.sql` files in `db/migrations/`, applied once each in its own transaction, recorded in a `_migrations` table by the runner in `getDb()`; **never edit an applied file** | Numbered-SQL, forward-only, no down-runner. Current set: `0001_init.sql` … `0007_user_roles_status.sql` (confirmed via `ls db/migrations/`). Next file is `0008`. |
+| Table naming | `user`, `business`, `outbox`, `agent_plan`, `daily_plan_export`, `dashboard_segment` (`db/migrations/000*.sql`, `docs/architecture/data-architecture.md`) | Singular noun, `snake_case`. A table scoped to the `user` domain is prefixed `user_*` (no existing precedent table is prefixed this way yet, but `user` itself and its FK-bearing siblings establish the domain-prefix pattern used in `docs/architecture/data-architecture.md` for other entities, e.g. `daily_plan_export_nudge`). |
+| Column naming/types | `db/migrations/0006_users.sql`, `0007_user_roles_status.sql` | `id TEXT PRIMARY KEY` (app-generated `crypto.randomUUID()`, no prefix — `apps/server/src/entities/businesses/repository.js:104`, reused by `entities/users/adminController.js#create`); timestamps are `INTEGER NOT NULL` epoch-milliseconds, **always supplied by the application as `Date.now()`** at write time — **no table in this schema uses a SQL-level `DEFAULT`/`CURRENT_TIMESTAMP` for a timestamp column**; enums are `TEXT NOT NULL CHECK (col IN (...))`, not a native `ENUM` (`docs/architecture/data-architecture.md` line 857: "No native `ENUM`/`ARRAY`/`JSONB` types — handled with `CHECK` constraints"). |
 | `created_by`/`updated_by`-style actor columns | `docs/architecture/data-model-users.md` §1.4: "`AgentPlan.acknowledged_by` and every entity's `created_by`/`updated_by` store a `user.id` **by value, with no FK** to `user`" (confirmed: no migration file declares `FOREIGN KEY (... ) REFERENCES user(id)`) | An actor-id column referencing `user.id` is stored **by value, no FK** — a user being deactivated (never hard-deleted) can't orphan a reference, and this repo has no hard-delete path on `user` at all. |
 | Old→new value storage | `docs/architecture/data-architecture.md` line 633, the bulk-upload `diff_preview` column: `` diff_preview TEXT, -- JSON: {field: {old, new}} for update rows, pre-commit `` | This is the **existing, direct precedent** for "old→new for a set of changed fields" — a JSON `TEXT` column shaped `{field: {old, new}}`. Reused verbatim, not reinvented (§0's `JSON` row: "Stored as serialized JSON... Never queried by shredding JSON in SQL for hot paths"). |
 | Append-only ledger precedent | `docs/architecture/data-architecture.md` §4.3: `progress_event`, `agent_plan`, `nudge`, `daily_plan_export` are "treated as **append-only ledgers**... never soft-deleted"; line 465-467: "`daily_plan_export` rows are never updated or deleted — a re-trigger... inserts a **new** row" | The new table belongs on this side of the soft-delete-vs.-ledger split, not the mutable-current-state side (`user` itself). |
-| Composite index convention for scoped list queries | `migrations/0007_user_roles_status.sql`: `idx_user_business_id_role ON user(business_id, role)`; `docs/architecture/data-architecture.md` §5: "every index... leads with `business_id`" | Every index on a business-scoped table leads with `business_id`, matching the query shape every handler actually issues (`WHERE business_id = :callerBusinessId AND ...`). |
+| Composite index convention for scoped list queries | `db/migrations/0007_user_roles_status.sql`: `idx_user_business_id_role ON user(business_id, role)`; `docs/architecture/data-architecture.md` §5: "every index... leads with `business_id`" | Every index on a business-scoped table leads with `business_id`, matching the query shape every handler actually issues (`WHERE business_id = :callerBusinessId AND ...`). |
 | Pagination / filtering contract for the read endpoint | `docs/specs/api-contract.md` §0.4 (cursor `?limit=&cursor=`, `{data, page:{limit,next_cursor,total_count}}`, stable `created_at, id` ordering) and §0.5 (AND-combined query-param filters) | Indexes below are chosen to serve exactly this query shape — filtered scans ordered by `(created_at, id)`, not a full-table sort. |
-| Migration test impact | `migrations/tests/migration-runner.test.js:11-21` hard-codes the file list `0001..0007` | Adding `0008` (and a rollback `0009`, if ever run) requires extending that array — flagged as build follow-up, not done in this doc, exactly as `docs/architecture/data-model-users.md` §3.5 flagged the same for `0007`. |
+| Migration test impact | `db/migrations/tests/migration-runner.test.js:11-21` hard-codes the file list `0001..0007` | Adding `0008` (and a rollback `0009`, if ever run) requires extending that array — flagged as build follow-up, not done in this doc, exactly as `docs/architecture/data-model-users.md` §3.5 flagged the same for `0007`. |
 
 ---
 
@@ -83,14 +83,14 @@ END;
 | Column | Type | Nullable | Default | Meaning |
 |---|---|---|---|---|
 | `id` | `TEXT` | NOT NULL (PK) | — | `crypto.randomUUID()`, generated by the application at write time — same convention as `user.id`/`business.id` (§0). |
-| `business_id` | `TEXT` | NOT NULL | — | Tenancy anchor. **Always** `req.auth.businessId` of the calling `business_admin` — never client input, never derived from the target row (matches `docs/architecture/data-model-users.md` §5's "always bind `business_id` to the caller's own session value" rule). Every M1–M3 handler requires `business_admin`, and every `business_admin` session is pinned to exactly one non-null `business_id` (`src/server/auth.js#createSession`, `migrations/0007_user_roles_status.sql`'s `CHECK`), so this column is safe as `NOT NULL` with no `operator`/platform-wide row ever produced by capture. `FOREIGN KEY REFERENCES business(id)` — safe because `business` is soft-deleted, never hard-deleted (`docs/architecture/data-architecture.md` §4.3), so this FK can never be orphaned by a business's own lifecycle. |
+| `business_id` | `TEXT` | NOT NULL | — | Tenancy anchor. **Always** `req.auth.businessId` of the calling `business_admin` — never client input, never derived from the target row (matches `docs/architecture/data-model-users.md` §5's "always bind `business_id` to the caller's own session value" rule). Every M1–M3 handler requires `business_admin`, and every `business_admin` session is pinned to exactly one non-null `business_id` (`apps/server/src/auth.js#createSession`, `db/migrations/0007_user_roles_status.sql`'s `CHECK`), so this column is safe as `NOT NULL` with no `operator`/platform-wide row ever produced by capture. `FOREIGN KEY REFERENCES business(id)` — safe because `business` is soft-deleted, never hard-deleted (`docs/architecture/data-architecture.md` §4.3), so this FK can never be orphaned by a business's own lifecycle. |
 | `actor_user_id` | `TEXT` | NOT NULL | — | The authenticated caller who performed the mutation (`req.auth.userId`) — never a client-supplied "acting as" field (PRD §3, Actor row). Stored **by value, no FK to `user(id)`** — same convention as `created_by`/`updated_by` on `user` itself (§0), so a later deactivation of the actor's own account never orphans this reference. |
-| `actor_role` | `TEXT` | NOT NULL | — | The actor's role *at the time of the action* (`req.auth.role`). Today this is always `'business_admin'` (only role permitted on M1–M3, `adminAuth.js#isBusinessAdmin`), but it is captured as its own column rather than assumed, per PRD §8's open recommendation ("capture the actor's role... for completeness when an actor's own role later changes") and so a future role-change/remove endpoint (§3.4) doesn't need a column added, only a value change. `CHECK` reuses the exact three-value `ROLES` enum (`src/server/auth.js:16`, `migrations/0007`'s `role` `CHECK`) as a backstop against a bad value — same "app-layer allowlist, DB `CHECK` as backstop" pattern used throughout this codebase (`docs/architecture/data-model-users.md` §5.1). |
+| `actor_role` | `TEXT` | NOT NULL | — | The actor's role *at the time of the action* (`req.auth.role`). Today this is always `'business_admin'` (only role permitted on M1–M3, `adminAuth.js#isBusinessAdmin`), but it is captured as its own column rather than assumed, per PRD §8's open recommendation ("capture the actor's role... for completeness when an actor's own role later changes") and so a future role-change/remove endpoint (§3.4) doesn't need a column added, only a value change. `CHECK` reuses the exact three-value `ROLES` enum (`apps/server/src/auth.js:16`, `db/migrations/0007`'s `role` `CHECK`) as a backstop against a bad value — same "app-layer allowlist, DB `CHECK` as backstop" pattern used throughout this codebase (`docs/architecture/data-model-users.md` §5.1). |
 | `target_entity_type` | `TEXT` | NOT NULL | `'user'` | What kind of entity changed. Every M1–M3 event targets a `user` row (PRD §3: "always the `user` entity"), so this is `'user'` for every row this PRD's capture writes. Kept as its own column, `CHECK`-constrained to a single value today, so widening to a second entity type later (PRD explicitly scopes that out, §2.2) is a `CHECK`-widening migration — the same low-risk shape as `0007`'s `role` `CHECK` widening — rather than a new column. |
 | `target_entity_id` | `TEXT` | NOT NULL | — | The target `user.id` (the user created, deactivated, or reactivated). Stored **by value, no FK** — same rationale as `actor_user_id`; a target user is never hard-deleted in this schema, but the no-FK convention is kept for symmetry and because this table must never block on `user` table shape changes. |
 | `action` | `TEXT` | NOT NULL | — | One of `'create'`, `'deactivate'`, `'reactivate'` — one value per mutation path M1/M2/M3 (PRD §3.1–§3.3). `CHECK`-constrained now; PRD §3.4 flags `role-change`/`remove` as future values, added the same way `0007` widened `role`'s `CHECK` — a new migration, never an edit to this one. |
 | `changes` | `TEXT` (JSON) | NOT NULL | — | Old→new values for the field(s) that changed, shaped `{"<field>": {"old": <value or null>, "new": <value>}}` — **reusing the existing `diff_preview` JSON convention** (`docs/architecture/data-architecture.md` line 633) rather than inventing a new shape. For `create` (M1): `{"role": {"old": null, "new": "standard_user"}, "status": {"old": null, "new": "active"}}`. For `deactivate`/`reactivate` (M2/M3): `{"status": {"old": "active", "new": "deactivated"}}` (or the reverse). Never contains `password`/`password_hash` in any form (PRD FR4, AC5) — the capture call site is responsible for this, not the schema, but it is called out here because it is the one column a careless capture call could leak credentials into. Small, per-row, never independently filtered/sorted → JSON `TEXT` is the correct choice per this repo's own rule (`docs/architecture/data-architecture.md` §0: "Never queried by shredding JSON in SQL for hot paths"); nothing in `changes` needs to be a query predicate — `action`, `target_entity_id`, `actor_user_id`, `business_id`, and `created_at` (all real columns, all indexed, §1.3) already cover every filter FR8 requires. |
-| `created_at` | `INTEGER` | NOT NULL | — (app-supplied, not SQL `DEFAULT`) | Epoch-milliseconds, same `Date.now()` the mutation's own `updated_at` uses (`repository.js#changeStatus`/`#create`) — **written in the same transaction, from the same clock read**, so a record's timestamp and its mutation's timestamp never drift. "Server-side default" is enforced by the write path, not a SQL-level `DEFAULT CURRENT_TIMESTAMP`: this repo has **no precedent** for a SQL-level timestamp default anywhere in `migrations/0001`–`0007` (§0), and the capture call site (downstream of this doc) is the only code permitted to produce this table's `INSERT`, exactly as `password.js#hash` is the only producer of `password_hash` (§0) — so "server-controlled, never client-supplied" is achieved the same way every other timestamp in this schema already achieves it. |
+| `created_at` | `INTEGER` | NOT NULL | — (app-supplied, not SQL `DEFAULT`) | Epoch-milliseconds, same `Date.now()` the mutation's own `updated_at` uses (`repository.js#changeStatus`/`#create`) — **written in the same transaction, from the same clock read**, so a record's timestamp and its mutation's timestamp never drift. "Server-side default" is enforced by the write path, not a SQL-level `DEFAULT CURRENT_TIMESTAMP`: this repo has **no precedent** for a SQL-level timestamp default anywhere in `db/migrations/0001`–`0007` (§0), and the capture call site (downstream of this doc) is the only code permitted to produce this table's `INSERT`, exactly as `password.js#hash` is the only producer of `password_hash` (§0) — so "server-controlled, never client-supplied" is achieved the same way every other timestamp in this schema already achieves it. |
 
 There is no `updated_at`/`updated_by` — an append-only row is never updated, so those
 columns would always be null/unused (§2).
@@ -129,7 +129,7 @@ single one:
    mechanism that actually enforces it at the engine layer: the two `BEFORE
    UPDATE`/`BEFORE DELETE` triggers in §1.1 (`trg_user_audit_log_no_update`,
    `trg_user_audit_log_no_delete`), each `RAISE(ABORT, ...)` unconditionally. This is
-   **new to this repo's migration set** — no existing `migrations/*.sql` file declares a
+   **new to this repo's migration set** — no existing `db/migrations/*.sql` file declares a
    `TRIGGER` (confirmed: no match for `TRIGGER` anywhere in the repo) — but it is a
    standard SQLite feature, requires no runner change (a migration file is arbitrary SQL,
    `docs/architecture/capabilities/database.md`), and directly satisfies §5.1's "this is the defining
@@ -154,7 +154,7 @@ choice for correctness; this table's is the entire point of the feature.
 
 ## 3. Migration
 
-### 3.1 Forward — `migrations/0008_user_audit_log.sql`
+### 3.1 Forward — `db/migrations/0008_user_audit_log.sql`
 
 ```sql
 -- 0008_user_audit_log.sql — append-only audit trail for user/role/permission changes.
@@ -225,11 +225,11 @@ Safety notes:
 - No existing table's FK references `user_audit_log` (it doesn't exist yet), and this
   file's own `FOREIGN KEY (business_id) REFERENCES business(id)` cannot fail against an
   empty table.
-- **Build follow-up, not done here:** `migrations/tests/migration-runner.test.js:11-21`'s
+- **Build follow-up, not done here:** `db/migrations/tests/migration-runner.test.js:11-21`'s
   hard-coded file-list assertion needs `'0008_user_audit_log.sql'` appended — the same
   one-line follow-up `docs/architecture/data-model-users.md` §3.5 flagged for `0007`.
 
-### 3.2 Rollback — `migrations/0009_rollback_user_audit_log.sql`
+### 3.2 Rollback — `db/migrations/0009_rollback_user_audit_log.sql`
 
 This repo's runner is forward-only with no down-runner (§0) — "rollback" means a second
 forward-numbered migration, the same pattern `docs/architecture/data-model-users.md` §3.4 used for
@@ -265,10 +265,10 @@ access; this one deletes the accountability record itself).
 
 ### 3.3 Test-suite impact (build follow-up, not done by this doc)
 
-- `migrations/tests/migration-runner.test.js:11-21`'s hard-coded expected file list must
+- `db/migrations/tests/migration-runner.test.js:11-21`'s hard-coded expected file list must
   gain `'0008_user_audit_log.sql'` (§3.1). `0009` is not added to that list unless/until
   it is actually created and run — per the `0007`/`0008_rollback_user_roles_status.sql`
-  precedent, the rollback file is specified here but is not created under `migrations/`
+  precedent, the rollback file is specified here but is not created under `db/migrations/`
   by this doc, exactly as `docs/architecture/data-model-users.md` did not create its own rollback file.
 - A new test asserting the two triggers actually reject `UPDATE`/`DELETE` (and that a
   normal `INSERT` still succeeds) is recommended alongside whatever test suite the
@@ -334,10 +334,10 @@ migration, or `entities/users/*` request/response contract.
 **STATUS**
 
 - **Proven (read/confirmed live on 2026-07-30):** `docs/product/audit-trail-prd.md` (full PRD,
-  read in full); `migrations/0001`–`0007` (current file set and DDL, confirming `0008` is
+  read in full); `db/migrations/0001`–`0007` (current file set and DDL, confirming `0008` is
   the next unclaimed number and no `TRIGGER` exists anywhere in the current migration
   set); `docs/architecture/capabilities/database.md` (migration runner contract — no runner change
-  needed for a new table or for triggers); `migrations/tests/migration-runner.test.js`
+  needed for a new table or for triggers); `db/migrations/tests/migration-runner.test.js`
   (hard-coded `0001..0007` file-list assertion, confirming the same follow-up pattern
   `docs/architecture/data-model-users.md` §3.5 already established for `0007`); `docs/data-model-
   users.md` (full read — `user` DDL/rebuild rationale, no-FK-to-user convention for
@@ -345,15 +345,15 @@ migration, or `entities/users/*` request/response contract.
   `docs/architecture/data-architecture.md` (append-only-ledger vs. soft-delete split §4.3; `diff_preview`
   JSON old/new convention, line 633; JSON-column usage rule, §0; no native `ENUM`/`JSONB`,
   line 857); `docs/specs/api-contract.md` §0.4–§0.5 (pagination/filtering conventions this
-  table's indexes are built to serve); `src/server/entities/users/{adminAuth,
+  table's indexes are built to serve); `apps/server/src/entities/users/{adminAuth,
   adminController,repository}.js` (confirmed the exact three mutation paths, that only
   `business_admin` sessions reach them, that every such session carries a non-null
   `business_id`, and the exact before/after state each mutation already reads —
   `repository.js#changeStatus`'s `target.status`/`targetStatus`).
 - **Unproven:** No SQL was executed against a real or in-memory database in this task —
   `0008_user_audit_log.sql` and `0009_rollback_user_audit_log.sql` are specified here but
-  **not created** under `migrations/`, and neither was run through
-  `migrations/tests/migration-runner.test.js` or any other harness. The two triggers'
+  **not created** under `db/migrations/`, and neither was run through
+  `db/migrations/tests/migration-runner.test.js` or any other harness. The two triggers'
   actual `UPDATE`/`DELETE`-rejection behavior was not exercised against a live SQLite
   instance in this task — it follows documented SQLite `TRIGGER`/`RAISE(ABORT, ...)`
   semantics but is unverified by a test run here. No application code (capture wiring,

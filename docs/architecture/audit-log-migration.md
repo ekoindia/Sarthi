@@ -25,22 +25,22 @@ Capture wiring (where the `INSERT` is called from): [`docs/architecture/audit-tr
 
 ## 1. Migration framework, detected and matched
 
-Read live from `docs/architecture/capabilities/database.md`, `migrations/*.sql`, and
-`migrations/tests/migration-runner.test.js` (2026-07-30):
+Read live from `docs/architecture/capabilities/database.md`, `db/migrations/*.sql`, and
+`db/migrations/tests/migration-runner.test.js` (2026-07-30):
 
 | Convention | Rule | Applied here |
 |---|---|---|
 | Engine | SQLite via `better-sqlite3` (runtime) / `node:sqlite` `DatabaseSync` (tests). No ORM. | DDL is hand-written SQL. |
 | File naming | `NNNN_description.sql`, zero-padded 4-digit sequence, `snake_case` description — `0001_init.sql` … `0007_user_roles_status.sql`. | Next file: **`0008_user_audit_log.sql`**. |
-| Apply model | Runner (`getDb()` → `migrate()`) reads `migrations/*.sql` sorted by filename, applies each pending file **once**, in its own transaction, and records it in `_migrations (name, applied_at)`. Forward-only — **no down-runner**. | New table ships as one forward file; "rollback" is a second forward-numbered file (§5), matching the `0007`/would-be-`0008_rollback_user_roles_status.sql` precedent in `docs/architecture/data-model-users.md` §3.4. |
+| Apply model | Runner (`getDb()` → `migrate()`) reads `db/migrations/*.sql` sorted by filename, applies each pending file **once**, in its own transaction, and records it in `_migrations (name, applied_at)`. Forward-only — **no down-runner**. | New table ships as one forward file; "rollback" is a second forward-numbered file (§5), matching the `0007`/would-be-`0008_rollback_user_roles_status.sql` precedent in `docs/architecture/data-model-users.md` §3.4. |
 | Never edit an applied file | Rule 4 in `docs/architecture/capabilities/database.md`. | `0008` is new; `0001`–`0007` are untouched. |
-| Test contract | `migrations/tests/migration-runner.test.js:11-21` hard-codes the expected file list and asserts every file applies cleanly on a fresh `:memory:` DB and is idempotent on re-run. | §7 below states the one-line change this test needs — not made by this doc (schema/migration-content only, mirroring how `docs/architecture/audit-data-model.md` scoped itself). |
+| Test contract | `db/migrations/tests/migration-runner.test.js:11-21` hard-codes the expected file list and asserts every file applies cleanly on a fresh `:memory:` DB and is idempotent on re-run. | §7 below states the one-line change this test needs — not made by this doc (schema/migration-content only, mirroring how `docs/architecture/audit-data-model.md` scoped itself). |
 | Header comment style | Every existing file opens with a `--`-comment naming the file, what it's for, and the invariants it establishes/preserves (`0006_users.sql`, `0007_user_roles_status.sql`). | `0008`'s header (§4) follows the same shape. |
 | Table naming | Singular noun, `snake_case`; a domain-scoped table is prefixed with its domain (`docs/architecture/data-architecture.md`). | `user_audit_log` — scoped to the `user` domain, singular. |
 | Column types | `id TEXT PRIMARY KEY` (app-generated `crypto.randomUUID()`); timestamps `INTEGER NOT NULL` epoch-ms, **always app-supplied `Date.now()`**, never a SQL `DEFAULT`; enums `TEXT NOT NULL CHECK (col IN (...))`, no native `ENUM`. | All followed verbatim (§3, §4). |
 | Actor/target id columns | `created_by`/`updated_by`-style columns store a `user.id` **by value, no FK** (`docs/architecture/data-model-users.md` §1.4 — no migration file anywhere declares `FOREIGN KEY ... REFERENCES user(id)`). | `actor_user_id`, `target_entity_id` are by-value, no FK (§3). |
 | JSON columns | No native `JSONB`; a JSON blob is stored as `TEXT`, precedent: bulk-upload `diff_preview TEXT -- JSON: {field: {old, new}}` (`docs/architecture/data-architecture.md` line 633). | `changes TEXT` reuses this exact shape (§2). |
-| Composite indexes | Every index on a business-scoped table leads with `business_id` (`docs/architecture/data-architecture.md` §5, `migrations/0007_user_roles_status.sql`'s `idx_user_business_id_role`). | All five indexes below lead with `business_id` except the one platform-wide index, which is justified separately (§3.3). |
+| Composite indexes | Every index on a business-scoped table leads with `business_id` (`docs/architecture/data-architecture.md` §5, `db/migrations/0007_user_roles_status.sql`'s `idx_user_business_id_role`). | All five indexes below lead with `business_id` except the one platform-wide index, which is justified separately (§3.3). |
 
 **Net:** this migration introduces nothing structurally new to the framework except SQLite
 `TRIGGER`s (§2) — a standard SQLite feature requiring no runner change, since a migration
@@ -120,7 +120,7 @@ CREATE TABLE user_audit_log (
 | `id` | `TEXT` | NOT NULL (PK) | — | `crypto.randomUUID()`, app-generated at write time — same convention as `user.id`/`business.id`. |
 | `business_id` | `TEXT` | NOT NULL | — | Tenancy anchor — always `req.auth.businessId` of the calling `business_admin`, never client input. `FOREIGN KEY REFERENCES business(id)`; safe because `business` is soft-deleted, never hard-deleted, so this FK can never orphan. |
 | `actor_user_id` | `TEXT` | NOT NULL | — | The authenticated caller who performed the mutation. **By-value, no FK to `user(id)`** — same convention as `user.created_by`/`updated_by` — so a later deactivation of the actor's own account never orphans this reference. |
-| `actor_role` | `TEXT` | NOT NULL | — | The actor's role *at the time of the action*. `CHECK` reuses the exact 3-value enum already defined on `user.role` (`migrations/0007_user_roles_status.sql`). |
+| `actor_role` | `TEXT` | NOT NULL | — | The actor's role *at the time of the action*. `CHECK` reuses the exact 3-value enum already defined on `user.role` (`db/migrations/0007_user_roles_status.sql`). |
 | `target_entity_type` | `TEXT` | NOT NULL | `'user'` | What kind of entity changed. `CHECK`-constrained to a single value today (only `user` mutations are captured); widening to a second entity type later is a `CHECK`-widening migration, same low-risk shape as `0007`'s `role` widening. |
 | `target_entity_id` | `TEXT` | NOT NULL | — | The target `user.id`. **By-value, no FK** — same rationale as `actor_user_id`. |
 | `action` | `TEXT` | NOT NULL | — | One of `'create'` / `'deactivate'` / `'reactivate'` — one value per mutation path M1/M2/M3. `role_change`/`remove` are flagged future values (PRD §3.4), added by a future `CHECK`-widening migration, never by editing this file. |
@@ -131,8 +131,8 @@ There is no `updated_at`/`updated_by` — an append-only row is never updated (�
 columns would always be unused.
 
 **Correlation id — not added.** The repo has no request/correlation-id concept anywhere
-today: `req` carries no such field in `src/server/app.js`/`auth.js`, and no other table in
-`migrations/0001`–`0007` has a correlation-id-shaped column. Adding one here would be
+today: `req` carries no such field in `apps/server/src/app.js`/`auth.js`, and no other table in
+`db/migrations/0001`–`0007` has a correlation-id-shaped column. Adding one here would be
 speculative — a column with no producer and no consumer. If a platform-wide correlation id
 is introduced later, it is a single nullable `INTEGER`/`TEXT` column added via a new
 migration (`ALTER TABLE user_audit_log ADD COLUMN correlation_id TEXT`), which SQLite
@@ -159,7 +159,7 @@ is priced against a table that is low-frequency-write by construction (§8).
 
 ---
 
-## 4. Forward migration — `migrations/0008_user_audit_log.sql`
+## 4. Forward migration — `db/migrations/0008_user_audit_log.sql`
 
 ```sql
 -- 0008_user_audit_log.sql — append-only audit trail for user/role/permission changes.
@@ -233,7 +233,7 @@ rows that don't exist yet.
 
 ---
 
-## 5. Rollback — `migrations/0009_rollback_user_audit_log.sql`
+## 5. Rollback — `db/migrations/0009_rollback_user_audit_log.sql`
 
 The runner is forward-only with no down-runner (§1). "Rollback" is a second
 forward-numbered migration, the same pattern used for `0007` (`docs/architecture/data-model-users.md`
@@ -264,7 +264,7 @@ real audit history without a business/security owner explicitly accepting the lo
 history first. This is a materially higher-stakes decision than a typical rollback in this
 repo, because unlike `0007` (which "merely" re-widened an access enum), this one deletes
 the accountability record the whole feature exists to produce. **`0009` is specified here
-for completeness but is not created under `migrations/` by this document** — same posture
+for completeness but is not created under `db/migrations/` by this document** — same posture
 `docs/architecture/audit-data-model.md` §3.2 already took, and consistent with this doc's own §7 not
 adding an unused file to the runner's applied set.
 
@@ -282,7 +282,7 @@ discipline rather than relying on any single one:
    `create`/`changeStatus` but never a hard `DELETE FROM user`. A reviewer confirms this by
    code inspection: there is no function to call (PRD AC10).
 2. **Engine-level enforcement via `BEFORE UPDATE`/`BEFORE DELETE` triggers** (§4) — new to
-   this repo's migration set (no existing `migrations/*.sql` declares a `TRIGGER`) but a
+   this repo's migration set (no existing `db/migrations/*.sql` declares a `TRIGGER`) but a
    standard SQLite feature requiring no runner change. Each unconditionally
    `RAISE(ABORT, ...)`s, so even a future bug that *did* attempt an `UPDATE`/`DELETE`
    against this table fails loudly — the whole transaction rolls back per the runner's
@@ -354,9 +354,9 @@ makes impossible via the triggers in §6 without a further migration that first 
 
 ## 9. Test-suite impact (build follow-up, not made by this document)
 
-- `migrations/tests/migration-runner.test.js:11-21`'s hard-coded expected file list —
+- `db/migrations/tests/migration-runner.test.js:11-21`'s hard-coded expected file list —
   currently `['0001_init.sql', ..., '0007_user_roles_status.sql']` — must gain
-  `'0008_user_audit_log.sql'` once that file is created under `migrations/`. `0009` is not
+  `'0008_user_audit_log.sql'` once that file is created under `db/migrations/`. `0009` is not
   added to that list unless/until it is actually created and run.
 - A new test asserting the two triggers reject `UPDATE`/`DELETE` (and that a normal
   `INSERT` still succeeds) is recommended alongside whatever suite the capture-wiring build
@@ -369,9 +369,9 @@ makes impossible via the triggers in §6 without a further migration that first 
 
 - **Proven (read/confirmed live 2026-07-30):** `docs/architecture/capabilities/database.md` (runner
   contract — numbered files, one transaction each, `_migrations` bookkeeping, forward-only);
-  `migrations/0001_init.sql`–`0007_user_roles_status.sql` (current file set, confirming
+  `db/migrations/0001_init.sql`–`0007_user_roles_status.sql` (current file set, confirming
   `0008` is the next unclaimed number and no existing file declares a `TRIGGER`);
-  `migrations/tests/migration-runner.test.js` (hard-coded `0001..0007` file-list assertion
+  `db/migrations/tests/migration-runner.test.js` (hard-coded `0001..0007` file-list assertion
   and the idempotent/transactional-apply tests this new file must satisfy);
   `docs/architecture/data-architecture.md` (JSON-as-`TEXT` policy, `diff_preview` precedent, no native
   `ENUM`/`JSONB`, append-only-ledger vs. soft-delete split, business_id-leading index
@@ -381,8 +381,8 @@ makes impossible via the triggers in §6 without a further migration that first 
   column names verbatim — confirmed consistent with this doc, not re-decided here).
 - **Unproven:** No SQL was executed against a real or in-memory database in this task.
   `0008_user_audit_log.sql` and `0009_rollback_user_audit_log.sql` are specified here but
-  **not created** under `migrations/`, and neither was run through
-  `migrations/tests/migration-runner.test.js` or any other harness — the triggers'
+  **not created** under `db/migrations/`, and neither was run through
+  `db/migrations/tests/migration-runner.test.js` or any other harness — the triggers'
   `UPDATE`/`DELETE`-rejection behavior follows documented SQLite semantics but is
   unverified by an actual test run in this task. No application code (capture wiring, read
   endpoint, auth guard, repository module) was written or modified — those remain separate

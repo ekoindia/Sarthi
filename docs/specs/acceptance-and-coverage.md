@@ -36,7 +36,7 @@ the most recent *recorded* runs already in the repo:
   to surface where the coverage output is ambiguous: `§4.7 AC1` in `functional-spec.md` is
   the **entity/API-level** guarantee (creating a Monthly goal via the entity API with
   `baseline_mode=growth_pct` and no prior period). `coverage-backend`'s PASS row proves the
-  same key (`§4.7 AC1`) for the **bulk-upload** path only (`src/server/bulk/domain/entities/goal.js`).
+  same key (`§4.7 AC1`) for the **bulk-upload** path only (`apps/server/src/bulk/domain/entities/goal.js`).
   Because `coverage-check.js` has no sub-key for "which surface," a bare re-run **may
   already report `§4.7 AC1` as COVERED** even though the entity/API path (`T-COV-02` below)
   has not been built yet — a false-positive risk called out explicitly in
@@ -74,7 +74,7 @@ style.
 | AC-SEC5 | Any of AC-SEC1–4 | Driven via raw `fetch`/`curl` with a real cookie, bypassing the served UI | Same denial holds — enforced server-side, not just "the UI doesn't offer it" |
 
 *(AC-SEC1–3 are the requirement's own explicit ask: "Add a test proving an authenticated
-operator still cannot read another business's data." Test: `src/server/__tests__/loginTenancy.test.js`.)*
+operator still cannot read another business's data." Test: `apps/server/src/__tests__/loginTenancy.test.js`.)*
 
 ### Task T-VERIFY-LOGIN-UI-01 — Run the already-written Playwright spec against the wired app
 
@@ -86,13 +86,13 @@ operator still cannot read another business's data." Test: `src/server/__tests__
 | AC-B4 | Any authenticated session | Activate the visible `data-testid="sign-out"` control | `POST /api/v1/logout` called; app navigates to `/login`; a subsequent session read confirms `actor:null` |
 | AC-B5 | An authenticated session (cookie present) | Full browser reload (not client nav) | Shell re-authenticates via `GET /api/v1/session` and renders the same authed state |
 | AC-B6 | `GET /api/v1/session` fails (network error, non-200, malformed body) | `useShellSession()` handles the failure | State resolves to `anon` → login; **never** the old `DEFAULT_SESSION`/`Platform Operator` shape, which is unreachable from the shipped path |
-| **AC-B7** (new — this task's own reviewable outcome) | `web/src/app/e2e/login.spec.ts` (already authored, never run per the spec's own note) and a served app + seeded DB, post-T-WIRE-AUTH-01 | The Playwright suite is run for real | Passes end to end, or the task reports the exact minimal fix for whatever it finds broken — not a re-author of the spec |
+| **AC-B7** (new — this task's own reviewable outcome) | `apps/web/src/app/e2e/login.spec.ts` (already authored, never run per the spec's own note) and a served app + seeded DB, post-T-WIRE-AUTH-01 | The Playwright suite is run for real | Passes end to end, or the task reports the exact minimal fix for whatever it finds broken — not a re-author of the spec |
 
 ### Task T-FIX-TEST-GLOB-01 — Include `scripts/**/*.test.js` in `npm test`
 
 | # | Given | When | Then |
 |---|---|---|---|
-| **AC-TEST-01** (new) | `package.json`'s `"test"` script currently globs only `src/server/**/*.test.js` and `migrations/**/*.test.js` | The glob is widened to include `scripts/**/*.test.js` | `npm test` from repo root now runs `tools/__tests__/{seedData,seedAcceptance,build-check,coverage-check}.test.js` alongside existing suites, with zero prior-passing tests broken |
+| **AC-TEST-01** (new) | `package.json`'s `"test"` script currently globs only `apps/server/src/**/*.test.js` and `db/migrations/**/*.test.js` | The glob is widened to include `scripts/**/*.test.js` | `npm test` from repo root now runs `tools/__tests__/{seedData,seedAcceptance,build-check,coverage-check}.test.js` alongside existing suites, with zero prior-passing tests broken |
 
 *(First-run seed itself needs no new code task — carried here as the slice's remaining
 acceptance surface, since the "fresh install shows real data" criterion the requirement
@@ -121,7 +121,7 @@ asks for lives in seed, not in this housekeeping task.)*
 
 | # | Given | When | Then |
 |---|---|---|---|
-| **AC-COV2** (functional-spec §4.7 AC1, entity/API path) | A Monthly goal created via the entity API with `baseline_mode=growth_pct` and no prior-period Achievement data | `POST`/entity-level create | Rejected, or falls back to Absolute mode with an explicit warning — never a silently-computed null-baseline target. Requires new `migrations/0007_goal_baseline_mode.sql` (adds `baseline_mode`/`growth_pct` columns — none exist today) + `entities/goals/validation.js` |
+| **AC-COV2** (functional-spec §4.7 AC1, entity/API path) | A Monthly goal created via the entity API with `baseline_mode=growth_pct` and no prior-period Achievement data | `POST`/entity-level create | Rejected, or falls back to Absolute mode with an explicit warning — never a silently-computed null-baseline target. Requires new `db/migrations/0007_goal_baseline_mode.sql` (adds `baseline_mode`/`growth_pct` columns — none exist today) + `entities/goals/validation.js` |
 
 **T-COV-03 — Goal auto-expire sweep**
 
@@ -161,11 +161,11 @@ asks for lives in seed, not in this housekeeping task.)*
 | **AC-COV9a** (functional-spec §7.5 AC1, server half) | A `business_admin` session | A forged `business_id` reaches whatever route feeds the dashboard | Rejected/ignored server-side — new server-side test, no `__tests__/` exists under `dashboard/` today |
 | AC-COV9b (§7.5 AC1, client half) | `DashboardPage.tsx` | Any data fetch it issues | Always includes the caller's own `business_id`, never omits it — new `DashboardPage.test.tsx` |
 
-**T-MOUNT-BULK-01 — Mount `src/server/bulk/` on a real route**
+**T-MOUNT-BULK-01 — Mount `apps/server/src/bulk/` on a real route**
 
 | # | Given | When | Then |
 |---|---|---|---|
-| **AC-COV10** (functional-spec §10 CC2, this task's own cited scope) | A `POST` through the running app with a mix of valid and invalid rows, guarded by the same session + business-scope pattern as every other route | The bulk route runs | Valid rows commit, invalid rows are reported — no bulk upload ever partially commits a row. `node tools/build-check.js` still reports zero orphans afterward. New `src/server/__tests__/bulkIntegration.test.js`. **Scope flag:** the task's own "Intent" line names only §10 CC2; §1.6 AC3/AC4, §2.5 AC3, and §4.7 AC3 (also currently "missing" solely because the bulk route is unmounted) are **not explicitly committed to** by this task's reviewable outcome — see §3. |
+| **AC-COV10** (functional-spec §10 CC2, this task's own cited scope) | A `POST` through the running app with a mix of valid and invalid rows, guarded by the same session + business-scope pattern as every other route | The bulk route runs | Valid rows commit, invalid rows are reported — no bulk upload ever partially commits a row. `node tools/build-check.js` still reports zero orphans afterward. New `apps/server/src/__tests__/bulkIntegration.test.js`. **Scope flag:** the task's own "Intent" line names only §10 CC2; §1.6 AC3/AC4, §2.5 AC3, and §4.7 AC3 (also currently "missing" solely because the bulk route is unmounted) are **not explicitly committed to** by this task's reviewable outcome — see §3. |
 
 ### (e) End-to-end agent loop tasks
 
@@ -197,7 +197,7 @@ asks for lives in seed, not in this housekeeping task.)*
 |---|---|---|---|
 | **AC-LOOP-E2E** (🔁 the required full end-to-end criterion) | `claude_cli` selected as provider in Settings for `biz_sample`; a real, seeded `business_admin` session | The admin plans a seeded goal, opens Plans UI, then requests today's `.md` export | Planning does not return `provider_not_configured` and is not a silent `localComposer` fallback (AC-E1/AC-F1); the plan appears in the Plans UI scoped to `biz_sample` (AC-E2); the day's export includes it (AC-E4) |
 | AC-E5 (fail-loud, no provider) | A business with no LLM provider configured | A `business_admin` triggers planning | `provider_not_configured` / "Connect an LLM provider in Settings" surfaces — never a silent fallback to a working plan |
-| AC-F2 (zero orphans, final gate) | All changes in this spec land | `node tools/build-check.js` | Zero orphaned files, including the newly-added `sqlDataStore.js`, `plansRouter.js`, and `src/server/bulk/` |
+| AC-F2 (zero orphans, final gate) | All changes in this spec land | `node tools/build-check.js` | Zero orphaned files, including the newly-added `sqlDataStore.js`, `plansRouter.js`, and `apps/server/src/bulk/` |
 
 ---
 
@@ -208,12 +208,12 @@ Columns: criterion → the requirement it satisfies → the Verify-flagged gap i
 
 | Criterion | Requirement | Gap closed (prior Verify status → now) | Test |
 |---|---|---|---|
-| AC-A1–A6, A9, A10 | Real credential-checked login/session/logout | **Previously missing** (no `user` table/routes reachable — `docs/specs/product-spec-real-auth.md` confirms code exists but is unmounted) → **now covered** at module level per `docs/product/tracks/auth-session-server/test-report.md` (PASS); **still open at the assembled-app level** until T-WIRE-AUTH-01 wires `app.js` | `src/server/entities/users/__tests__/{loginRoute,sessionEdgeCases,sessionToken}.test.js` |
+| AC-A1–A6, A9, A10 | Real credential-checked login/session/logout | **Previously missing** (no `user` table/routes reachable — `docs/specs/product-spec-real-auth.md` confirms code exists but is unmounted) → **now covered** at module level per `docs/product/tracks/auth-session-server/test-report.md` (PASS); **still open at the assembled-app level** until T-WIRE-AUTH-01 wires `app.js` | `apps/server/src/entities/users/__tests__/{loginRoute,sessionEdgeCases,sessionToken}.test.js` |
 | AC-A7 (old routes removed) | Exactly one login surface | **Previously missing/FAIL** — `auth-session-server` track's own report marks this **FAIL at the assembled-app level** (`app.js:107-132` still live) → closes to covered only once T-WIRE-AUTH-01 lands | New assertion in the wiring task's own test pass; `app.js` diff itself |
 | AC-A8 | Deny-by-default regression gate | **Previously partial** (proven pre-change by existing `entities/*/__tests__/http.test.js`, not re-verified post-wiring) → re-run, not re-built | Existing `entities/*/__tests__/http.test.js` suites, zero new failures |
-| AC-SEC1–5 | Cross-tenant denial via the **real** login path (the requirement's explicit security ask) | **Previously partial** — resolver logic (`resolveScopeBusinessId`) proven only via synthetic `x-test-auth` injection (`router-scope.test.js`) → **now covered** at module level per `docs/product/tracks/auth-session-server/test-report.md` (PASS, real cookie, not synthetic); **still gated on T-WIRE-AUTH-01** for the assembled-app proof | `src/server/__tests__/loginTenancy.test.js` |
-| AC-B1–B6 | Login UI + real session in AppShell | **Previously missing** → **now built and unit-tested** (40/40 per `docs/product/tracks/login-ui-frontend/test-report.md`); **e2e run against a live backend is the one remaining open half**, per that track's own flag | `web/src/app/__tests__/{AppShell,session}.test.tsx`; **not yet run**: `web/src/app/e2e/login.spec.ts` |
-| AC-B7 | Live Playwright proof of AC-B2/B3 specifically | **Previously partial** — "could not be proven without a live backend," per the login-ui-frontend track's own report → closes once T-VERIFY-LOGIN-UI-01 runs the spec | `web/src/app/e2e/login.spec.ts` |
+| AC-SEC1–5 | Cross-tenant denial via the **real** login path (the requirement's explicit security ask) | **Previously partial** — resolver logic (`resolveScopeBusinessId`) proven only via synthetic `x-test-auth` injection (`router-scope.test.js`) → **now covered** at module level per `docs/product/tracks/auth-session-server/test-report.md` (PASS, real cookie, not synthetic); **still gated on T-WIRE-AUTH-01** for the assembled-app proof | `apps/server/src/__tests__/loginTenancy.test.js` |
+| AC-B1–B6 | Login UI + real session in AppShell | **Previously missing** → **now built and unit-tested** (40/40 per `docs/product/tracks/login-ui-frontend/test-report.md`); **e2e run against a live backend is the one remaining open half**, per that track's own flag | `apps/web/src/app/__tests__/{AppShell,session}.test.tsx`; **not yet run**: `apps/web/src/app/e2e/login.spec.ts` |
+| AC-B7 | Live Playwright proof of AC-B2/B3 specifically | **Previously partial** — "could not be proven without a live backend," per the login-ui-frontend track's own report → closes once T-VERIFY-LOGIN-UI-01 runs the spec | `apps/web/src/app/e2e/login.spec.ts` |
 | AC-C1–C6 | First-run seed produces real, working, idempotent sample data | **Previously missing** → **now built and unit-tested** (12/12 per `docs/product/tracks/first-run-seed/test-report.md`); the seed track's own report flags the seeded login "only holds when `entities/users` is exercised directly... not yet through the real running server" — **blocked on T-WIRE-AUTH-01**, not on the seed itself | `tools/__tests__/{seedData,seedAcceptance}.test.js` |
 | AC-TEST-01 | `npm test` actually runs the seed/build-check/coverage-check suites | **Previously a silent gap** (glob excludes `scripts/`, confirmed this session in `package.json`) → closes with the one-line glob fix | `package.json` `"test"` script + a run of `npm test` showing the four `tools/__tests__/*.test.js` files execute |
 | AC-COV1 (§1.6 AC2) | Denied Business write is audit-logged | **Previously partial** in the live trace (403 proven, audit-write unverified) → **unclear** — flagged "not independently re-verified this session" in the spec; T-COV-01's job is confirm-first | `entities/businesses/__tests__/auditLog.test.js` |
@@ -224,14 +224,14 @@ Columns: criterion → the requirement it satisfies → the Verify-flagged gap i
 | AC-COV6 (§6.7 AC1, filter half) | Review queue defaults to unacknowledged | **Previously partial** (code contradicts its own copy — `unacknowledgedOnly:false`) → closes with the one-line flip | New `ReviewQueue.test.tsx` |
 | AC-COV7 (§3.5 AC3) | Product/Activity deactivation confirmation | **Previously partial** (backend can return the count; no UI enforces it) → closes with the UI confirm step | New test under `productsActivities/__tests__/` (path TBD) |
 | AC-COV9a/9b (§7.5 AC1) | Dashboard pre-scoped, server-independent rejection | **Previously missing** (enforced client-side only, no test exists) → closes with both a client and a server-side test | New `DashboardPage.test.tsx` + server-side forged-`business_id` test |
-| AC-COV10 (§10 CC2) | No bulk upload ever partially commits, reachable end to end | **Previously partial** (proven at unit level in `bulk/__tests__/importBatch.test.js`, unreachable — confirmed this session `app.js` never `require`s `./bulk`) → closes once mounted | New `src/server/__tests__/bulkIntegration.test.js` |
-| AC-E2, AC-E6 | Plans persist to SQL, survive across requests | **Previously missing/FAIL** — `dataStore.js`'s own header says plans are "NOT persisted here"; `hydrateStore` builds a fresh in-memory store per request (confirmed this session) → closes with the SQL-backed adapter | New `src/server/agent/__tests__/sqlDataStore.test.js` |
-| AC-E2 (route), AC-E3 | Plans UI has a real, scoped read route | **Previously missing** — `grep -rn agent-plans src/server` (non-test) returns zero hits (confirmed this session) → closes once mounted | New `src/server/agent/__tests__/plansRoutes.test.js` |
-| AC-E4 | Daily export reflects persisted plans, not a re-plan | **Previously partial** (`daily-export` renders correctly but re-plans inline, `router.js:170-183`) → closes once it reads persisted state | New `src/server/agent/__tests__/dailyExportPersisted.test.js` |
+| AC-COV10 (§10 CC2) | No bulk upload ever partially commits, reachable end to end | **Previously partial** (proven at unit level in `bulk/__tests__/importBatch.test.js`, unreachable — confirmed this session `app.js` never `require`s `./bulk`) → closes once mounted | New `apps/server/src/__tests__/bulkIntegration.test.js` |
+| AC-E2, AC-E6 | Plans persist to SQL, survive across requests | **Previously missing/FAIL** — `dataStore.js`'s own header says plans are "NOT persisted here"; `hydrateStore` builds a fresh in-memory store per request (confirmed this session) → closes with the SQL-backed adapter | New `apps/server/src/agent/__tests__/sqlDataStore.test.js` |
+| AC-E2 (route), AC-E3 | Plans UI has a real, scoped read route | **Previously missing** — `grep -rn agent-plans src/server` (non-test) returns zero hits (confirmed this session) → closes once mounted | New `apps/server/src/agent/__tests__/plansRoutes.test.js` |
+| AC-E4 | Daily export reflects persisted plans, not a re-plan | **Previously partial** (`daily-export` renders correctly but re-plans inline, `router.js:170-183`) → closes once it reads persisted state | New `apps/server/src/agent/__tests__/dailyExportPersisted.test.js` |
 | AC-E5 | Fail-loud with no provider configured | **Already covered** per `docs/product/tracks/agent-engine/test-report.md` — this spec only re-verifies, doesn't rebuild | Existing fail-loud test, re-run as a regression check |
 | AC-F1 | `localComposer` reachable only via explicit `offline` | **Already covered** — re-verify post-integration | Existing provider-selection tests + one new assertion in `loopE2E.test.js` |
 | AC-F2 | Zero orphans, final gate | **Currently true** (`docs/product/tracks/rerun-coverage-check/test-report.md`: 0 of 107 non-test modules orphaned) but must be **re-run after every new file this spec adds** (`sqlDataStore.js`, `plansRouter.js`, `bulk` mount, `users` mount) | `node tools/build-check.js`, run as the final gate in INT-LOOP-04 |
-| AC-LOOP-E2E | The single required full loop: provider selected → plan a goal → Plans UI shows it → daily `.md` export produced | **Previously and currently NOT wired** — this is the one area `docs/specs/product-spec-real-auth.md` itself calls "needing real (if small) new build work, not just verification" → closes only once INT-LOOP-01/02/03 + T-WIRE-AUTH-01 all land | `src/server/agent/__tests__/loopE2E.test.js` (server-level, real cookies) + one manual/E2E pass through the served UI, per the requirement's explicit "drive the actual served UI" ask |
+| AC-LOOP-E2E | The single required full loop: provider selected → plan a goal → Plans UI shows it → daily `.md` export produced | **Previously and currently NOT wired** — this is the one area `docs/specs/product-spec-real-auth.md` itself calls "needing real (if small) new build work, not just verification" → closes only once INT-LOOP-01/02/03 + T-WIRE-AUTH-01 all land | `apps/server/src/agent/__tests__/loopE2E.test.js` (server-level, real cookies) + one manual/E2E pass through the served UI, per the requirement's explicit "drive the actual served UI" ask |
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Scope:** independently verify the work landed in commit `2992f9d` ("close CC1/CC3
 coverage gaps") for the two modules this track owns —
-`src/server/entities/achievements/` and `src/server/entities/microEntrepreneurs/` —
+`apps/server/src/entities/achievements/` and `apps/server/src/entities/microEntrepreneurs/` —
 against `docs/specs/functional-spec.md` §10's cross-cutting acceptance criteria. Per
 `docs/specs/coverage-completion-plan.md`, the 14 partial criteria (C1–C14) don't name these
 two modules directly; CC1 and CC3 are the cross-cutting criteria that do apply here and
@@ -20,12 +20,12 @@ tests), and re-ran.
 ### CC1 — "Every create/edit/deactivate action ... records who performed it and when, visible in that object's detail view"
 
 **Achievements: PASS.**
-- `src/server/entities/achievements/__tests__/controller.test.js` —
+- `apps/server/src/entities/achievements/__tests__/controller.test.js` —
   `CC1: create/edit/correct attribution (who + when) is visible in the detail view`
   proves `created_by`/`updated_by`/`created_at` are set on create, `created_by` is
   immutable across `patch`, `updated_by` reflects the editing actor, and a subsequent
   `GET` independently surfaces the same fields (not just the write response).
-- `src/server/entities/achievements/__tests__/repository.test.js` — the correction-log
+- `apps/server/src/entities/achievements/__tests__/repository.test.js` — the correction-log
   row itself carries `corrected_by`/`corrected_at` (verified directly against the DB
   row, not just the controller response).
 - Achievements has no deactivate action (append-only ledger with a Historical
@@ -36,7 +36,7 @@ tests), and re-ran.
   below) — no changes needed, claim holds.
 
 **Micro-entrepreneurs: PASS.**
-- `src/server/entities/microEntrepreneurs/__tests__/http.integration.test.js` —
+- `apps/server/src/entities/microEntrepreneurs/__tests__/http.integration.test.js` —
   `CC1: create/edit/deactivate attribution (who + when) is visible in the detail view`
   drives a real HTTP server end-to-end through create → GET → PATCH → DELETE and
   proves attribution at every step, including that `created_by` survives edits and
@@ -52,10 +52,10 @@ proven by the prior commit's `CC3: active_goal_count on the detail view...` test
 
 **Micro-entrepreneur → Goals, enforcement half: FAIL — confirmed defect, not just untestable.**
 
-`src/server/entities/microEntrepreneurs/handlers.js#remove()` unconditionally
+`apps/server/src/entities/microEntrepreneurs/handlers.js#remove()` unconditionally
 soft-deletes on the very first `DELETE` call — it never checks `activeGoalCountFor`
 and has no `confirm`/`confirmation_required` gate at all, unlike the proven Businesses
-precedent (`src/server/entities/businesses/controller.js#remove()`, which returns
+precedent (`apps/server/src/entities/businesses/controller.js#remove()`, which returns
 `{ confirmation_required: true, dependents }` and requires `?confirm=true` before
 archiving). This is the same root-cause pattern as the coverage plan's C4 (Goals
 `controller.remove()`).
@@ -64,7 +64,7 @@ New test added to prove it (not a re-run of the implementer's tests —
 `activeGoalCountFor` being *exposed* on GET does not prove deactivation is *gated* on
 it, and no existing test exercised that):
 
-- `src/server/entities/microEntrepreneurs/__tests__/deactivationConfirmation.test.js`
+- `apps/server/src/entities/microEntrepreneurs/__tests__/deactivationConfirmation.test.js`
   - `CC3: deactivating a Micro-entrepreneur with active dependent Goals requires
     confirmation and does not delete on the first call` — **FAILS** against current
     code: the first (unconfirmed) `DELETE` deletes immediately instead of returning
@@ -79,9 +79,9 @@ pattern was drafted and attempted in `handlers.js#remove()` — gate on
 `activeGoalCountFor(db, row.id) > 0` unless `?confirm=true`, returning
 `{ confirmation_required: true, micro_entrepreneur, dependents }` otherwise, using the
 already-existing `repo.activeGoalCountFor` (no new repository code needed). Three
-`Edit` attempts against `src/server/entities/microEntrepreneurs/handlers.js` were all
+`Edit` attempts against `apps/server/src/entities/microEntrepreneurs/handlers.js` were all
 rejected by the tool permission layer for this run (write access outside the
-declared test/report scope — `src/server/entities/{achievements,microEntrepreneurs}/__tests__/`
+declared test/report scope — `apps/server/src/entities/{achievements,microEntrepreneurs}/__tests__/`
 and this file — was not granted). The test above is left in place, **failing, and
 unweakened**, as the honest record of the gap; it should pass as soon as the fix above
 is applied by a session with production-code write access to this module.
@@ -116,7 +116,7 @@ zero-dependents boundary test) pass.
   (`achievements/controller.js`, `microEntrepreneurs/handlers.js`,
   `microEntrepreneurs/repository.js`, `businesses/controller.js` as the reference
   pattern) rather than trusting the prior commit's message.
-- Added and ran `src/server/entities/microEntrepreneurs/__tests__/deactivationConfirmation.test.js`
+- Added and ran `apps/server/src/entities/microEntrepreneurs/__tests__/deactivationConfirmation.test.js`
   independently reproducing the CC3 enforcement gap; confirmed it fails against the
   current `remove()` and confirmed the exact assertion that fails.
 - Re-ran the full suite after adding the new test: 414/415 passing, 1 failing
@@ -137,6 +137,6 @@ zero-dependents boundary test) pass.
 
 **Open questions:**
 - Whether the fix above should be applied in a follow-up task with production-code
-  write access to `src/server/entities/microEntrepreneurs/`, or whether this task's
+  write access to `apps/server/src/entities/microEntrepreneurs/`, or whether this task's
   scope should be widened to include that file — routing decision for the requester,
   not decidable from within this run's granted permissions.

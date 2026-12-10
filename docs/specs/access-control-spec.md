@@ -20,14 +20,14 @@ does **not** redesign the UI; UI hiding is defense-in-depth only and never the c
 
 | Seam | File · symbol | State today |
 |---|---|---|
-| Actor shape | `src/server/auth.js` — `attachAuth` → `req.auth = req.actor = { role, businessId, userId }` | Attached from the signed cookie before any router runs (`src/server/app.js:154`). No cookie → no `req.auth` → routers 401. |
-| Role enum | `src/server/auth.js:16` — `ROLES = ['operator', 'business_admin']` | **Two** roles only. `createSession` (`:29`) and `resolveActor` (`:76`) both whitelist against `ROLES`; an unknown role never resolves. |
-| Session mint | `src/server/auth.js:28` `createSession` | `businessId = role === 'operator' ? null : String(businessId)`; throws if a `business_admin` has no `businessId` (`:30`). HMAC-SHA256 signed, server-side `exp` (TTL 7d). |
-| Tenancy resolver | `src/server/agent/router.js:77` `resolveScopeBusinessId(actor, requested)` | Deny-by-default; **absent scope never means "all"** (rules (a)–(d) below). |
-| Per-entity scope | `src/server/entities/{businesses,goals,achievements,microEntrepreneurs}/auth.js` | `isOperator` / `isAdminOwn` / `resolveWriteBusinessId` / `resolveListBusinessScope` / `canAccess`. `isAdminOwn` currently matches **only** `role === 'business_admin'`. |
-| Credentials | `src/server/entities/users/{controller,password,repository}.js`, `migrations/0006_users.sql` | Login/session/logout only. Passwords = **scrypt**, salted, `scrypt$N$salt$hash`. No user-management surface, **no active/deactivated column**. |
-| Settings gate | `src/server/settings/auth.js:12` `isOperator` | LLM-Provider settings are operator-only; a `business_admin` gets 403 and no tab. |
-| Session secret | `src/server/config.js:31` `sessionSecret()` | **Already fail-closed** in production; dev fallback only when `NODE_ENV !== 'production'`. Covered by `src/server/__tests__/config.test.js`. |
+| Actor shape | `apps/server/src/auth.js` — `attachAuth` → `req.auth = req.actor = { role, businessId, userId }` | Attached from the signed cookie before any router runs (`apps/server/src/app.js:154`). No cookie → no `req.auth` → routers 401. |
+| Role enum | `apps/server/src/auth.js:16` — `ROLES = ['operator', 'business_admin']` | **Two** roles only. `createSession` (`:29`) and `resolveActor` (`:76`) both whitelist against `ROLES`; an unknown role never resolves. |
+| Session mint | `apps/server/src/auth.js:28` `createSession` | `businessId = role === 'operator' ? null : String(businessId)`; throws if a `business_admin` has no `businessId` (`:30`). HMAC-SHA256 signed, server-side `exp` (TTL 7d). |
+| Tenancy resolver | `apps/server/src/agent/router.js:77` `resolveScopeBusinessId(actor, requested)` | Deny-by-default; **absent scope never means "all"** (rules (a)–(d) below). |
+| Per-entity scope | `apps/server/src/entities/{businesses,goals,achievements,microEntrepreneurs}/auth.js` | `isOperator` / `isAdminOwn` / `resolveWriteBusinessId` / `resolveListBusinessScope` / `canAccess`. `isAdminOwn` currently matches **only** `role === 'business_admin'`. |
+| Credentials | `apps/server/src/entities/users/{controller,password,repository}.js`, `db/migrations/0006_users.sql` | Login/session/logout only. Passwords = **scrypt**, salted, `scrypt$N$salt$hash`. No user-management surface, **no active/deactivated column**. |
+| Settings gate | `apps/server/src/settings/auth.js:12` `isOperator` | LLM-Provider settings are operator-only; a `business_admin` gets 403 and no tab. |
+| Session secret | `apps/server/src/config.js:31` `sessionSecret()` | **Already fail-closed** in production; dev fallback only when `NODE_ENV !== 'production'`. Covered by `apps/server/src/__tests__/config.test.js`. |
 
 **Net delta this spec authorizes:** add the `standard_user` role, an active/deactivated
 user state, and a business-scoped Team/Users management surface — all *composed onto* the
@@ -45,7 +45,7 @@ Reference PRD `§2`. Three roles total; exactly these three — no custom/granul
 | **Business Admin** | `business_admin` | Exactly one business, pinned at mint | its own `business_id` from the stored row |
 | **Standard User** | `standard_user` | Exactly one business, pinned **identically** to Business Admin | its own `business_id` from the stored row |
 
-**Required code change — `src/server/auth.js`:**
+**Required code change — `apps/server/src/auth.js`:**
 - `ROLES = ['operator', 'business_admin', 'standard_user']` (`:16`).
 - `createSession` (`:30`) invariant must extend so a `standard_user` **also** requires a
   non-null `businessId`: `if ((role === 'business_admin' || role === 'standard_user') && !businessId) throw`.
@@ -82,7 +82,7 @@ existing, unaffected path (seed / `repository.create`), **not** through this sur
 
 | Action | Endpoint | Operator | Business Admin | Standard User |
 |---|---|---|---|---|
-| LLM Provider settings (view/edit) | `src/server/settings/*` (`/api/v1/settings*`) | ✅ operator-only | ❌ `403` (`settings/auth.js` `isOperator`) | ❌ `403` |
+| LLM Provider settings (view/edit) | `apps/server/src/settings/*` (`/api/v1/settings*`) | ✅ operator-only | ❌ `403` (`settings/auth.js` `isOperator`) | ❌ `403` |
 | Team/Users settings screen | the `GET /api/v1/users` surface above | ❌ | ✅ **own** business | ❌ (no tab) |
 
 **Settings-tab-per-role rule (PRD `§5`, no silently-missing tab):** every role gets either a
@@ -100,7 +100,7 @@ is the server-side gate, not the nav.
 | Micro-entrepreneurs / Products / Goals / Achievements CRUD | `/api/v1/{micro-entrepreneurs,goals,achievements,...}` | ✅ explicit business | ✅ **own** | ✅ **own**, identical to admin |
 | Agent Plan / Sweep / Review / Nudge | `/api/v1/agent/*`, `agent-plans`, `agent-feedback` | ✅ explicit business | ✅ **own** | ✅ **own** |
 | Daily Plan Export | `GET /api/v1/agent/daily-export` | ✅ explicit business | ✅ **own** | ✅ **own** |
-| Bulk upload | `src/server/bulk/*` | ✅ explicit `business_ref` | ✅ **own** | ✅ **own** |
+| Bulk upload | `apps/server/src/bulk/*` | ✅ explicit `business_ref` | ✅ **own** | ✅ **own** |
 
 **Key rule:** for every row in §2.3, `standard_user` gets the **same data scope** as
 `business_admin`. The existing entity `auth.js` modules must treat `standard_user` as a
@@ -130,7 +130,7 @@ fail-closed default is `403`, enforced server-side — never by UI hiding.**
 
 ### 3.1 The canonical resolver (existing — reuse, do not reinvent)
 
-`src/server/agent/router.js:77` `resolveScopeBusinessId(actor, requested)` is the reference
+`apps/server/src/agent/router.js:77` `resolveScopeBusinessId(actor, requested)` is the reference
 implementation. Its rules, which every new query must mirror:
 
 | Case | Caller state | Result |
@@ -178,7 +178,7 @@ business?"* (both business roles), capability checks key on *"is this actor a
 - **Scope gate:** the resolver in §3.1, called inside each entity/router handler **before**
   any DB access, on a `businessId` derived from `req.auth` — never from request body / query
   / path for a pinned business role.
-- **UI (defense-in-depth only):** nav visibility in `web/src/app/AppShell.tsx`. Never the
+- **UI (defense-in-depth only):** nav visibility in `apps/web/src/app/AppShell.tsx`. Never the
   sole gate; a hand-crafted request must still be refused server-side.
 
 ### 3.4 New user-management queries — the fail-closed floor
@@ -243,7 +243,7 @@ Already implemented for login; the new create surface MUST reuse it unchanged.
 
 - **Algorithm: scrypt** (Node `crypto.scryptSync`), salted per-password, cost `N=16384`,
   32-byte key, 16-byte random salt. Stored format `scrypt$<N>$<saltB64>$<hashB64>`
-  (`src/server/entities/users/password.js`). Do **not** introduce bcrypt/argon2/a new dep —
+  (`apps/server/src/entities/users/password.js`). Do **not** introduce bcrypt/argon2/a new dep —
   reuse `password.hash()`.
 - **Create path:** the handler calls `password.hash(plaintext)` and passes only the derived
   string to `repository.create({ passwordHash })`. `repository.create` never sees or hashes
@@ -276,11 +276,11 @@ guarantee.
 
 **Already implemented and tested — the reviewer confirms it is not regressed.**
 
-- `src/server/config.js:31` `sessionSecret()`: returns `process.env.SESSION_SECRET` if set;
+- `apps/server/src/config.js:31` `sessionSecret()`: returns `process.env.SESSION_SECRET` if set;
   else if `NODE_ENV === 'production'` **throws at boot** ("refusing to start with an insecure
   default"); else returns the dev fallback. Resolved at module-load so an unset secret in
   prod prevents startup, never issues forgeable sessions.
-- Covered by `src/server/__tests__/config.test.js` (prod+unset → throws; prod+set → boots;
+- Covered by `apps/server/src/__tests__/config.test.js` (prod+unset → throws; prod+set → boots;
   dev+unset → dev fallback).
 - **Constraint:** none of this change may weaken it. The signed cookie
   (`createSession`/`resolveActor`) must keep using `config.sessionSecret`; do not add a code
@@ -290,7 +290,7 @@ guarantee.
 
 ## 7. Endpoints & guards that must exist (build checklist)
 
-New surface, mounted in `src/server/app.js` alongside the existing entity handlers, **after**
+New surface, mounted in `apps/server/src/app.js` alongside the existing entity handlers, **after**
 `handleUsers` (session routes) and **before** the `apiRoutes` fallback, under `req.auth`
 resolved by `attachAuth`:
 
@@ -302,18 +302,18 @@ resolved by `attachAuth`:
 | U4 | `/api/v1/users/{id}` | DELETE | same as U3 | same as U3 |
 
 Required new module(s), mirroring the existing entity pattern exactly:
-- `src/server/entities/users/auth.js` — dedicated, unit-testable gate exposing
+- `apps/server/src/entities/users/auth.js` — dedicated, unit-testable gate exposing
   `isBusinessAdmin`, `isBusinessMember`, `scopeBusinessId(auth)`, `canManage(auth, targetBusinessId)`,
   and the `ASSIGNABLE_ROLES` allowlist. **Modeled on** `entities/businesses/auth.js` /
   `settings/auth.js` — not invented.
-- `src/server/entities/users/managementController.js` + `managementHttp.js` (or extend the
+- `apps/server/src/entities/users/managementController.js` + `managementHttp.js` (or extend the
   existing `controller.js`/`http.js`) for U1–U4, returning `{ status, body }` with
   `password_hash` **never** selected/returned.
-- `migrations/0007_users_active.sql` (§5).
-- `src/server/auth.js` — add `standard_user` to `ROLES` and the businessId invariant (§1).
+- `db/migrations/0007_users_active.sql` (§5).
+- `apps/server/src/auth.js` — add `standard_user` to `ROLES` and the businessId invariant (§1).
 - Entity `auth.js` modules — introduce `isBusinessMember` for data scope so `standard_user`
   reads/writes its own business (§3.2).
-- `web/src/app/AppShell.tsx` — Team/Users nav shown for `business_admin` only (defense-in-depth).
+- `apps/web/src/app/AppShell.tsx` — Team/Users nav shown for `business_admin` only (defense-in-depth).
 
 ---
 
@@ -360,17 +360,17 @@ Server-side unless noted. Each item is pass/fail on the implementation.
 
 ## STATUS
 
-- **Proven (read live before writing):** `src/server/auth.js` (confirmed `ROLES =
+- **Proven (read live before writing):** `apps/server/src/auth.js` (confirmed `ROLES =
   ['operator','business_admin']`; `createSession`/`resolveActor` whitelist on `ROLES`;
-  HMAC-SHA256 signed cookie, server-side `exp`), `src/server/config.js` (confirmed
+  HMAC-SHA256 signed cookie, server-side `exp`), `apps/server/src/config.js` (confirmed
   `SESSION_SECRET` already fail-closed in production, dev fallback otherwise),
-  `src/server/entities/users/{controller,password,repository,http}.js` (confirmed scrypt
+  `apps/server/src/entities/users/{controller,password,repository,http}.js` (confirmed scrypt
   `scrypt$N$salt$hash`, constant-time verify, dummy-hash anti-enumeration, role/businessId
-  from stored row only, no user-management surface), `migrations/0006_users.sql` (confirmed
-  no active/deactivated column), `src/server/agent/router.js` (confirmed
-  `resolveScopeBusinessId` rules (a)–(d), deny-by-default), `src/server/entities/{businesses,goals}/auth.js`
+  from stored row only, no user-management surface), `db/migrations/0006_users.sql` (confirmed
+  no active/deactivated column), `apps/server/src/agent/router.js` (confirmed
+  `resolveScopeBusinessId` rules (a)–(d), deny-by-default), `apps/server/src/entities/{businesses,goals}/auth.js`
   (confirmed `isOperator`/`isAdminOwn` matches only `business_admin`; `resolve*`/`canAccess`
-  shapes), `src/server/settings/auth.js` (operator-only), `src/server/app.js` (routing order,
+  shapes), `apps/server/src/settings/auth.js` (operator-only), `apps/server/src/app.js` (routing order,
   `attachAuth` 401 floor), `docs/product/prd-user-access-management.md`, `docs/specs/roles-permissions-matrix.md`.
   Wrote `docs/specs/access-control-spec.md`.
 - **Unproven:** No code was written, changed, or run in this task; no tests executed. Rows

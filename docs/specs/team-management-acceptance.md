@@ -117,7 +117,7 @@ other passes).
 - [ ] T1–T5 (§5) all pass live, across ≥2 businesses.
 - [ ] `ShellRole` (or equivalent frontend type) includes `standard_user` — no role silently
       falls through an unhandled branch.
-- [ ] No file under `src/server/` was modified (UI-only change, per PRD §7).
+- [ ] No file under `apps/server/src/` was modified (UI-only change, per PRD §7).
 
 **Overall pass condition:** every box above checked, run against the live app in this
 session. A partial pass (e.g. J1–J3 pass but T1 fails) is a **fail** — cross-tenancy leakage

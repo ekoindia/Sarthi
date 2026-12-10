@@ -1,7 +1,7 @@
 # Test Report — Agent Planning, Nudge Decisions & Daily `.md` Export
 
 **Track:** `track/agent-engine`
-**Scope tested:** `src/server/agent/**` — the planning pipeline (`planner.js`, `engine.js`,
+**Scope tested:** `apps/server/src/agent/**` — the planning pipeline (`planner.js`, `engine.js`,
 `domain/gate.js`, `domain/channels.js`, `domain/progress.js`, `domain/feedback.js`,
 `domain/escalation.js`, `domain/guardrails.js`), the reasoning/validation layer
 (`reasoning/*`), and the daily export (`export/assembleDailyPlan.js`,
@@ -12,9 +12,9 @@ active/paused/archived exclusion).
 `InMemoryDataStore` (`ports/dataStore.js`). No server exists in this worktree and this
 track has no UI surface — nothing was started, and no e2e/browser tests were written or
 run.
-**Test files:** `src/server/agent/__tests__/{gate,channels,progress,validator,planner,
+**Test files:** `apps/server/src/agent/__tests__/{gate,channels,progress,validator,planner,
 engine,export}.test.js` (pre-existing, exercising the pipeline exhaustively) plus this
-run's addition, `src/server/agent/__tests__/acceptance.test.js`, which maps directly to
+run's addition, `apps/server/src/agent/__tests__/acceptance.test.js`, which maps directly to
 the **numbered acceptance criteria** in `docs/specs/functional-spec.md` that this track owns
 and that weren't already pinned to a specific AC number elsewhere in the suite.
 
@@ -24,7 +24,7 @@ No project-wide `package.json` exists; the suite uses Node 22's built-in `node:t
 zero install required:
 
 ```
-node --test "src/server/agent/__tests__/*.test.js"
+node --test "apps/server/src/agent/__tests__/*.test.js"
 ```
 
 ## Result summary
@@ -68,7 +68,7 @@ re-plan semantics (`planner.test.js`).
 - **Not tested here (out of this track's scope):** `functional-spec.md` §6.7 AC4 (Business
   Admin cross-business scope restriction) and the Permissions/Roles matrix (§9) are
   authorization concerns that belong to the API/web layer once it exists, not the planning
-  engine — nothing in `src/server/agent` enforces auth. §4.7 AC6 (Goal detail view showing
+  engine — nothing in `apps/server/src/agent` enforces auth. §4.7 AC6 (Goal detail view showing
   all five measurable dimensions) and §6.7 AC1 (default queue-view filtering) are UI
   presentation concerns with no backend logic in this module to exercise.
 - No e2e/browser spec was written for this track: it has no UI surface (it's a planning/
@@ -80,7 +80,7 @@ re-plan semantics (`planner.test.js`).
 
 ## STATUS
 
-- **Proven:** All 65 unit/integration tests in `src/server/agent/__tests__/*.test.js` pass
+- **Proven:** All 65 unit/integration tests in `apps/server/src/agent/__tests__/*.test.js` pass
   against the working tree (implementation diff + new `acceptance.test.js`), run via
   `node --test`. Verified the 10 new acceptance-mapped tests are non-vacuous by reverting
   the implementation diff and observing 5 genuine failures, then confirming all 65 pass

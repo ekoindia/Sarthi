@@ -1,7 +1,7 @@
 # Test Report — Goals (C2) CRUD Endpoints
 
 **Track:** `track/it1_entities-goals`
-**Scope tested:** `src/server/entities/goals/**` (auth.js, controller.js, db.js,
+**Scope tested:** `apps/server/src/entities/goals/**` (auth.js, controller.js, db.js,
 enums.js, http.js, index.js, repository.js, server.js, validation.js).
 **Test type:** Unit / integration only, against a real SQLite engine (Node's built-in
 `node:sqlite`, in-memory or temp-file) and, for `http.test.js`, a real Node `http.Server`
@@ -29,7 +29,7 @@ No `package.json`/npm project exists yet in this workspace (same situation as th
 `node:sqlite` and `node:test` — zero install required:
 
 ```
-node --test "src/server/entities/goals/__tests__/*.test.js"
+node --test "apps/server/src/entities/goals/__tests__/*.test.js"
 ```
 
 ## Result summary
@@ -60,7 +60,7 @@ the `db-schema`, `agent-engine`, and `entities-businesses` tracks' test reports 
 
 | # | Criterion | Verdict | Evidence |
 |---|---|---|---|
-| AC1 | Creating a Monthly goal with `baseline_mode=growth_pct` and no prior-period data is rejected or falls back to Absolute with a warning, rather than silently computing off a null baseline. | **N/A to this module (schema gap)** | `baseline_mode`/`growth_pct` are functional-spec UI/CSV concepts (§4.2/§4.4) with **no column** in the frozen `migrations/0002_entities_goals.sql` (only `baseline_value`/`baseline_as_of` exist) — this module cannot compute or reject a growth-% target because the concept isn't represented in the physical schema it was handed. `acceptance.test.js` "AC1" and this file both confirm the narrower, in-scope guarantee: a Goal with no baseline data persists `baseline_value: null` rather than fabricating a number. |
+| AC1 | Creating a Monthly goal with `baseline_mode=growth_pct` and no prior-period data is rejected or falls back to Absolute with a warning, rather than silently computing off a null baseline. | **N/A to this module (schema gap)** | `baseline_mode`/`growth_pct` are functional-spec UI/CSV concepts (§4.2/§4.4) with **no column** in the frozen `db/migrations/0002_entities_goals.sql` (only `baseline_value`/`baseline_as_of` exist) — this module cannot compute or reject a growth-% target because the concept isn't represented in the physical schema it was handed. `acceptance.test.js` "AC1" and this file both confirm the narrower, in-scope guarantee: a Goal with no baseline data persists `baseline_value: null` rather than fabricating a number. |
 | AC2 | A One-time goal auto-transitions to `Expired`/`missed` the day after its deadline passes without manual action, and becomes read-only. | **FAIL — not implemented (no scheduler in this module)** | `acceptance.test.js` "AC2" confirms the creation-time guard (a past/today `due_date` is rejected, 422). `tester-acceptance.test.js` "AC2" independently confirms the missing half: a Goal whose `due_date` is moved into the past (simulating time passing) stays `status: active` — nothing in this CRUD module transitions it to `missed`. This is expected for a CRUD-only track (a scheduler/cron belongs elsewhere) but is a real, currently-unmet gap against the full AC2 text. |
 | AC3 | Uploading a `target` change for an Active Monthly goal doesn't alter current-period progress; it's scheduled for next period. | **N/A to this module — no bulk-upload endpoint exists** | `http.js` has no `/goals/bulk-upload` route; `POST` with `bulk-upload` in the path segment is routed as an `{id}` path and returns `405` (same proof pattern as the Businesses track). `acceptance.test.js` "AC3" asserts this explicitly. As a side observation (not a separate AC): manual `PATCH target_value` on an Active Monthly goal never touches `progress_value`/`progress_pct` (not in `PATCHABLE_COLUMNS`), so it is at least non-retroactive by construction, though there is no "scheduled to take effect at next period" indicator surfaced anywhere — moot until bulk-upload exists. |
 | AC4 | Creating a second Active Goal for the same ME + Product/Activity + Metric is rejected, both via manual UI and bulk upload. | **PASS (manual-create/patch half only — bulk half is N/A, see AC3)** | `acceptance.test.js` "AC4" — 409 on create-time collision and on a PATCH that would move a Goal's `metric` into collision with an already-active Goal. `tester-acceptance.test.js` adds the converse case: once the first Goal is `paused` (no longer active), a second create for the same triple **is** allowed — confirming the DB partial-unique-index (`ux_goal_active_triple`, `WHERE status='active'`) is scoped correctly, not overly broad. |
@@ -96,7 +96,7 @@ the `db-schema`, `agent-engine`, and `entities-businesses` tracks' test reports 
    unconditionally soft-deletes on the first call — there is no dependent-count preview
    step and no `confirm` parameter, unlike the sibling Businesses module. Since
    `agent_plan` rows can reference a Goal (`agent_plan.goal_id`, schema in
-   `migrations/0002_entities_goals.sql`), cancelling a Goal with an in-flight plan leaves
+   `db/migrations/0002_entities_goals.sql`), cancelling a Goal with an in-flight plan leaves
    that plan `running` and unflagged — exactly the "silently orphans an in-flight agent
    plan" scenario CC3 is meant to prevent. **Not fixed** in this pass: per the Tester
    role's scope, this is implementation work belonging to the Goals CRUD module itself;
@@ -115,12 +115,12 @@ unimplemented scheduler), not incorrect behavior in code that exists.
 ## Out of scope for this track (by design, not a hidden gap)
 
 Per the requirement that split this work into 5 parallel per-entity tracks, this track
-owns **only** `src/server/entities/goals/`. The following are consequently untestable
+owns **only** `apps/server/src/entities/goals/`. The following are consequently untestable
 here and are the responsibility of other tracks/a later integration pass:
 
 - **Bulk upload** (AC3, half of AC4) — no `POST /goals/bulk-upload` route exists.
 - **Growth-% baseline computation** (AC1) — no schema support (`baseline_mode`/
-  `growth_pct` columns don't exist in `migrations/0002_entities_goals.sql`).
+  `growth_pct` columns don't exist in `db/migrations/0002_entities_goals.sql`).
 - **Overdue-goal scheduler** (AC2) — no cron/background job exists in this worktree.
 - **Agent-plan exclusion of paused Goals** (AC5's enforcement half) — belongs to the
   agent-engine track.

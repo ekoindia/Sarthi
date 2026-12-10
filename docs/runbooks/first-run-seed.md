@@ -7,7 +7,7 @@
 satisfies PRD area **(c) First-run seed data**
 (`docs/product/prd-goal-based-agents-functional.md` §(c)).
 **Depends on:** `docs/architecture/auth-session-architecture.md` / **T-AUTH-01** — the `user` table
-(`migrations/0006_users.sql`) and the password-hashing helper must exist before the
+(`db/migrations/0006_users.sql`) and the password-hashing helper must exist before the
 admin-login portion of this seed can write anything. The business/entity portion has no
 such dependency and can be built and merged independently.
 **Does not implement:** `POST /api/v1/login`, `GET /api/v1/session`, `POST /api/v1/logout`
@@ -21,11 +21,11 @@ routes exist, a real credential is sitting in the `user` table for them to verif
 
 | Component | File | Status |
 |---|---|---|
-| Migration runner, applied on every `getDb()` call before any query runs | `src/server/db.js` `migrate()`/`openDb()` | Reuse unchanged. |
+| Migration runner, applied on every `getDb()` call before any query runs | `apps/server/src/db.js` `migrate()`/`openDb()` | Reuse unchanged. |
 | Zero-config bootstrap (`.env` generation, `getDb()`, a **minimal** one-row seed) | `tools/setup.js`, wired to `predev`/`prestart` in `package.json` | **Replace the seed step**, keep the `.env`/`getDb()` steps as-is. |
 | Per-entity write paths that already do validation + (for Achievements) transactional rollup | `entities/{businesses,microEntrepreneurs,products,goals,achievements}/repository.js` | Reuse — the seed calls these, it does not hand-write `INSERT` statements. |
 | `external_ref` / natural-key upsert idempotency discipline | `docs/architecture/data-architecture.md` §4.2 | Reuse the same pattern for seed idempotency (§2 below) — no new mechanism invented. |
-| Signed-cookie session mint (`createSession`) | `src/server/auth.js` | Reuse unchanged — the seed never touches sessions, only the `user` table T-AUTH-01 adds. |
+| Signed-cookie session mint (`createSession`) | `apps/server/src/auth.js` | Reuse unchanged — the seed never touches sessions, only the `user` table T-AUTH-01 adds. |
 
 **What is missing today:** `tools/setup.js`'s current `seed(db)` (lines 36–45) inserts
 exactly one `business` row (`biz_demo` / "Demo Business") and nothing else — no user, no
@@ -158,7 +158,7 @@ exception to that rule.
 | `password_hash` | `password.hash('ChangeMe!Sample2026')` (T-AUTH-01's scrypt helper) | `password.hash('ChangeMe!Operator2026')` |
 
 **How the credential is documented, not hidden:** both plaintext passwords above are
-**hardcoded literals in `src/server/seed.js`** (not read from `.env`, not generated
+**hardcoded literals in `apps/server/src/seed.js`** (not read from `.env`, not generated
 randomly) — they are intentionally public, known, sample-labeled values, not secrets, so
 there is nothing to leak by writing them in a source file or printing them. `tools/setup.js`
 prints them to the console on a fresh-install run (mirroring the existing `SESSION_SECRET`
@@ -299,8 +299,8 @@ described in §2–§3.
 ```
 npm start
   └─ prestart:  npm run setup            (ensure .env → getDb() [migrate] → seed [this doc])
-               → npm run build:web       (vite build → src/server/public/)
-  └─ start:     node src/server/index.js  (serveStatic + apiRoutes; first request already
+               → npm run build:web       (vite build → apps/server/src/public/)
+  └─ start:     node apps/server/src/index.js  (serveStatic + apiRoutes; first request already
                                             has real seeded data behind it)
 ```
 
@@ -310,15 +310,15 @@ returned handle:
 
 ```js
 const db = getDb();       // db.js#getDb → openDb → migrate(db) runs every pending
-                           // migrations/000N_*.sql, in order, before returning
+                           // db/migrations/000N_*.sql, in order, before returning
 seedSampleData(db);        // only now does any seed write happen
 ```
 
 Since `migrate()` is synchronous and runs to completion (or throws) before `getDb()`
 returns, the seed step can never observe a partially-migrated schema — in particular it
-can never run before `migrations/0006_users.sql` (T-AUTH-01) has created the `user` table
+can never run before `db/migrations/0006_users.sql` (T-AUTH-01) has created the `user` table
 it needs for §3.2. This is the same ordering every entity router and the agent engine
-already rely on (`src/server/index.js`'s `main()` does the identical `getDb()`-then-serve
+already rely on (`apps/server/src/index.js`'s `main()` does the identical `getDb()`-then-serve
 sequence) — the seed is one more consumer of that same guarantee, not a new one.
 
 **Manual re-invocation:** add `"seed": "node tools/seed.js"` to `package.json`, where
@@ -329,7 +329,7 @@ without re-running the full `setup` (env + migrate + seed) or `build:web` steps.
 safe to run at any time against any database, per §1–§2 — it either fresh-seeds, tops up,
 or no-ops depending on what it finds, and it never touches non-sample business data.
 
-**Why not also hook this into `src/server/index.js`'s boot path:** `index.js#main()`
+**Why not also hook this into `apps/server/src/index.js`'s boot path:** `index.js#main()`
 already calls `getDb()` before `server.listen()`, so it *could* also call
 `seedSampleData(db)` there as defense-in-depth. This document deliberately does **not**
 add that second call: `tools/setup.js` (via `predev`/`prestart`) is already guaranteed
@@ -395,12 +395,12 @@ true, once T-AUTH-01/02/03 (auth-session-architecture.md) and this seed both exi
 
 | # | File | Change |
 |---|---|---|
-| 1 | `src/server/seed.js` (new) | `seedSampleData(db)` — implements §1 (fresh-install check), §2 (per-entity find-or-create), §3 (exact seed values). Exports `{ seedSampleData }`. Requires `entities/{businesses,users,products,microEntrepreneurs,goals,achievements}` repositories and, for Achievements, `entities/achievements/rollup.js#periodKeyFor` to compute each `progress_event`'s `period_key` before calling `upsert` (mirrors `entities/achievements/controller.js:198`, the existing call site). |
-| 2 | `src/server/entities/users/repository.js` (modify or new, coordinates with T-AUTH-01) | Add `create(db, { id, businessId, role, email, passwordHash, actorId })` if T-AUTH-01 didn't already add one (its own scope only required `findByEmail`) — needed so `seed.js` writes through the same repository-owned path every other entity uses, not a hand-written `INSERT`. |
+| 1 | `apps/server/src/seed.js` (new) | `seedSampleData(db)` — implements §1 (fresh-install check), §2 (per-entity find-or-create), §3 (exact seed values). Exports `{ seedSampleData }`. Requires `entities/{businesses,users,products,microEntrepreneurs,goals,achievements}` repositories and, for Achievements, `entities/achievements/rollup.js#periodKeyFor` to compute each `progress_event`'s `period_key` before calling `upsert` (mirrors `entities/achievements/controller.js:198`, the existing call site). |
+| 2 | `apps/server/src/entities/users/repository.js` (modify or new, coordinates with T-AUTH-01) | Add `create(db, { id, businessId, role, email, passwordHash, actorId })` if T-AUTH-01 didn't already add one (its own scope only required `findByEmail`) — needed so `seed.js` writes through the same repository-owned path every other entity uses, not a hand-written `INSERT`. |
 | 3 | `tools/setup.js` (modify) | Replace the current `seed(db)` function body (`tools/setup.js:36-45`) with a call to `require('../src/server/seed.js').seedSampleData(db)`; keep `ensureEnv()`/`loadEnvFile()` unchanged. Add the one-line console credential print described in §3.2, gated to the fresh-install branch only. |
 | 4 | `tools/seed.js` (new) | Standalone `npm run seed` entry: `loadEnvFile()` (reuse `tools/setup.js`'s, or extract to a shared tiny helper), `db.js#getDb()`, `seedSampleData(db)`, log a summary line. |
 | 5 | `package.json` (modify) | Add `"seed": "node tools/seed.js"` to `scripts`. No change to `predev`/`prestart`/`build` — they already call `setup`, which already calls the (now-replaced) seed step. |
-| 6 | `src/server/__tests__/seed.test.js` (new) | The idempotency + shape test (§7 below). |
+| 6 | `apps/server/src/__tests__/seed.test.js` (new) | The idempotency + shape test (§7 below). |
 
 ---
 
@@ -481,16 +481,16 @@ true, once T-AUTH-01/02/03 (auth-session-architecture.md) and this seed both exi
   verbatim here), `docs/architecture/auth-session-architecture.md`, and `docs/specs/auth-api-contract.md` in
   full before writing. Directly read and traced the actual code this spec builds on:
   `tools/setup.js` (confirmed its current one-row `seed(db)` and its `predev`/`prestart`
-  wiring via `package.json`), `src/server/db.js` (confirmed `getDb()` runs `migrate()`
+  wiring via `package.json`), `apps/server/src/db.js` (confirmed `getDb()` runs `migrate()`
   synchronously before returning, which is what §4's ordering claim rests on),
-  `src/server/auth.js` (`createSession`'s exact field names, reused in §5's trace), and the
+  `apps/server/src/auth.js` (`createSession`'s exact field names, reused in §5's trace), and the
   `create`/`insert`/`upsert`/`findByExternalRef` function signatures in
   `entities/{businesses,microEntrepreneurs,products,goals,achievements}/repository.js`
   (confirmed exact call shapes cited in §2's table and §3.6, including that
   `achievements.repository.upsert()` self-transacts, which is why §2 argues against an
   outer transaction). Confirmed no `entities/users/` directory exists yet (T-AUTH-01 not
-  yet landed) via a directory listing, and confirmed `migrations/0001–0005` contain no
-  `user` table (grepped `migrations/*.sql`), so §3.2's dependency on T-AUTH-01 is real, not
+  yet landed) via a directory listing, and confirmed `db/migrations/0001–0005` contain no
+  `user` table (grepped `db/migrations/*.sql`), so §3.2's dependency on T-AUTH-01 is real, not
   hypothetical. Authored `docs/runbooks/first-run-seed.md` covering all four things asked: (1) fresh-
   install detection + idempotency mechanism, with an explicit explanation of why a naive
   outer transaction would break against the existing `achievements.upsert()` code (§1–§2);
@@ -503,8 +503,8 @@ true, once T-AUTH-01/02/03 (auth-session-architecture.md) and this seed both exi
   full login-to-scoped-data trace through the not-yet-built T-AUTH-02/03 routes, cited
   field-by-field against `auth-api-contract.md`/`auth-session-architecture.md` (§5).
 - **Unproven:** This is a design document only — no code was written or run this session.
-  `src/server/seed.js`, `tools/seed.js`, the `package.json` `seed` script, and
-  `src/server/__tests__/seed.test.js` do not yet exist; none of §3's row counts, §3.6's
+  `apps/server/src/seed.js`, `tools/seed.js`, the `package.json` `seed` script, and
+  `apps/server/src/__tests__/seed.test.js` do not yet exist; none of §3's row counts, §3.6's
   computed `pace_status` values, or §7's test scenarios were executed against a real
   database. The exact `pace_status` outcomes in §3.6 (`at_risk` vs. `on_track`) are derived
   by hand-applying the documented rollup rule (`docs/architecture/data-model.md` §2.2) and were **not**

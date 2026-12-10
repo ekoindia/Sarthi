@@ -17,16 +17,16 @@ design work").
 
 | Fact | Where confirmed |
 |---|---|
-| `user` table, one migration, no active/deactivated column, no `standard_user` role | `migrations/0006_users.sql` |
-| `ROLES = ['operator', 'business_admin']` | `src/server/auth.js:16` |
-| `user` repository exposes only `findByEmail`, `findById`, `create` — no list/deactivate/remove | `src/server/entities/users/repository.js` |
-| Password hashing: Node `crypto.scryptSync`, format `scrypt$<cost>$<saltB64>$<hashB64>`, random salt per hash, constant-time verify, dummy-salt timing burn on malformed/missing hash | `src/server/entities/users/password.js` |
-| Session actor shape `{ role, businessId, userId }`; `businessId` forced to `null` for `role='operator'`, forced to `String(businessId)` for everyone else at mint time | `src/server/auth.js` (`createSession`) |
-| Migration runner: numbered `.sql` files in `migrations/`, applied in filename order, each in one transaction, recorded in `_migrations(name, applied_at)`; **already-applied files are never edited, only superseded by a new numbered file**; no down/rollback runner exists | `docs/architecture/capabilities/database.md`, `migrations/tests/migration-runner.test.js` |
+| `user` table, one migration, no active/deactivated column, no `standard_user` role | `db/migrations/0006_users.sql` |
+| `ROLES = ['operator', 'business_admin']` | `apps/server/src/auth.js:16` |
+| `user` repository exposes only `findByEmail`, `findById`, `create` — no list/deactivate/remove | `apps/server/src/entities/users/repository.js` |
+| Password hashing: Node `crypto.scryptSync`, format `scrypt$<cost>$<saltB64>$<hashB64>`, random salt per hash, constant-time verify, dummy-salt timing burn on malformed/missing hash | `apps/server/src/entities/users/password.js` |
+| Session actor shape `{ role, businessId, userId }`; `businessId` forced to `null` for `role='operator'`, forced to `String(businessId)` for everyone else at mint time | `apps/server/src/auth.js` (`createSession`) |
+| Migration runner: numbered `.sql` files in `db/migrations/`, applied in filename order, each in one transaction, recorded in `_migrations(name, applied_at)`; **already-applied files are never edited, only superseded by a new numbered file**; no down/rollback runner exists | `docs/architecture/capabilities/database.md`, `db/migrations/tests/migration-runner.test.js` |
 | Business-scope deny-by-default contract: present+member → allow; present+not-member → `403 forbidden`; absent+pinned(business role) → own business; absent+unpinned(operator) → `403 business_scope_required`, never "all" | `docs/architecture/security-scope-isolation.md` §3 |
-| `entities/businesses/auth.js` pattern: a dedicated `auth.js` per resource with `isOperator`/`isAdminOwn`/scope-resolution helpers, no ad hoc checks in handlers | `src/server/entities/businesses/auth.js` |
+| `entities/businesses/auth.js` pattern: a dedicated `auth.js` per resource with `isOperator`/`isAdminOwn`/scope-resolution helpers, no ad hoc checks in handlers | `apps/server/src/entities/businesses/auth.js` |
 | Seeded users today: `user_sample_admin` (`business_admin`, `biz_sample`), `user_sample_operator` (`operator`, `business_id NULL`) | `docs/runbooks/first-run-seed.md` §3.2 |
-| Migration test currently asserts the exact file list `0001..0006` | `migrations/tests/migration-runner.test.js:11-21` |
+| Migration test currently asserts the exact file list `0001..0006` | `db/migrations/tests/migration-runner.test.js:11-21` |
 
 **Net:** the `user` table needs four column-level additions (role widened to include
 `standard_user`, an active/status flag, and the role/tenancy invariants tightened with real
@@ -39,7 +39,7 @@ loginable after migration; nobody is locked out.
 
 ### 1.1 `user` table — before / after
 
-**Today** (`migrations/0006_users.sql`):
+**Today** (`db/migrations/0006_users.sql`):
 
 ```sql
 CREATE TABLE IF NOT EXISTS user (
@@ -113,7 +113,7 @@ representation the only one an `operator` row can ever have.
   `DELETE FROM user`. Reasons, stated once so downstream code doesn't have to re-derive them:
   1. `AgentPlan.acknowledged_by`, and every entity's `created_by`/`updated_by` (`docs/architecture/data-model.md`
      §0 "Audit fields") store a `user.id` by value, with **no foreign key** to `user` (confirmed:
-     `migrations/0002_entities_goals.sql` and `0006_users.sql` — no table declares `FOREIGN KEY
+     `db/migrations/0002_entities_goals.sql` and `0006_users.sql` — no table declares `FOREIGN KEY
      (created_by) REFERENCES user(id)`). A hard delete wouldn't be blocked by a DB constraint, but
      it would silently orphan every audit reference to that id, which the PRD explicitly
      prohibits (§3.2: "must not orphan or corrupt audit trails").
@@ -236,11 +236,11 @@ migration itself (a row that could log in yesterday can still log in today).
 
 **If a future non-`operator`/`business_admin` role value somehow already existed** (it cannot,
 per `ROLES = ['operator', 'business_admin']` being the only values `createSession`/`resolveActor`
-have ever accepted, `src/server/auth.js:16`) the rebuild's `CHECK (role IN (...))` would reject the
+have ever accepted, `apps/server/src/auth.js:16`) the rebuild's `CHECK (role IN (...))` would reject the
 copy and the whole migration transaction rolls back — a fail-closed backstop, not a silent
 data-mangling path.
 
-### 3.3 Forward migration — `migrations/0007_user_roles_status.sql`
+### 3.3 Forward migration — `db/migrations/0007_user_roles_status.sql`
 
 Matches this repo's existing numbered-migration format exactly (see `0006_users.sql` for the
 precedent this mirrors): a single `.sql` file, applied once in one transaction by the existing
@@ -315,7 +315,7 @@ Notes on why this is safe under the existing runner (`docs/architecture/capabili
 ### 3.4 Rollback
 
 **This repo's migration runner has no down/rollback mechanism** — `docs/architecture/capabilities/database.md`
-and `migrations/tests/migration-runner.test.js` confirm migrations are forward-only, numbered, and
+and `db/migrations/tests/migration-runner.test.js` confirm migrations are forward-only, numbered, and
 never edited after being applied; there is no `migrate:down` runner to plug a reverse file into.
 "Rollback, written to match the repo's existing migration tooling/format" therefore means: **a
 second forward-numbered migration that reverses 0007's effect**, following the exact same
@@ -389,7 +389,7 @@ operations.
 
 ### 3.5 Test-suite impact (flagged, not fixed here)
 
-`migrations/tests/migration-runner.test.js:11-21` hard-codes the expected file list as
+`db/migrations/tests/migration-runner.test.js:11-21` hard-codes the expected file list as
 `['0001_init.sql', ..., '0006_users.sql']`. Adding `0007_user_roles_status.sql` will fail that
 assertion until the test is updated to include it — a one-line change to the expected array, left
 for the build (this doc is schema-only, per its stated scope).
@@ -473,16 +473,16 @@ query cheap and correct; it does not write that module.
   `docs/specs/roles-permissions-matrix.md`, `docs/specs/user-access-management-spec.md`,
   `docs/architecture/security-scope-isolation.md`, `docs/architecture/data-model.md` §0 (audit-field convention),
   `docs/architecture/capabilities/database.md` (migration runner contract), `docs/runbooks/first-run-seed.md` §3.2
-  (existing seeded rows). Read live code/schema directly: `migrations/0006_users.sql` (current
+  (existing seeded rows). Read live code/schema directly: `db/migrations/0006_users.sql` (current
   `user` DDL, confirmed no `status` column, comment-only role/business_id invariant),
-  `migrations/0001_init.sql` through `0005_app_settings.sql` (confirmed no other table declares a
+  `db/migrations/0001_init.sql` through `0005_app_settings.sql` (confirmed no other table declares a
   `FOREIGN KEY ... REFERENCES user(id)`, so rebuilding `user` orphans no FK elsewhere),
-  `migrations/tests/migration-runner.test.js` (confirmed forward-only numbered-file contract, no
+  `db/migrations/tests/migration-runner.test.js` (confirmed forward-only numbered-file contract, no
   down/rollback runner exists, and confirmed the hard-coded file-list assertion this migration will
-  need a follow-up update for), `src/server/auth.js` (confirmed `ROLES` array and `createSession`'s
-  `business_id`/role handling), `src/server/entities/users/{repository,password}.js` (confirmed
+  need a follow-up update for), `apps/server/src/auth.js` (confirmed `ROLES` array and `createSession`'s
+  `business_id`/role handling), `apps/server/src/entities/users/{repository,password}.js` (confirmed
   current query surface and the exact scrypt hashing format/behavior reused unchanged),
-  `src/server/entities/businesses/auth.js` (confirmed the `isAdminOwn`/`listScopeBusinessId`
+  `apps/server/src/entities/businesses/auth.js` (confirmed the `isAdminOwn`/`listScopeBusinessId`
   pattern this doc's §5 tells the downstream `entities/users/auth.js` to mirror). Wrote
   `docs/architecture/user-access-data-model.md` covering all five requested areas: (1) `user` table changes —
   `role` widened, `business_id` FK/CHECK behavior documented, `status` flag added, invited-vs-created
@@ -497,7 +497,7 @@ query cheap and correct; it does not write that module.
 - **Unproven:** No SQL was executed against a real or in-memory database in this session — the
   forward migration, rollback migration, and rebuild-and-swap sequence are designed and
   hand-checked against SQLite's documented `ALTER TABLE` limitations and this repo's existing
-  migration-file precedent, but **not run** through `migrations/tests/migration-runner.test.js` or
+  migration-file precedent, but **not run** through `db/migrations/tests/migration-runner.test.js` or
   any other harness. The claim that dropping and recreating `user` orphans no other table's FK was
   verified by reading every existing migration file's DDL, not by attempting the drop against a
   live schema. The migration-runner test's file-list assertion (§3.5) was identified as needing an
@@ -505,7 +505,7 @@ query cheap and correct; it does not write that module.
   scope; no application code (`entities/users/auth.js`, the create/list/deactivate handlers, the
   login route's `status` check) was written or modified in this session, and no migration file
   (`0007_user_roles_status.sql`, `0008_rollback_user_roles_status.sql`) was actually created under
-  `migrations/` — the SQL in §3.3/§3.4 is the specification for those files, not yet the files
+  `db/migrations/` — the SQL in §3.3/§3.4 is the specification for those files, not yet the files
   themselves.
 - **Open questions:** See §6 (deactivate-vs-remove as one column vs. two — resolved here as one,
   flagged in case UX wants a visible distinction; the rollback's privilege-granting side effect —

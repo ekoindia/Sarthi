@@ -37,7 +37,7 @@ Before adding anything, the facts the design must respect — read from the curr
 > **"Note the existing scheduler/queue mechanism" (task requirement), answered plainly:** there is a
 > **dirty-queue** (`engine.dirty` Set + `drain`) and an **in-process async-job Map** (`plansRouter.jobs`),
 > both in-process and both reused here. There is **no** cron/timer/OS-scheduler and **no** durable queue
-> table in `migrations/`. F1 adds the timer (S2, previously specified-not-wired); it does **not** add a
+> table in `db/migrations/`. F1 adds the timer (S2, previously specified-not-wired); it does **not** add a
 > durable queue — SQLite is single-writer and the run history table (`context_refresh_run`) is the
 > durable record of what the ephemeral timer did.
 
@@ -49,7 +49,7 @@ Before adding anything, the facts the design must respect — read from the curr
 
 | Unit | Kind | Responsibility |
 |---|---|---|
-| `src/server/agent/scheduler.js` | **ADD** | The in-process timer (S2). One `setInterval`; each tick reads cadence, decides due/not-due, calls `engine.refreshContext`. Started once from `index.js`. |
+| `apps/server/src/agent/scheduler.js` | **ADD** | The in-process timer (S2). One `setInterval`; each tick reads cadence, decides due/not-due, calls `engine.refreshContext`. Started once from `index.js`. |
 | `AgentEngine#refreshContext(asOf, { businessId?, meId?, trigger, triggeredBy })` | **ADD** (`engine.js`) | Orchestration: open a `context_refresh_run` row, enumerate MEs, build each snapshot, mark goals dirty, tally, close the run, `drain`. Sibling of `dailySweep`. |
 | `domain/contextSnapshot.js` | **ADD** | Pure builder `(me, goals, progressEvents, requiredSet, asOf) → snapshotRow`. No I/O. Reuses `progress.js`'s derivations so numbers never disagree with the plan's. |
 | `ports/{dataStore,sqliteDataStore}.js` | **MOD** | Additive accessors: `upsertMeContextSnapshot`, `getMeContextSnapshot`, `listActiveMeIds({businessId})`, `insertContextRefreshRun`, `updateContextRefreshRun`, `listContextRefreshRuns`, `getActiveContextRefreshRun`. |
@@ -526,7 +526,7 @@ slow or runs failing), `failed_count` per run (rising ⇒ a data-quality or `sys
 
 | # | PR (one concern each) | Touches | Verifies |
 |---|---|---|---|
-| T1 | Migration `0009` (tables + columns) | `migrations/0009_context_refresh.sql` | runner applies clean; fresh checkout unchanged |
+| T1 | Migration `0009` (tables + columns) | `db/migrations/0009_context_refresh.sql` | runner applies clean; fresh checkout unchanged |
 | T2 | Store accessors (snapshot, run, `listActiveMeIds`) | `ports/{dataStore,sqliteDataStore}.js` | unit: upsert idempotency, run open/close |
 | T3 | `contextSnapshot.build` (pure) + `completeness.check` (pure) | `domain/contextSnapshot.js`, `domain/completeness.js`, config §3.2/§6 | unit: rollup values, `changed` flag, missing[] |
 | T4 | `engine.refreshContext` + per-ME isolation + tally | `engine.js` | unit: one bad ME doesn't abort run; markDirty→drain |
@@ -537,7 +537,7 @@ slow or runs failing), `failed_count` per run (rising ⇒ a data-quality or `sys
 | T9 | Freshness/completeness read models + dashboard/entities fields + filters | `plansRouter.js`, dashboard/entities serializers | contract test: KPI = filtered count |
 | T10 | Citation emit: prompt + composer + `emit_plan` fields + advisory validator | `reasoning/*` | reasoning-contract test: optional fields, offline grounded |
 | T11 | Persist + serialize `grounded_in`/`cited_signal`/`is_generic_fallback` | `planner.js`, `plansRouter.js` | round-trip test: JSON columns |
-| T12 | Web display primitives (`EvidenceChip`, `FreshnessBadge`, `Meter`, banners) + card/detail wiring | `web/src/features/{plans,entities,dashboard,settings}` | e2e (T13) |
+| T12 | Web display primitives (`EvidenceChip`, `FreshnessBadge`, `Meter`, banners) + card/detail wiring | `apps/web/src/features/{plans,entities,dashboard,settings}` | e2e (T13) |
 | T13 | E2E specs | `tests/e2e/*.spec.ts` | cadence set, run-now, blocked gate, generic label, chips visible |
 
 Each PR is independently reviewable and, except T12/T13, independently testable without the UI. T1–T4 land the job

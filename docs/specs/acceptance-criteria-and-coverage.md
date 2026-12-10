@@ -222,7 +222,7 @@ named test to add. Slice (d)'s own acceptance gate, restated as Given/When/Then:
 **AC-F2 — Reachability/build gate reports zero orphans**
 - **Given** all changes in this PRD land (auth, seed, coverage closures, loop persistence)
 - **When** `node tools/build-check.js` is run
-- **Then** it reports zero orphaned files and confirms the app composes end to end, including the newly-added `src/server/agent/ports/sqlDataStore.js`, the mounted `agent-plans`/`agent-feedback` routes, and `src/server/bulk/`.
+- **Then** it reports zero orphaned files and confirms the app composes end to end, including the newly-added `apps/server/src/agent/ports/sqlDataStore.js`, the mounted `agent-plans`/`agent-feedback` routes, and `apps/server/src/bulk/`.
 
 ---
 
@@ -265,37 +265,37 @@ to · current coverage (per the Verify coverage check) · the named test to add.
 
 | Acceptance criterion | PRD slice | Current coverage | Test to add |
 |---|---|---|---|
-| AC-A1 (valid credential mints session from row) | (a) | missing | `src/server/entities/users/__tests__/loginRoute.test.js` — "login with seeded admin returns actor from stored row, ignores body role/businessId" |
+| AC-A1 (valid credential mints session from row) | (a) | missing | `apps/server/src/entities/users/__tests__/loginRoute.test.js` — "login with seeded admin returns actor from stored row, ignores body role/businessId" |
 | AC-A2 (invalid credential → 401, no cookie) | (a) | missing | same file — "unknown email and wrong password both return identical 401 invalid_credentials with no Set-Cookie" |
 | AC-A3 (malformed request → 400) | (a) | missing | same file — "missing email/password → 400 bad_request" |
-| AC-A4 (`GET /api/v1/session` valid cookie) | (a) | missing | `src/server/__tests__/sessionRoute.test.js` — "valid cookie returns actor matching resolveActor" |
+| AC-A4 (`GET /api/v1/session` valid cookie) | (a) | missing | `apps/server/src/__tests__/sessionRoute.test.js` — "valid cookie returns actor matching resolveActor" |
 | AC-A5 (`GET /api/v1/session` never 401s) | (a) | missing | same file — "no/invalid/tampered/expired cookie → 200 {actor:null}" (parameterized over all four cases) |
-| AC-A6 (logout clears session) | (a) | missing | `src/server/__tests__/logoutRoute.test.js` — "login → logout → session read reports null; logout is idempotent with no/expired cookie" |
+| AC-A6 (logout clears session) | (a) | missing | `apps/server/src/__tests__/logoutRoute.test.js` — "login → logout → session read reports null; logout is idempotent with no/expired cookie" |
 | AC-A7 (old routes removed) | (a) | missing | same suite — assert `/api/login`, `/api/logout`, `/api/me` are gone (404) |
 | AC-A8 (unauth deny-by-default regression gate) | (a) | partial (existing `entities/*/__tests__/http.test.js` prove it pre-change) | re-run the existing entity `http.test.js` suites unmodified after (a) lands; zero new failures is the pass condition |
 | AC-A9 (corrupt admin row fails closed) | (a) | missing | `loginRoute.test.js` — "business_admin row with NULL business_id → login 500 internal_error, never 200" |
-| AC-A10 (iat/exp enforced) | (a) | missing | `src/server/__tests__/auth.expiry.test.js` — "session with exp in the past is treated as no session on both a protected route and GET /api/v1/session" |
-| AC-B1 (unauth redirect to /login) | (b) | missing | `web/src/app/__tests__/AppShell.test.tsx` — "anon session state renders LoginPage for every route" |
+| AC-A10 (iat/exp enforced) | (a) | missing | `apps/server/src/__tests__/auth.expiry.test.js` — "session with exp in the past is treated as no session on both a protected route and GET /api/v1/session" |
+| AC-B1 (unauth redirect to /login) | (b) | missing | `apps/web/src/app/__tests__/AppShell.test.tsx` — "anon session state renders LoginPage for every route" |
 | AC-B2 (admin sees own business everywhere) | (b) | missing | `AppShell.test.tsx` / manual E2E — "authed business_admin session renders dashboard/entities/plans/settings scoped to actor.businessId" |
 | AC-B3 (operator sees no implicit all-view) | (b) | missing | `AppShell.test.tsx` — "authed operator session renders the server's denied/empty state on business-scoped screens" |
 | AC-B4 (visible, functional sign-out) | (b) | missing | `AppShell.test.tsx` — "sign-out button present when authed; click calls POST /api/v1/logout and navigates to /login" |
-| AC-B5 (refresh preserves session) | (b) | missing | `web/src/app/__tests__/session.test.ts` — "remount of useShellSession re-fetches GET /api/v1/session and resolves the same authed state" |
+| AC-B5 (refresh preserves session) | (b) | missing | `apps/web/src/app/__tests__/session.test.ts` — "remount of useShellSession re-fetches GET /api/v1/session and resolves the same authed state" |
 | AC-B6 (no silent fallback on error) | (b) | missing | `session.test.ts` — "fetch error/non-200 resolves to anon, never DEFAULT_SESSION shape"; static check that `DEFAULT_SESSION` is unreachable from `useShellSession()`'s shipped code path |
-| AC-C1 (fresh install → working login) | (c) | missing | `src/server/__tests__/seed.test.js` — "seed on empty DB, then login with documented credential succeeds" |
+| AC-C1 (fresh install → working login) | (c) | missing | `apps/server/src/__tests__/seed.test.js` — "seed on empty DB, then login with documented credential succeeds" |
 | AC-C2 (post-login screens non-empty) | (c) | missing | same file / manual E2E — "GET /api/v1/goals, /api/v1/micro-entrepreneurs, /api/v1/products as seeded admin return ≥3/≥2/≥4 rows respectively" |
 | AC-C3 (both goal lifecycle types seeded) | (c) | missing | `seed.test.js` — "seeded goals include ≥1 monthly_recurring and ≥1 one_time" |
 | AC-C4 (non-trivial achievement history) | (c) | missing | `seed.test.js` — "at least one seeded goal's progress_pct is non-zero and pace_status is at_risk" |
 | AC-C5 (idempotent re-seed) | (c) | missing | `seed.test.js` — "seedSampleData(db) called twice; row counts for business/user/ME/product/goal/progress_event unchanged after 2nd call" |
 | AC-C6 (seeded operator unscoped + labeled) | (c) | missing | `seed.test.js` — "seeded operator row has business_id NULL" |
-| AC-E1 (plan produced via real provider) | (e) | partial — provider-selection wiring and the planner call itself are wired (`agent/config.js`, `agent/router.js:114-152`); the "admin can retrieve it as a real user" half is missing | `src/server/agent/__tests__/loopE2E.test.js` — "business_admin with claude_cli configured triggers /agent/plan on a seeded goal and gets a plan back, not provider_not_configured" |
-| AC-E2 (plan persists & is readable) | (e) | missing — `hydrateStore` builds a fresh in-memory store per request; no route mounts `agent-plans` (`agent/ports/dataStore.js:14`, confirmed no `agent-plans` route in `src/server`) | `src/server/agent/__tests__/sqlDataStore.test.js` (persistence) + `src/server/agent/__tests__/plansRoutes.test.js` (mounts/read) |
+| AC-E1 (plan produced via real provider) | (e) | partial — provider-selection wiring and the planner call itself are wired (`agent/config.js`, `agent/router.js:114-152`); the "admin can retrieve it as a real user" half is missing | `apps/server/src/agent/__tests__/loopE2E.test.js` — "business_admin with claude_cli configured triggers /agent/plan on a seeded goal and gets a plan back, not provider_not_configured" |
+| AC-E2 (plan persists & is readable) | (e) | missing — `hydrateStore` builds a fresh in-memory store per request; no route mounts `agent-plans` (`agent/ports/dataStore.js:14`, confirmed no `agent-plans` route in `src/server`) | `apps/server/src/agent/__tests__/sqlDataStore.test.js` (persistence) + `apps/server/src/agent/__tests__/plansRoutes.test.js` (mounts/read) |
 | AC-E3 (plan invisible cross-business) | (e) | missing (route doesn't exist to test against) | `plansRoutes.test.js` — "GET /api/v1/agent-plans/:id for another business's plan is denied/omitted" |
-| AC-E4 (daily export includes the plan) | (e) | partial — daily-export renders `daily-plan.v1` correctly today but re-plans inline instead of reading persisted plans (`router.js:170-183`) | `src/server/agent/__tests__/dailyExportPersisted.test.js` — "export for today includes the plan produced earlier via POST /agent/plan, not a re-planned duplicate" |
+| AC-E4 (daily export includes the plan) | (e) | partial — daily-export renders `daily-plan.v1` correctly today but re-plans inline instead of reading persisted plans (`router.js:170-183`) | `apps/server/src/agent/__tests__/dailyExportPersisted.test.js` — "export for today includes the plan produced earlier via POST /agent/plan, not a re-planned duplicate" |
 | AC-E5 (fail-loud, no provider) | (e) | covered — existing behavior in `agent/config.js:8-18`, exercised by `docs/product/tracks/agent-engine/test-report.md` | re-run existing fail-loud test after (a)–(d) land as a regression check; no new test required unless it fails |
 | AC-E6 (durable persistence, not per-request) | (e) | missing (same root cause as AC-E2) | covered by `sqlDataStore.test.js` above |
 | AC-F1 (local composer only via explicit offline) | (f) | covered today, **re-verify after change** | re-run `docs/product/tracks/agent-engine/test-report.md`'s existing provider-selection tests post-integration; add one assertion in `loopE2E.test.js` that a provider error does not fall through to `localComposer` output |
 | AC-F2 (zero orphans) | (f) | covered today (per `docs/architecture/current-state-map.md`), **must re-run after every new file lands** | re-run `node tools/build-check.js` as the final gate in T-E2E-01 / INT-LOOP-04 |
-| AC-SEC1 (operator denied, explicit foreign id, real login) | security / (a) | partial — resolver logic proven via injected `x-test-auth` (`agent/__tests__/router-scope.test.js` T1–T5); the real-login seam itself unproven | `src/server/__tests__/loginTenancy.test.js` — the mandatory real-cookie test (PRD §5) |
+| AC-SEC1 (operator denied, explicit foreign id, real login) | security / (a) | partial — resolver logic proven via injected `x-test-auth` (`agent/__tests__/router-scope.test.js` T1–T5); the real-login seam itself unproven | `apps/server/src/__tests__/loginTenancy.test.js` — the mandatory real-cookie test (PRD §5) |
 | AC-SEC2 (absent scope ≠ all, real login) | security / (a) | partial — same as above | same file, same test, additional assertion for the no-`businessId` case |
 | AC-SEC3 (admin denied, explicit foreign id, real login) | security / (a) | partial | `loginTenancy.test.js` — admin-role variant |
 | AC-SEC4 (cross-surface, entity route, real login) | security / (a) | partial — entity-level scoping itself is covered (`entities/goals/auth.js` tests), but not proven through a real cookie | `loginTenancy.test.js` — `GET /api/v1/goals?business_id=biz-B` as `biz-A` admin |
@@ -306,11 +306,11 @@ to · current coverage (per the Verify coverage check) · the named test to add.
 | Acceptance criterion (functional-spec numbering) | PRD slice | Current coverage | Test to add |
 |---|---|---|---|
 | §1.6 AC2 — Business Admin denied write "and is logged" | (d) | partial — 403 proven, audit-write unverified | `entities/businesses/__tests__/auditLog.test.js` (exists — verify/extend) — assert a `permission_denied` row is written on every 403 |
-| §1.6 AC3 — CSV with 5 invalid `timezone` rows commits the valid ones | (d) | missing — bulk path unmounted | `src/server/__tests__/bulkIntegration.test.js` — e2e through a mounted bulk route |
+| §1.6 AC3 — CSV with 5 invalid `timezone` rows commits the valid ones | (d) | missing — bulk path unmounted | `apps/server/src/__tests__/bulkIntegration.test.js` — e2e through a mounted bulk route |
 | §1.6 AC4 — re-upload with existing `business_code` updates only, no dup | (d) | missing — same unmounted-bulk cause | same `bulkIntegration.test.js` — natural-key upsert case |
-| §1.6 AC5 — excluding `call` blocks the agent from selecting Call | (d) | partial ("N/A to this module; PASS" — enforcement lives in the agent, untested against real SQL data) | `src/server/agent/__tests__/realStoreEnforcement.test.js` — exclude `call` via the real entity module, run through the SQL-backed store, assert no Call plan |
+| §1.6 AC5 — excluding `call` blocks the agent from selecting Call | (d) | partial ("N/A to this module; PASS" — enforcement lives in the agent, untested against real SQL data) | `apps/server/src/agent/__tests__/realStoreEnforcement.test.js` — exclude `call` via the real entity module, run through the SQL-backed store, assert no Call plan |
 | §2.5 AC3 — bulk update with blank `tier` doesn't clear the value | (d) | missing — "N/A for this track" (bulk unmounted) | bulk ME update test through the mounted route (`bulkIntegration.test.js`) |
-| §3.5 AC1 — Product without `unit_of_sale` rejected | (d) | missing — no test-report evidence | `web/src/features/entities/productsActivities/__tests__/ProductsActivitiesPage.test.tsx` (or server-side validation test) |
+| §3.5 AC1 — Product without `unit_of_sale` rejected | (d) | missing — no test-report evidence | `apps/web/src/features/entities/productsActivities/__tests__/ProductsActivitiesPage.test.tsx` (or server-side validation test) |
 | §3.5 AC2 — bulk change of Product/Activity `type` rejected | (d) | missing | bulk products test (`bulkIntegration.test.js`) |
 | §3.5 AC3 — deactivating a Product/Activity with ≥1 active Goal shows a confirmation with count | (d) | partial — backend can return the count; no UI enforces it | `ProductsActivitiesPage.test.tsx` — deactivation with ≥1 dependent goal shows confirm dialog, blocks until confirmed |
 | §3.5 AC4 — deactivated Products don't appear in the select list | (d) | missing | component test on the product/activity select |
@@ -318,11 +318,11 @@ to · current coverage (per the Verify coverage check) · the named test to add.
 | §4.7 AC2 — One-time goal auto-`Expired` day after deadline | (d) | partial — create-time guard passes, runtime transition fails (no scheduler/sweep) | new `entities/goals/__tests__/expireOverdueGoals.test.js` |
 | §4.7 AC3 — bulk `target` change on Active Monthly goal doesn't alter mid-period | (d) | missing — "N/A — no bulk-upload endpoint exists" | bulk goal-update test (`bulkIntegration.test.js`) |
 | §4.7 AC5 — pausing a Goal removes it from the agent's active planning set | (d) | partial — persistence half passes; enforcement untested against real SQL store | extend `realStoreEnforcement.test.js` — pause a goal, assert `dailySweep` enqueues 0 plans |
-| §4.7 AC6 — Goal detail always shows Metric/Target/Unit/Period/Baseline together | (d) | partial — UI exists but doesn't surface all five together | `web/src/features/entities/goals/__tests__/GoalsPage.test.tsx` |
-| §6.7 AC1 — default review queue shows unacknowledged first; ack removes a plan from default | (d) | partial — UI copy claims this; code sets `unacknowledgedOnly:false` | `web/src/features/plans/__tests__/ReviewQueue.test.tsx` — asserts default-mounted queue requests `acknowledged:false` (also needs AC-E2's read route to have data to assert against) |
-| §6.7 AC4 — admin can't submit feedback/read plans beyond own business | (d) / security | missing — `router.js`'s `resolveScopeBusinessId` fix is landed, but no route mounts `agent-feedback` yet to test it against | extend `src/server/agent/__tests__/plansRoutes.test.js` (AC-E2/E3's test) with a feedback-route scoping case |
+| §4.7 AC6 — Goal detail always shows Metric/Target/Unit/Period/Baseline together | (d) | partial — UI exists but doesn't surface all five together | `apps/web/src/features/entities/goals/__tests__/GoalsPage.test.tsx` |
+| §6.7 AC1 — default review queue shows unacknowledged first; ack removes a plan from default | (d) | partial — UI copy claims this; code sets `unacknowledgedOnly:false` | `apps/web/src/features/plans/__tests__/ReviewQueue.test.tsx` — asserts default-mounted queue requests `acknowledged:false` (also needs AC-E2's read route to have data to assert against) |
+| §6.7 AC4 — admin can't submit feedback/read plans beyond own business | (d) / security | missing — `router.js`'s `resolveScopeBusinessId` fix is landed, but no route mounts `agent-feedback` yet to test it against | extend `apps/server/src/agent/__tests__/plansRoutes.test.js` (AC-E2/E3's test) with a feedback-route scoping case |
 | §6.7 AC5 — "Call requires approval" guardrail withholds Call until approved | (d) | missing — no test-report evidence | agent guardrail test against the SQL-backed store (`realStoreEnforcement.test.js`) |
-| §7.5 AC1 — dashboard pre-scoped to own business, can't be changed | (d) / security | missing — enforced client-side only; server-side independent rejection unproven | `web/src/features/dashboard/__tests__/DashboardPage.test.tsx` (client) + a server-side forged-`business_id` rejection test on the dashboard's data route |
+| §7.5 AC1 — dashboard pre-scoped to own business, can't be changed | (d) / security | missing — enforced client-side only; server-side independent rejection unproven | `apps/web/src/features/dashboard/__tests__/DashboardPage.test.tsx` (client) + a server-side forged-`business_id` rejection test on the dashboard's data route |
 | §7.5 AC2 — "Parked" filter never shows a failed plan | (d) | missing — blocked on the Plans read route | `plansRoutes.test.js` — filter assertion once the route exists |
 | §7.5 AC3 — earnings-trend + goal-achievement-rate metrics render | (d) | missing — no test-report evidence | `DashboardPage.test.tsx` with seeded data |
 | §7.5 AC4 — pending-ack count matches the queue length | (d) | missing — directly blocked by the plans-persistence gap | `DashboardPage.test.tsx` — assert count equals `GET /api/v1/agent-plans` queue length, once that route exists |
@@ -385,7 +385,7 @@ against a fresh checkout, using only the seed data from slice (c) — no manual 
    direct navigation to `/dashboard` (or a `GET /api/v1/session`) confirms `actor:null`
    (AC-A6, AC-B4).
 
-**Test to add:** `src/server/agent/__tests__/loopE2E.test.js` (server-level, drives the
+**Test to add:** `apps/server/src/agent/__tests__/loopE2E.test.js` (server-level, drives the
 real HTTP routes end to end with real cookies) plus one manual/E2E pass through the served
 UI per PRD §4(e)'s explicit requirement to verify "by driving the actual served UI... not
 just a unit test with a mocked provider." This is task **T-E2E-01** / **INT-LOOP-04** in

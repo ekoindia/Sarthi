@@ -8,7 +8,7 @@ runs cleanly and produces a real, re-derivable coverage number instead of being 
 Tests added: `tools/__tests__/build-check.test.js`, `tools/__tests__/coverage-check.test.js`
 (12 tests total: 2 integration for build-check, 8 unit + 2 integration for coverage-check).
 Run with `node --test "tools/__tests__/*.test.js"` (not wired into `npm test`, which is
-scoped to `src/server/**` and `migrations/**` — out of this track's file scope to change).
+scoped to `apps/server/src/**` and `db/migrations/**` — out of this track's file scope to change).
 
 Minor in-scope change: `tools/coverage-check.js` now guards its `main()` call with
 `require.main === module` and exports its pure functions (`loadUniverse`, `verdictSpans`,
@@ -19,7 +19,7 @@ Minor in-scope change: `tools/coverage-check.js` now guards its `main()` call wi
 
 | Check | Verdict | Evidence |
 |---|---|---|
-| `node tools/build-check.js` exits 0 and reports every `src/` module reachable from `src/server/index.js` | **PASS** | Live run: `build-check: ok — all server modules load, the app composes, and every src/ module is reachable from the entry`. No `not reachable` lines printed. |
+| `node tools/build-check.js` exits 0 and reports every `src/` module reachable from `apps/server/src/index.js` | **PASS** | Live run: `build-check: ok — all server modules load, the app composes, and every src/ module is reachable from the entry`. No `not reachable` lines printed. |
 | Regression test asserts exit code 0 | **PASS** | `tools/__tests__/build-check.test.js` — "build-check exits 0 (app composes, no orphans found)" |
 | Regression test asserts zero-orphans message present, no orphan-list output | **PASS** | `tools/__tests__/build-check.test.js` — "build-check reports zero unreachable src/ modules" |
 

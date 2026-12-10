@@ -15,7 +15,7 @@ Production is the container `orchestrator-new` (image `repo-orchestrator`), reac
 
 ## Deploy
 
-1. Build the image from the tagged commit: `docker compose build` (slow when the server is busy; it builds the web app inside the image, so `web/src` must be in the tree).
+1. Build the image from the tagged commit: `docker compose build` (slow when the server is busy; it builds the web app inside the image, so `apps/web/src` must be in the tree).
 2. Start the new container: `docker compose up -d orchestrator`. Migrations run on start.
 3. Smoke check: the sign-in page loads, `GET /api/health` answers 200, the dashboard opens, the Watchdog shows no new alarm.
 4. Watch the next scheduled run (cron) end to end.
@@ -28,7 +28,7 @@ Production is the container `orchestrator-new` (image `repo-orchestrator`), reac
 
 ## Senders (cron scripts)
 
-`senders/` is copied to `ORCH_NEW/senders` by `infra/ops/deploy_senders.sh`. That script copies code only and never touches `.env`, state folders or logs. A sender change is tested with `--preview` (reads and prints, sends nothing) before it goes live.
+`apps/senders/jobs/` is copied to `ORCH_NEW/senders` by `infra/ops/deploy_senders.sh`. That script copies code only and never touches `.env`, state folders or logs. A sender change is tested with `--preview` (reads and prints, sends nothing) before it goes live.
 
 ## Claude login for the AI writer
 

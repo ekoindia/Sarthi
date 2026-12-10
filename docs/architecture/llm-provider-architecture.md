@@ -20,7 +20,7 @@ does not contradict:
   The key-storage design here is the app-level realization of that rule for user-entered
   keys (which the vault cannot know ahead of time).
 - [`docs/architecture/capabilities/adapters.md`](capabilities/adapters.md) /
-  [`src/server/adapters.js`](../../src/server/adapters.js) — the existing provider-seam
+  [`apps/server/src/adapters.js`](../../apps/server/src/adapters.js) — the existing provider-seam
   pattern (`PaymentProvider` / `MessageSender`, mock-by-default, one adapter per vendor,
   selected in a factory). **This document reuses that exact pattern** for reasoning.
 
@@ -32,7 +32,7 @@ the fail-loud contract, the real wiring edits, and a three-task split. No change
 > and is not on disk. Model IDs below (`claude-opus-4-8`, `claude-sonnet-5`,
 > `claude-haiku-4-5-20251001`) are taken from the session environment's authoritative
 > model list and match the IDs already pinned in
-> [`src/server/agent/config.js`](../../src/server/agent/config.js). The Anthropic
+> [`apps/server/src/agent/config.js`](../../apps/server/src/agent/config.js). The Anthropic
 > Messages-API shape (`POST /v1/messages`, `anthropic-version: 2023-06-01`, forced
 > `tool_choice`) is the shape the existing
 > [`anthropicComposer.js`](../../src/server/agent/reasoning/anthropicComposer.js) already
@@ -46,9 +46,9 @@ Today the reasoning layer **silently defaults to the deterministic local compose
 only reaches a real model when two env vars are set. Two concrete places encode that
 default:
 
-- [`src/server/agent/config.js:35`](../../src/server/agent/config.js) —
+- [`apps/server/src/agent/config.js:35`](../../apps/server/src/agent/config.js) —
   `reasoningMode: str('AGENT_REASONING_MODE', 'local')` — the default mode is `local`.
-- [`src/server/agent/reasoning/reasoningClient.js:14-24`](../../src/server/agent/reasoning/reasoningClient.js)
+- [`apps/server/src/agent/reasoning/reasoningClient.js:14-24`](../../src/server/agent/reasoning/reasoningClient.js)
   — `useAnthropic = mode === 'anthropic' && config.anthropicApiKey`, and on **any**
   Anthropic failure it "fall[s] through to local" (line 21). So a missing key, a bad key,
   or a network blip all downgrade to faked local prose with no signal to the user.
@@ -69,7 +69,7 @@ engine already speaks (agent-engine §5.1), plus a `configured()` probe and iden
 metadata — so **no caller above the seam changes shape**.
 
 ```ts
-// src/server/agent/reasoning/providers/types.d.ts  (illustrative)
+// apps/server/src/agent/reasoning/providers/types.d.ts  (illustrative)
 
 /** The emit_plan-shaped draft every provider returns (agent-engine §5.1). */
 interface PlanDraft {
@@ -129,7 +129,7 @@ unchanged for every provider.
 
 ## 2. Adapter specs
 
-New directory `src/server/agent/reasoning/providers/`. Each adapter is ~one file, uses
+New directory `apps/server/src/agent/reasoning/providers/`. Each adapter is ~one file, uses
 only Node built-ins (`fetch`, `node:child_process`) — **no new npm dependency**, matching
 the codebase's zero-dep philosophy.
 
@@ -181,7 +181,7 @@ identical to the API adapters.
 ### 2.4 `providers/offline.js` — Offline / deterministic (test)
 
 A thin wrapper over the existing
-[`localComposer.js`](../../src/server/agent/reasoning/localComposer.js) — **unchanged logic**,
+[`localComposer.js`](../../apps/server/src/agent/reasoning/localComposer.js) — **unchanged logic**,
 just wrapped in the `LlmProvider` shape.
 
 | Aspect | Spec |
@@ -198,7 +198,7 @@ fallback for another provider's failure.
 
 ## 3. Provider registry + selection resolution
 
-New `src/server/agent/reasoning/providers/index.js`:
+New `apps/server/src/agent/reasoning/providers/index.js`:
 
 ```js
 // getProvider(settings, secrets, config) -> LlmProvider   (pure factory, adapters.js style)
@@ -235,7 +235,7 @@ secret, using only `node:crypto`.** Rationale, decisively:
 
 ### 4.1 Mechanism
 
-New module `src/server/secrets.js`:
+New module `apps/server/src/secrets.js`:
 
 ```
 Master key:   APP_SECRET (new env var, Factory-vault-provisioned; dev fallback =
@@ -275,7 +275,7 @@ secrets.delete(key)               // remove a stored key
 The **selection** (`providerId`) and the **OpenRouter model** are configuration, not
 secrets, and must be auditable — store them in SQLite via a new tiny table.
 
-`migrations/0005_app_settings.sql`:
+`db/migrations/0005_app_settings.sql`:
 
 ```sql
 CREATE TABLE IF NOT EXISTS app_setting (
@@ -286,7 +286,7 @@ CREATE TABLE IF NOT EXISTS app_setting (
 );
 ```
 
-Read/written through a small `src/server/settings.js` helper (`get(key)`, `set(key,value,
+Read/written through a small `apps/server/src/settings.js` helper (`get(key)`, `set(key,value,
 actor)`), following the config-module discipline. `llm.provider` defaults to **unset**
 (NULL) — there is deliberately **no default provider**, which is what makes the fail-loud
 path (§7) the initial state until the user chooses one.
@@ -296,7 +296,7 @@ path (§7) the initial state until the user chooses one.
 ## 6. Settings UI spec
 
 A new **"Settings"** tab in the existing vanilla-JS shell
-([`src/server/public/app.js`](../../src/server/public/app.js)), operator-only.
+([`apps/server/src/public/app.js`](../../src/server/public/app.js)), operator-only.
 
 ### 6.1 Placement & access
 
@@ -388,8 +388,8 @@ seed** (if `AGENT_REASONING_MODE=anthropic` and a key exists, one-time seed
 
 | File:line | Today | Change |
 |---|---|---|
-| [`src/server/agent/config.js:35`](../../src/server/agent/config.js) | `reasoningMode: str('AGENT_REASONING_MODE','local')` | no longer the selector; keep only as optional migration seed (§7). Add `appSecret` read for the secret store. |
-| [`src/server/agent/reasoning/reasoningClient.js:13-24`](../../src/server/agent/reasoning/reasoningClient.js) | `useAnthropic = mode==='anthropic' && config.anthropicApiKey`; on failure "fall through to local" | replace with registry resolution (§3) + fail-loud rules (§7). Delete the local fallback. Keep the validate/repair loop (`:27-49`) as-is. |
+| [`apps/server/src/agent/config.js:35`](../../apps/server/src/agent/config.js) | `reasoningMode: str('AGENT_REASONING_MODE','local')` | no longer the selector; keep only as optional migration seed (§7). Add `appSecret` read for the secret store. |
+| [`apps/server/src/agent/reasoning/reasoningClient.js:13-24`](../../src/server/agent/reasoning/reasoningClient.js) | `useAnthropic = mode==='anthropic' && config.anthropicApiKey`; on failure "fall through to local" | replace with registry resolution (§3) + fail-loud rules (§7). Delete the local fallback. Keep the validate/repair loop (`:27-49`) as-is. |
 
 ### 8.2 Where the selection must be threaded in
 
@@ -398,24 +398,24 @@ localized to construction:
 
 | File:line | Edit |
 |---|---|
-| [`src/server/agent/engine.js:22`](../../src/server/agent/engine.js) | `this.reasoningClient = opts.reasoningClient \|\| createReasoningClient(deps)` — pass `{ settings, secrets, config }` so the client resolves the selected provider. |
-| [`src/server/agent/planner.js:29`](../../src/server/agent/planner.js) | same: `createReasoningClient(deps)` when none injected. |
-| [`src/server/agent/router.js:80-141`](../../src/server/agent/router.js) | `createAgentHandler(db)` builds `deps = { settings: settingsFor(db), secrets, config }` once and passes it into `new AgentEngine({ store, reasoningClient: createReasoningClient(deps) })` / `planGoal`. Surface `provider_not_configured` as a **409** with `{ error:{ code:'provider_not_configured', message:'Connect an LLM provider in Settings' } }` so the UI can render the banner. |
-| [`src/server/app.js:86-147`](../../src/server/app.js) | add the `GET/PUT/DELETE/POST /api/v1/settings/llm*` routes (§6.3), operator-guarded, before the 404. |
-| [`src/server/public/app.js:110`,`:319`](../../src/server/public/app.js) | add the Settings tab + `renderSettings()` (§6). |
+| [`apps/server/src/agent/engine.js:22`](../../apps/server/src/agent/engine.js) | `this.reasoningClient = opts.reasoningClient \|\| createReasoningClient(deps)` — pass `{ settings, secrets, config }` so the client resolves the selected provider. |
+| [`apps/server/src/agent/planner.js:29`](../../apps/server/src/agent/planner.js) | same: `createReasoningClient(deps)` when none injected. |
+| [`apps/server/src/agent/router.js:80-141`](../../apps/server/src/agent/router.js) | `createAgentHandler(db)` builds `deps = { settings: settingsFor(db), secrets, config }` once and passes it into `new AgentEngine({ store, reasoningClient: createReasoningClient(deps) })` / `planGoal`. Surface `provider_not_configured` as a **409** with `{ error:{ code:'provider_not_configured', message:'Connect an LLM provider in Settings' } }` so the UI can render the banner. |
+| [`apps/server/src/app.js:86-147`](../../apps/server/src/app.js) | add the `GET/PUT/DELETE/POST /api/v1/settings/llm*` routes (§6.3), operator-guarded, before the 404. |
+| [`apps/server/src/public/app.js:110`,`:319`](../../src/server/public/app.js) | add the Settings tab + `renderSettings()` (§6). |
 
 ### 8.3 New files
 
 ```
-src/server/secrets.js                              # AES-256-GCM store (§4)
-src/server/settings.js                             # app_setting read/write (§5)
-migrations/0005_app_settings.sql                   # app_setting table (§5)
-src/server/agent/reasoning/providers/types.d.ts    # interface (§1)
-src/server/agent/reasoning/providers/index.js      # registry/factory (§3)
-src/server/agent/reasoning/providers/anthropic.js  # (§2.1, refactor of anthropicComposer)
-src/server/agent/reasoning/providers/openrouter.js # (§2.2)
-src/server/agent/reasoning/providers/claudeCli.js  # (§2.3)
-src/server/agent/reasoning/providers/offline.js    # (§2.4, wraps localComposer)
+apps/server/src/secrets.js                              # AES-256-GCM store (§4)
+apps/server/src/settings.js                             # app_setting read/write (§5)
+db/migrations/0005_app_settings.sql                   # app_setting table (§5)
+apps/server/src/agent/reasoning/providers/types.d.ts    # interface (§1)
+apps/server/src/agent/reasoning/providers/index.js      # registry/factory (§3)
+apps/server/src/agent/reasoning/providers/anthropic.js  # (§2.1, refactor of anthropicComposer)
+apps/server/src/agent/reasoning/providers/openrouter.js # (§2.2)
+apps/server/src/agent/reasoning/providers/claudeCli.js  # (§2.3)
+apps/server/src/agent/reasoning/providers/offline.js    # (§2.4, wraps localComposer)
 ```
 
 `.env.example`: add `APP_SECRET=` (blank, vault-provisioned) and a comment that LLM
@@ -429,9 +429,9 @@ Ordered so each stands alone, compiles, and has its own tests. Sized to finish i
 subscription session.
 
 ### Task (a) — Settings UI + secure key storage
-*Files:* `src/server/secrets.js`, `src/server/settings.js`,
-`migrations/0005_app_settings.sql`, settings routes in `src/server/app.js`, Settings tab in
-`src/server/public/app.js`, `.env.example`, `.gitignore` (+`data/secrets.enc`).
+*Files:* `apps/server/src/secrets.js`, `apps/server/src/settings.js`,
+`db/migrations/0005_app_settings.sql`, settings routes in `apps/server/src/app.js`, Settings tab in
+`apps/server/src/public/app.js`, `.env.example`, `.gitignore` (+`data/secrets.enc`).
 *Deliverable:* operator can select a provider and save/clear keys; keys are AES-GCM
 encrypted at rest and never returned to the client; selection persists in `app_setting`.
 *Tests:* unit — `secrets.set/get/has/delete` round-trips and that `get` output never
@@ -451,7 +451,7 @@ response to a valid `PlanDraft`; failure **throws** (never returns a local resul
 commits green alongside the unchanged engine.
 
 ### Task (c) — Wire reasoning to the selected provider (fail-loud)
-*Files:* `src/server/agent/reasoning/reasoningClient.js` (resolution + fail-loud, delete
+*Files:* `apps/server/src/agent/reasoning/reasoningClient.js` (resolution + fail-loud, delete
 local fallback), `config.js` (drop the selector role, add migration seed), `engine.js` /
 `planner.js` / `router.js` (thread `deps`), the `provider_not_configured` 409 + UI banner.
 *Deliverable:* all agent reasoning runs through the Settings-selected provider; `offline`
@@ -484,10 +484,10 @@ is the commit the Verify-gate re-verify checks.
 - **Proven:** Read the relevant existing docs and code before writing —
   `docs/architecture/agent-engine-architecture.md` (full), `docs/architecture/capabilities/config.md`,
   `docs/architecture/capabilities/storage.md`, and the actual reasoning/wiring source
-  (`src/server/agent/reasoning/{reasoningClient,anthropicComposer,localComposer}.js`,
+  (`apps/server/src/agent/reasoning/{reasoningClient,anthropicComposer,localComposer}.js`,
   `agent/config.js`, `agent/engine.js`, `agent/planner.js`, `agent/router.js`,
-  `agent/index.js`, `src/server/{app,config,adapters,auth,index}.js`,
-  `src/server/public/app.js`, `.env.example`, `package.json`, `.gitignore`). Located the
+  `agent/index.js`, `apps/server/src/{app,config,adapters,auth,index}.js`,
+  `apps/server/src/public/app.js`, `.env.example`, `package.json`, `.gitignore`). Located the
   silent-default at `agent/config.js:35` and `reasoningClient.js:14-24` and confirmed the
   engine/planner already accept an injected `reasoningClient`, so the wiring change is
   localized. Authored `docs/architecture/llm-provider-architecture.md` covering the interface, four

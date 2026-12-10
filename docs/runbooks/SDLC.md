@@ -7,10 +7,10 @@ One page, the same for every change, big or small. If a step is skipped, the cha
 | What | Where |
 |---|---|
 | This repository (the only source of truth) | `/home/shumit/ORCH_NEW/tara1` (git, branch `main`) |
-| Server code | `src/server/<feature>/` (one folder per feature) |
-| Web app | `web/src/features/<feature>/` |
-| Database changes | `migrations/` (numbered, forward-only) |
-| Senders (WhatsApp, email, leader report, inbox) | `senders/` (code only; their `.env` and state stay on the rack) |
+| Server code | `apps/server/src/<feature>/` (one folder per feature) |
+| Web app | `apps/web/src/features/<feature>/` |
+| Database changes | `db/migrations/` (numbered, forward-only) |
+| Senders (WhatsApp, email, leader report, inbox) | `apps/senders/jobs/` (code only; their `.env` and state stay on the rack) |
 | Rack scripts (backup, snapshots, crontab copy) | `ops/` |
 | Everything we decided, and why | `docs/` (decisions in `docs/adr/`) |
 | Old experiments kept for reference only | `legacy/` (nothing runs from here) |

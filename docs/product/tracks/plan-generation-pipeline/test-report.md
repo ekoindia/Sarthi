@@ -1,17 +1,17 @@
 # Test report — Context-Grounded Plan Generation Pipeline
 
 **Scope tested:** the backend-only commit `0564ecb` (Completeness gate, cited rationale,
-context-refresh job) inside `src/server/agent/`. Acceptance criteria are the numbered ACs in
+context-refresh job) inside `apps/server/src/agent/`. Acceptance criteria are the numbered ACs in
 `docs/product/changes/ACCEPTANCE-CHANGE.md`. Unit/integration tests only — this worktree is isolated and has
 no running server, so no browser/e2e tests were written or run.
 
-**New test file:** `src/server/agent/__tests__/contextGrounding.test.js` (26 tests, all
+**New test file:** `apps/server/src/agent/__tests__/contextGrounding.test.js` (26 tests, all
 passing). Uses the existing `InMemoryDataStore` + fixture-builder pattern already established
 by `acceptance.test.js` / `gate.test.js` — no new test infrastructure.
 
 **Test run:**
 ```
-node --test "src/server/**/*.test.js" "migrations/**/*.test.js"
+node --test "apps/server/src/**/*.test.js" "db/migrations/**/*.test.js"
 # 697 tests, 696 pass, 1 fail (pre-existing, unrelated — see "Out-of-scope finding" below)
 ```
 
@@ -19,7 +19,7 @@ node --test "src/server/**/*.test.js" "migrations/**/*.test.js"
 
 | AC | Result | Evidence |
 |---|---|---|
-| AC1.1 (cadence off by default, UI) | **Not tested** | UI-only; Settings screen doesn't exist in this commit (`web/` untouched). `config.js` confirms `contextRefresh.cadence` defaults `'off'` and `contextRefreshJob.isDue` returns `false` for `'off'` (exercised by AC1.2 test). |
+| AC1.1 (cadence off by default, UI) | **Not tested** | UI-only; Settings screen doesn't exist in this commit (`apps/web/` untouched). `config.js` confirms `contextRefresh.cadence` defaults `'off'` and `contextRefreshJob.isDue` returns `false` for `'off'` (exercised by AC1.2 test). |
 | AC1.2 | **PASS** | `isDue`/`nextRunAt` pure cadence math: off never schedules; a daily 03:00 cadence computes a future run, is not due before it and due at/after it, and the following run advances by exactly one day. |
 | AC1.3 | **PASS** | `AgentEngine#refreshContext` on 2 active partners → run `succeeded`, `refreshed_count=2`, both partners get a populated, timestamped snapshot. |
 | AC1.4 | **PASS** | 6 sequential runs → `listContextRefreshRuns({limit:5})` returns exactly 5, each carrying refreshed/unchanged counts. |
@@ -53,7 +53,7 @@ node --test "src/server/**/*.test.js" "migrations/**/*.test.js"
 | AC3.2 | **PASS** | A near-empty profile under `block` → `decision: 'failed'`, `withheldReason: 'context_incomplete'`, `nudge: null`, `context_incomplete: true`. |
 | AC3.3 | **PASS** | Same near-empty profile under `generic` → proceeds, `is_generic_fallback: true`, zero citations, rationale labelled generic. |
 | AC3.4 | **PASS** | 7/8 fields present but no consented contactable channel → `hard_missing` includes `contactable_channel` and the plan is blocked despite the high count. |
-| AC3.5 (Plans/Dashboard filter UI) | **Not tested — see gap below** | Dashboard/Plans-list filtering is UI-only; no `web/` surface exists yet for the new `blocked`/`generic` slices in this commit. |
+| AC3.5 (Plans/Dashboard filter UI) | **Not tested — see gap below** | Dashboard/Plans-list filtering is UI-only; no `apps/web/` surface exists yet for the new `blocked`/`generic` slices in this commit. |
 | AC3.6 (Entities meter UI) | **Not tested — see gap below** | Same — Entities-row rendering is UI-only, not part of this backend commit. |
 | AC3.7 (Dashboard KPI UI) | **Not tested — see gap below** | Same — Dashboard KPI tiles are UI-only. |
 | AC3.8 | **PASS** | Fixing a blocked partner's profile + adding a progress reading, then re-planning the next cycle, proceeds normally and grounded — no separate unblock call needed. |
@@ -80,11 +80,11 @@ flagging it here instead so it's tracked before Phase 1 pilot sign-off (§6.3 of
 ## Out-of-scope finding (discovered incidentally, not part of this track)
 
 Running the full suite surfaced one pre-existing, unrelated failure:
-`src/server/entities/achievements/__tests__/controller.test.js` — "AC3: a value lower than a
+`apps/server/src/entities/achievements/__tests__/controller.test.js` — "AC3: a value lower than a
 later-dated record surfaces a non-blocking warning" (expects HTTP 201, gets 200). Confirmed
 this fails in isolation on the unmodified tree (no file in this track touches
-`src/server/entities/achievements/`), so it predates and is unrelated to the context-grounding
-work. Left unfixed — outside this track's write scope (`src/server/agent/`) and outside the
+`apps/server/src/entities/achievements/`), so it predates and is unrelated to the context-grounding
+work. Left unfixed — outside this track's write scope (`apps/server/src/agent/`) and outside the
 Completeness gate / rationale-grounded plan generation scope of this test pass.
 
 ---
@@ -92,22 +92,22 @@ Completeness gate / rationale-grounded plan generation scope of this test pass.
 **STATUS**
 
 **Proven:** 26 new unit/integration tests written and run against the real
-`src/server/agent/` domain/engine/planner code (`node --test`), covering AC1.2–AC1.13 (except
+`apps/server/src/agent/` domain/engine/planner code (`node --test`), covering AC1.2–AC1.13 (except
 the UI half of AC1.1/AC1.5), AC2.1/AC2.3–AC2.8, and AC3.1–AC3.4/AC3.8/AC3.10–AC3.12 — all 26
 PASS. Full existing agent+migration suite re-run: 696/697 pass, the one failure is
 pre-existing and unrelated (see above). No test was weakened, skipped, or deleted to force a
 pass.
 
 **Unproven:** AC1.1 and AC1.5's UI-visible half, AC2.2, AC3.5, AC3.6, AC3.7 — all UI-rendering
-criteria with no corresponding `web/` change in this commit yet, so no DOM exists to drive an
+criteria with no corresponding `apps/web/` change in this commit yet, so no DOM exists to drive an
 e2e test against; not run, not faked. No server was started and no browser/e2e test was
 executed in this environment, per the run's explicit constraint. AC3.13 is a process/communication
 criterion, not a code behavior.
 
 **Open questions:** AC3.9 (one-time generic-plan override) has no implementation anywhere in
-`src/server/agent/` — is this deferred to a later phase, or a gap that should block Phase 1
+`apps/server/src/agent/` — is this deferred to a later phase, or a gap that should block Phase 1
 pilot sign-off per `ACCEPTANCE-CHANGE.md` §6.3? When the Plans/Entities/Dashboard UI track
 lands and wires `grounded_in`/`is_generic_fallback`/`context_completeness`/freshness badges
-into `web/src/features/plans` and `web/src/features/dashboard`, the UI-only ACs above (AC1.1,
+into `apps/web/src/features/plans` and `apps/web/src/features/dashboard`, the UI-only ACs above (AC1.1,
 AC1.5, AC2.2, AC3.5, AC3.6, AC3.7) need real Playwright specs against that UI — none exist yet
 because there is nothing to select against.

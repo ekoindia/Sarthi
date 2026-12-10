@@ -23,7 +23,7 @@ function loadEnvFile() {
 
 function main() {
   loadEnvFile();
-  const { getDb } = require(path.join(ROOT, 'src', 'server', 'db.js'));
+  const { getDb } = require(path.join(ROOT, 'apps', 'server', 'src', 'db.js'));
   const { seedSampleData } = require(path.join(__dirname, 'lib', 'seedData.js'));
 
   const db = getDb();

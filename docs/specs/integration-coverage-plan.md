@@ -29,7 +29,7 @@ The backend already enforces tenancy correctly and fails closed
 auth flow; the seed already specifies real data. The app is not working end-to-end for
 **three** integration reasons, each owned by a section below:
 
-1. **The shell never asks who is logged in.** `web/src/app/session.ts:34` hard-codes an
+1. **The shell never asks who is logged in.** `apps/web/src/app/session.ts:34` hard-codes an
    operator; `GET /api/v1/session` is never called. → §1.
 2. **Produced agent plans are thrown away.** `agent/router.js` plans into a per-request
    in-memory store and discards it; the Plans UI reads a route that **no server mounts**.
@@ -50,16 +50,16 @@ a working sign-out — exactly the four states the login prototype draws.
 
 | Fact | Evidence |
 |---|---|
-| `useShellSession()` returns a module-level `DEFAULT_SESSION` (`role:'operator'`), never fetches | `web/src/app/session.ts:26-36` |
-| `AppShell` calls `useShellSession()` once and renders synchronously; no login route, no sign-out | `web/src/app/AppShell.tsx:27,32-50` |
-| The three pure adapters (`toEntitiesSession`/`toSettingsViewer`/`toPlansViewer`) already reshape the session per feature | `web/src/app/session.ts:39-56` |
-| Feature API clients already send `credentials:'include'` (cookies flow) and hit `/api/v1` same-origin | `web/src/features/plans/api.ts:25,44` |
+| `useShellSession()` returns a module-level `DEFAULT_SESSION` (`role:'operator'`), never fetches | `apps/web/src/app/session.ts:26-36` |
+| `AppShell` calls `useShellSession()` once and renders synchronously; no login route, no sign-out | `apps/web/src/app/AppShell.tsx:27,32-50` |
+| The three pure adapters (`toEntitiesSession`/`toSettingsViewer`/`toPlansViewer`) already reshape the session per feature | `apps/web/src/app/session.ts:39-56` |
+| Feature API clients already send `credentials:'include'` (cookies flow) and hit `/api/v1` same-origin | `apps/web/src/features/plans/api.ts:25,44` |
 | The full flow (login → redirect → signed-in shell → sign-out confirm) is drawn and annotated with the exact endpoints | `prototype/login.html` (screens 1–3 + sign-out dialog) |
 
 ### 1.2 The wiring (three moves, reusing the prototype verbatim)
 
 The prototype is the spec for markup/behavior; these tasks port its four screens into the
-React shell. **No feature code under `web/src/features/**` changes** — the adapters and the
+React shell. **No feature code under `apps/web/src/features/**` changes** — the adapters and the
 mounted feature Apps stay exactly as they are (the PRD's explicit non-goal).
 
 1. **`useShellSession()` becomes a real hook** (`session.ts`). It holds
@@ -84,7 +84,7 @@ mounted feature Apps stay exactly as they are (the PRD's explicit non-goal).
      sidebar (`.side-signout`) and the topbar user menu (`.upop-signout`); port at least the
      header one. Sign-out posts `POST /api/v1/logout`, then sets `status:'anon'` → login.
 
-3. **`LoginPage`** (new `web/src/app/LoginPage.tsx`) is a direct port of the prototype's
+3. **`LoginPage`** (new `apps/web/src/app/LoginPage.tsx`) is a direct port of the prototype's
    login form: email + password fields (`data-testid` `login-email`/`login-password`/
    `login-submit`), posts `POST /api/v1/login {email,password}`, on `200` stores the actor
    and calls `onSuccess` (the shell flips to `authed` and navigates to `/dashboard`), on
@@ -121,8 +121,8 @@ plans a goal → the plan shows up in the Plans UI → today's `.md` export incl
 |---|---|---|
 | **Provider selected in Settings** persists to `app_setting` key `llm.provider`; keys in the encrypted secret store; threaded into the agent as `reasoningDeps={settings,secrets}`; **fails loud** ("Connect an LLM provider in Settings") when unconfigured, never silently downgrades | ✅ wired | `agent/config.js:8-18`, `app.js:97`, `agent/router.js:114-124` |
 | **Admin triggers a plan** → `POST /api/v1/agent/plan {goalId}` scopes via `resolveScopeBusinessId`, hydrates the business's real SQL rows, runs the real planner through the selected provider, returns the `AgentPlan` | ✅ wired | `agent/router.js:141-152`, `hydrateStore` at `router.js:61-93` |
-| **…the produced plan is persisted** so it can be read back | ❌ **BROKEN** | `hydrateStore` builds a **fresh `InMemoryDataStore` per request** (`router.js:62`) and the response returns the plan object but **nothing writes it to the SQL `agent_plan` table** — which *does* exist (`migrations/0002_entities_goals.sql:209`). The store's own doc says produced plans "are NOT persisted here" (`agent/ports/dataStore.js:14`). The plan dies with the request. |
-| **Plan appears in the Plans UI** — `PlansApp`/`ReviewQueue` fetch `GET /api/v1/agent-plans`, `/agent-plans/:id`, `/agent-plans/:id/acknowledge`, `/agent-feedback` | ❌ **BROKEN** | The client calls these (`web/src/features/plans/api.ts:112-136,172`), but **no server route mounts `agent-plans` or `agent-feedback`** — `grep -rn agent-plans src/server` (non-test) returns nothing. The Plans UI has no backend to read from. |
+| **…the produced plan is persisted** so it can be read back | ❌ **BROKEN** | `hydrateStore` builds a **fresh `InMemoryDataStore` per request** (`router.js:62`) and the response returns the plan object but **nothing writes it to the SQL `agent_plan` table** — which *does* exist (`db/migrations/0002_entities_goals.sql:209`). The store's own doc says produced plans "are NOT persisted here" (`agent/ports/dataStore.js:14`). The plan dies with the request. |
+| **Plan appears in the Plans UI** — `PlansApp`/`ReviewQueue` fetch `GET /api/v1/agent-plans`, `/agent-plans/:id`, `/agent-plans/:id/acknowledge`, `/agent-feedback` | ❌ **BROKEN** | The client calls these (`apps/web/src/features/plans/api.ts:112-136,172`), but **no server route mounts `agent-plans` or `agent-feedback`** — `grep -rn agent-plans src/server` (non-test) returns nothing. The Plans UI has no backend to read from. |
 | **Daily `.md` export** — `GET /api/v1/agent/daily-export` runs a sweep then renders `daily-plan.v1` | ⚠️ works **standalone**, but re-plans on every call instead of reading persisted plans | `agent/router.js:170-183` (calls `engine.dailySweep(planDate)` inline, then renders) |
 
 ### 2.2 The one broken link, stated precisely
@@ -247,7 +247,7 @@ external service:
   fix touches only local SQLite tables that already exist; it adds **no** external
   dependency and does **not** reintroduce a silent `localComposer` fallback.
 - **Persistence** is the same local SQLite + numbered-migration runner everything else uses;
-  §2 writes to tables already created in `migrations/0002` — no new schema mechanism, no
+  §2 writes to tables already created in `db/migrations/0002` — no new schema mechanism, no
   external store.
 - **Bulk/payments/messaging** stay behind their local capability-pack seams (mock/outbox);
   INT-COV-11 mounts the existing local `bulk/` module, importing no provider SDK.
@@ -269,18 +269,18 @@ by their own docs and are **not** re-specified here — they appear only as `dep
 
 | Task | Does | Files | dependsOn |
 |---|---|---|---|
-| **INT-FE-01** (T-LOGIN-UI-02) | Rewrite `useShellSession()` to fetch `GET /api/v1/session`; loading/authed/anon states; **delete `DEFAULT_SESSION` from the shipped path** (no silent fallback) | `web/src/app/session.ts`, `web/src/app/__tests__/session.test.ts` | T-AUTH-03 |
-| **INT-FE-02** (T-LOGIN-UI-01) | `LoginPage` ported from `prototype/login.html` screen 1; posts `/api/v1/login`; inline 401 error; `onSuccess` | new `web/src/app/LoginPage.tsx` (+css), test | T-AUTH-02 (mock in test) |
-| **INT-FE-03** (T-LOGIN-UI-03) | AppShell guard (loading→boot, anon→login, authed→routes) + visible **sign-out** posting `/api/v1/logout`; deep-link redirect | `web/src/app/AppShell.tsx`, `web/src/main.tsx`, tests | INT-FE-01, INT-FE-02 |
+| **INT-FE-01** (T-LOGIN-UI-02) | Rewrite `useShellSession()` to fetch `GET /api/v1/session`; loading/authed/anon states; **delete `DEFAULT_SESSION` from the shipped path** (no silent fallback) | `apps/web/src/app/session.ts`, `apps/web/src/app/__tests__/session.test.ts` | T-AUTH-03 |
+| **INT-FE-02** (T-LOGIN-UI-01) | `LoginPage` ported from `prototype/login.html` screen 1; posts `/api/v1/login`; inline 401 error; `onSuccess` | new `apps/web/src/app/LoginPage.tsx` (+css), test | T-AUTH-02 (mock in test) |
+| **INT-FE-03** (T-LOGIN-UI-03) | AppShell guard (loading→boot, anon→login, authed→routes) + visible **sign-out** posting `/api/v1/logout`; deep-link redirect | `apps/web/src/app/AppShell.tsx`, `apps/web/src/main.tsx`, tests | INT-FE-01, INT-FE-02 |
 
 ### 5.2 End-to-end agent loop
 
 | Task | Does | Files | dependsOn |
 |---|---|---|---|
-| **INT-LOOP-01** | SQL-backed DataStore adapter implementing `ports/dataStore.js`; persists plans/nudges/feedback to the **existing** `agent_plan`/`nudge`/`agent_feedback` tables; `hydrateStore` uses it, still one-business-scoped | new `src/server/agent/ports/sqlDataStore.js`, wire in `agent/router.js`, test | — (tables already exist) |
-| **INT-LOOP-02** | Mount `GET /agent-plans`, `GET /agent-plans/:id`, `POST /agent-plans/:id/acknowledge`, `GET/POST /agent-feedback` — scoped via `resolveScopeBusinessId`; the routes the Plans UI already calls | `src/server/app.js` (+ a small `agent/plansRouter.js`), test | INT-LOOP-01 |
-| **INT-LOOP-03** | Point `daily-export` at persisted plans instead of inline re-plan; `daily-plan.v1` unchanged | `src/server/agent/router.js`, `agent/export/*`, test | INT-LOOP-01 |
-| **INT-SEC-01** (T-SEC-01) | Tenancy proof through the **real login** cookie: operator/admin cannot read another business's plans/feedback/export | new `src/server/__tests__/loginTenancy.test.js` | T-AUTH-02, INT-LOOP-02 |
+| **INT-LOOP-01** | SQL-backed DataStore adapter implementing `ports/dataStore.js`; persists plans/nudges/feedback to the **existing** `agent_plan`/`nudge`/`agent_feedback` tables; `hydrateStore` uses it, still one-business-scoped | new `apps/server/src/agent/ports/sqlDataStore.js`, wire in `agent/router.js`, test | — (tables already exist) |
+| **INT-LOOP-02** | Mount `GET /agent-plans`, `GET /agent-plans/:id`, `POST /agent-plans/:id/acknowledge`, `GET/POST /agent-feedback` — scoped via `resolveScopeBusinessId`; the routes the Plans UI already calls | `apps/server/src/app.js` (+ a small `agent/plansRouter.js`), test | INT-LOOP-01 |
+| **INT-LOOP-03** | Point `daily-export` at persisted plans instead of inline re-plan; `daily-plan.v1` unchanged | `apps/server/src/agent/router.js`, `agent/export/*`, test | INT-LOOP-01 |
+| **INT-SEC-01** (T-SEC-01) | Tenancy proof through the **real login** cookie: operator/admin cannot read another business's plans/feedback/export | new `apps/server/src/__tests__/loginTenancy.test.js` | T-AUTH-02, INT-LOOP-02 |
 | **INT-LOOP-04** (T-E2E-01) | **Verify** the whole chain on the served app: provider set → admin plans a seeded goal → plan in Plans UI (scoped) → in today's `.md`; and the fail-loud path with no provider | verification; targeted fixes only | INT-FE-03, INT-LOOP-02/03, T-SEED-01, INT-SEC-01 |
 
 ### 5.3 Coverage closures (independent unless noted)
@@ -334,14 +334,14 @@ touch none of the auth/loop code and can run any time in parallel.
   `docs/product/task-breakdown-goal-based-agents.md`, and `prototype/login.html`. Ran
   `node tools/coverage-check.js` and used its **live** output (50 criteria; 27 covered,
   10 evaluated-non-pass, 13 not-evaluated) as §3's source — not a prior quote. Directly read
-  and cited the current code behind every claim: `web/src/app/session.ts:26-36`
-  (hard-coded `DEFAULT_SESSION`, never fetches), `web/src/app/AppShell.tsx:27-98` (no login
-  route / no sign-out), `web/src/features/plans/api.ts:112-172` (UI calls
-  `/agent-plans*` + `/agent-feedback`), `src/server/agent/router.js` (`resolveScopeBusinessId`,
+  and cited the current code behind every claim: `apps/web/src/app/session.ts:26-36`
+  (hard-coded `DEFAULT_SESSION`, never fetches), `apps/web/src/app/AppShell.tsx:27-98` (no login
+  route / no sign-out), `apps/web/src/features/plans/api.ts:112-172` (UI calls
+  `/agent-plans*` + `/agent-feedback`), `apps/server/src/agent/router.js` (`resolveScopeBusinessId`,
   `hydrateStore` builds a per-request `InMemoryDataStore`, `/agent/plan|sweep|daily-export`
-  handlers), `src/server/agent/ports/dataStore.js:7-14` (plans "NOT persisted here"),
-  `migrations/0002_entities_goals.sql:209` (the `agent_plan` table already exists),
-  `src/server/agent/config.js:8-18` + `src/server/app.js:97` (provider selection threaded,
+  handlers), `apps/server/src/agent/ports/dataStore.js:7-14` (plans "NOT persisted here"),
+  `db/migrations/0002_entities_goals.sql:209` (the `agent_plan` table already exists),
+  `apps/server/src/agent/config.js:8-18` + `apps/server/src/app.js:97` (provider selection threaded,
   fail-loud). Confirmed by grep that **no** `agent-plans`/`agent-feedback` route is mounted
   in `src/server` (non-test) — the §2 broken link.
 - **Unproven:** This is a planning document only — no code was written, no migration
@@ -350,7 +350,7 @@ touch none of the auth/loop code and can run any time in parallel.
   13 not-evaluated") is an architectural inference from the trace verdicts and the
   UI→route dependency, not a re-run of the gate after a fix. Whether persisting plans
   surfaces any latent constraint in the `agent_plan` unique index
-  (`ux_agent_plan_current_per_goal`, `migrations/0002:234`) was not exercised — INT-LOOP-01's
+  (`ux_agent_plan_current_per_goal`, `db/migrations/0002:234`) was not exercised — INT-LOOP-01's
   builder must confirm the supersede-not-overwrite write path against it.
 - **Open questions:** (1) Should the daily `.md` export render *acknowledged* plans only, or
   all current plans for the day? INT-LOOP-03 needs a product call (default: all current

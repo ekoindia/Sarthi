@@ -19,7 +19,7 @@ triggering, and topology.
 **Scope note:** Architecture only — no endpoint-by-endpoint API design, no screen layout,
 no schema (that is [`docs/architecture/data-architecture.md`](data-architecture.md)). Code shown is
 **illustrative interface shape**, not an implementation. All schema lives in numbered
-`migrations/` per the database capability pack; all config through the `config` module per
+`db/migrations/` per the database capability pack; all config through the `config` module per
 the config pack (§9).
 
 ---
@@ -527,7 +527,7 @@ every heavier piece (worker, Postgres, replica, broker) is introduced only on a 
 | Runtime | **Node.js + TypeScript** | Matches the capability packs verbatim (`better-sqlite3`, the migration runner, the config module, the outbox/adapters seam, Playwright e2e are all TS) — choosing anything else would mean re-inventing vetted building blocks the brief forbids reinventing. |
 | HTTP | **Express or Fastify** (single app) | Serves the API and the built SPA from one process; middleware is the natural home for S1 (session→`business_id`, role matrix). |
 | Database | **SQLite via `better-sqlite3`, WAL** | Mandated by `docs/architecture/capabilities/database.md`; a good fit for pilot write volumes (daily planning + periodic bulk upload, not high-frequency OLTP). Synchronous API pairs cleanly with the single-writer, transaction-per-row import design. Portable schema → Postgres on a §10 trigger. |
-| Schema | **Numbered migrations in `migrations/`**, applied by `getDb()` on boot | Capability-pack rule: **all** DDL in numbered files, never in app code; add a new file to change schema, never edit an applied one. Prevents schema drift. |
+| Schema | **Numbered migrations in `db/migrations/`**, applied by `getDb()` on boot | Capability-pack rule: **all** DDL in numbered files, never in app code; add a new file to change schema, never edit an applied one. Prevents schema drift. |
 | Config/secrets | **Single `config` module**; secrets via env from Factory vault; sessions signed with `SESSION_SECRET` | Capability-pack rule: no scattered `process.env`, no committed secrets; document every var in `.env.example`. |
 | File storage | **Local disk** `data/uploads/` (staged CSVs) and `data/exports/` (`.md`) | Local-storage pack: server-generated `randomUUID` filenames for uploads, size cap, `path.basename` + inside-dir check on retrieval (traversal-safe). Exports are append-only artifacts. |
 | Hand-off / notifications | **Outbox + `MessageSender`-style adapter seam** | Messaging pack: **this platform does not send partner messages** — the seam is used only for internal operator alerts (export ready/failed) and as the pluggable transport for handing the `.md` to the Comms Platform. Default = local outbox (records, never blasts); a real endpoint is a one-file adapter. Never import a provider SDK in app code. |

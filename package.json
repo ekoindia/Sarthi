@@ -9,13 +9,13 @@
   },
   "scripts": {
     "setup": "node tools/setup.js",
-    "build:web": "npm --prefix web install && npm --prefix web run build",
+    "build:web": "npm --prefix apps/web install && npm --prefix apps/web run build",
     "predev": "npm run setup",
-    "dev": "node src/server/index.js",
+    "dev": "node apps/server/src/index.js",
     "prestart": "npm run setup && npm run build:web",
-    "start": "node src/server/index.js",
+    "start": "node apps/server/src/index.js",
     "build": "npm run setup && npm run build:web && node tools/build-check.js",
-    "test": "node --test \"src/server/**/*.test.js\" \"migrations/**/*.test.js\" \"tools/__tests__/{build-check,coverage-check}.test.js\"",
+    "test": "node --test \"apps/server/src/**/*.test.js\" \"db/migrations/**/*.test.js\" \"tools/__tests__/{build-check,coverage-check}.test.js\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

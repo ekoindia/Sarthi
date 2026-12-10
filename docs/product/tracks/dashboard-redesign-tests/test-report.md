@@ -1,6 +1,6 @@
 # Test report — Dashboard efd-token redesign (verification pass)
 
-**Scope tested:** `web/src/features/dashboard/` (`DashboardApp.tsx`, `DashboardPage.tsx`,
+**Scope tested:** `apps/web/src/features/dashboard/` (`DashboardApp.tsx`, `DashboardPage.tsx`,
 `dashboard.css`, `components/KpiTile.tsx`) and the e2e spec that exercises the redesign
 live. This is a **verification** pass: the unit suite and the e2e spec already existed in
 this branch's history (commits `5adbe4a`, `7b03b6a`, `d7a7c29`) before this run. This

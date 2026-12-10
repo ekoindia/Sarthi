@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 // Slice (b), AC-B1–AC-B6), driven against the current React app shell served by
 // `npm run start` and the seeded credential from Slice (c)
 // (admin@sample-business.example / ChangeMe!Sample2026, per docs/runbooks/first-run-seed.md).
-// Runs against the data-testid hooks in web/src/app/{LoginPage,AppShell}.tsx.
+// Runs against the data-testid hooks in apps/web/src/app/{LoginPage,AppShell}.tsx.
 
 test('AC-B1: an unauthenticated visit to any shell route renders the login screen, not the dashboard', async ({ page }) => {
   await page.goto('/dashboard')

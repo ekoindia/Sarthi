@@ -1,6 +1,6 @@
 # Test report — no-horizontal-overflow regression guard
 
-Scope tested: the fix in `web/src/app/app-shell.css` (commit `82f8dd2`) and the e2e
+Scope tested: the fix in `apps/web/src/app/app-shell.css` (commit `82f8dd2`) and the e2e
 regression guard `tests/e2e/no-horizontal-overflow.spec.ts` (commit `bbead20`), against
 the requirement:
 
@@ -35,7 +35,7 @@ separate `docs/acceptance-criteria.md` exists for this track):
    `tests/unit/app-shell-overflow.test.js` asserts the `*, *::before, *::after { ... }`
    rule in `app-shell.css` sets `box-sizing: border-box`. Verified this test actually
    detects the regression: temporarily replaced `app-shell.css` with its pre-fix content
-   (`git show 82f8dd2^:web/src/app/app-shell.css`) — `AC1` failed; restored the fix — it
+   (`git show 82f8dd2^:apps/web/src/app/app-shell.css`) — `AC1` failed; restored the fix — it
    passes again (confirmed via `git diff --stat` showing no residual changes).
 
 2. **`html`/`body` carry no stray margin and clip any residual overflow-x** (the
@@ -60,7 +60,7 @@ separate `docs/acceptance-criteria.md` exists for this track):
    **PASS.** New test `AC4` asserts `AppShell.tsx` contains a static top-level
    `import './app-shell.css';` (not inside a conditional/dynamic import that could skip
    it for some session state or route). Confirmed by direct inspection of
-   `web/src/app/AppShell.tsx:20`.
+   `apps/web/src/app/AppShell.tsx:20`.
 
 5. **On every top-level route, and specifically the plan detail screen from the
    screenshot, the page fits the viewport with no horizontal scrolling, and the "Nudge
@@ -78,10 +78,10 @@ separate `docs/acceptance-criteria.md` exists for this track):
 
 - `tests/unit/app-shell-overflow.test.js` — 4 new `node:test` cases (AC1–AC4 above),
   reusing the root project's existing plain-Node test convention (see
-  `src/server/settings/__tests__/secrets.test.js`) rather than introducing a new
+  `apps/server/src/settings/__tests__/secrets.test.js`) rather than introducing a new
   jsdom/vitest harness, since this fix is CSS-only and needs no component rendering.
 
-Nothing in `web/src/app/app-shell.css`, `AppShell.tsx`, or
+Nothing in `apps/web/src/app/app-shell.css`, `AppShell.tsx`, or
 `tests/e2e/no-horizontal-overflow.spec.ts` needed to change — all criteria testable at
 the unit level passed on first run against the existing fix.
 
@@ -95,12 +95,12 @@ npx tsc --noEmit tests/e2e/no-horizontal-overflow.spec.ts (isolated, react-jsx/b
 ```
 
 Regression-detection check (not left in the tree — done via a temp copy + restore, `git
-diff --stat web/src/app/app-shell.css` confirmed clean afterward):
+diff --stat apps/web/src/app/app-shell.css` confirmed clean afterward):
 ```
-cp web/src/app/app-shell.css /tmp/current-app-shell.css
-git show 82f8dd2^:web/src/app/app-shell.css > web/src/app/app-shell.css   # pre-fix content
+cp apps/web/src/app/app-shell.css /tmp/current-app-shell.css
+git show 82f8dd2^:apps/web/src/app/app-shell.css > apps/web/src/app/app-shell.css   # pre-fix content
 node --test tests/unit/app-shell-overflow.test.js                        # AC1, AC2 FAIL; AC3, AC4 still PASS (expected)
-cp /tmp/current-app-shell.css web/src/app/app-shell.css                  # restored
+cp /tmp/current-app-shell.css apps/web/src/app/app-shell.css                  # restored
 ```
 
 ## Not in scope / not run here
@@ -108,7 +108,7 @@ cp /tmp/current-app-shell.css web/src/app/app-shell.css                  # resto
 - `tests/e2e/no-horizontal-overflow.spec.ts` — read and type-checked, not executed; this
   worktree does not serve the app. Runs post-merge against the assembled app.
 - No other CSS files were audited for the same width+padding pattern (e.g.
-  `web/src/app/login.css`, `web/src/features/plans/plans.css`) — the reported bug and the
+  `apps/web/src/app/login.css`, `apps/web/src/features/plans/plans.css`) — the reported bug and the
   fix are scoped to the app shell (`.app-shell`/`.app-main`), which wraps every
   authenticated route, and the global `box-sizing: border-box` reset in `app-shell.css`
   applies repo-wide (it targets `*`), so per-feature CSS is already covered by the same

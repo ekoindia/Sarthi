@@ -1,13 +1,13 @@
 # Test report — Delete-or-rewire `adapters.js` (resolve-adapters-orphan)
 
-**Scope:** `src/server/adapters.js`, `src/server/adapters.d.ts`, `src/server/app.js`.
+**Scope:** `apps/server/src/adapters.js`, `apps/server/src/adapters.d.ts`, `apps/server/src/app.js`.
 **Requirement under test:** "(1) Resolve the orphaned files to zero... delete the
 `agent/domain/*` and `adapters.js` modules the new reasoning/providers subsystem
 superseded; wire in any that are genuinely still used. (2) Re-run the
 requirements-coverage/reachability check... make it report zero orphans and produce a
 real coverage number."
-**Tests added:** `src/server/__tests__/adapters.test.js` (10 cases),
-`src/server/__tests__/appAdaptersWiring.test.js` (8 cases) — 18 new tests, 0 pre-existing
+**Tests added:** `apps/server/src/__tests__/adapters.test.js` (10 cases),
+`apps/server/src/__tests__/appAdaptersWiring.test.js` (8 cases) — 18 new tests, 0 pre-existing
 tests for this module (none existed before this track).
 
 ---
@@ -18,7 +18,7 @@ tests for this module (none existed before this track).
 implemented before this testing pass:
 
 - `6a184d6` replaced `tools/build-check.js`'s hand-curated module list with a **true
-  `require()`-edge reachability scan** from `src/server/index.js` over all of `src/`.
+  `require()`-edge reachability scan** from `apps/server/src/index.js` over all of `src/`.
 - `3787fa5` made `adapters.js`'s own reachability explicit: it clarified the module's
   header/`adapters.d.ts` as the **payments + messaging** provider seam (a decision:
   **REWIRE/RETAIN**, not delete) — distinct from the LLM `agent/reasoning/providers/*`
@@ -78,7 +78,7 @@ substitution (including unresolved-placeholder and unknown-template fallback), a
 
 ## 5. Full suite + reachability gate
 
-- `node --test "src/server/**/*.test.js" "migrations/**/*.test.js"` → **491/491 pass**
+- `node --test "apps/server/src/**/*.test.js" "db/migrations/**/*.test.js"` → **491/491 pass**
   (473 pre-existing + 18 new), 0 fail.
 - `node tools/build-check.js` → pass, 0 orphans (§2).
 
@@ -92,7 +92,7 @@ so unit + in-process HTTP integration tests are the correct and sufficient level
 ## STATUS
 
 **Proven:**
-- `adapters.js` is reachable from `src/server/index.js` via the real require graph
+- `adapters.js` is reachable from `apps/server/src/index.js` via the real require graph
   (`node tools/build-check.js`, 0 orphans across 109 modules) — run in this session.
 - `adapters.js`'s payments (`mockProvider`, `paymentProvider`) and messaging
   (`outboxSender`, `messageSender`, `render`, `TEMPLATES`) exports work correctly in

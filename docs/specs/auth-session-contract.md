@@ -2,7 +2,7 @@
 
 **Status:** Contract (source of truth for the server / frontend / seed build stages).
 **Scope:** Server-side auth + session only. Does not change `resolveScopeBusinessId`
-(`src/server/agent/router.js`) or any `entities/*/auth.js` scope rule — those are already
+(`apps/server/src/agent/router.js`) or any `entities/*/auth.js` scope rule — those are already
 deny-by-default and correct (`docs/architecture/security-scope-isolation.md`); this contract only
 specifies how a real, credential-verified session comes to populate the actor they read.
 
@@ -16,13 +16,13 @@ one governs, because it was re-verified line-by-line against the current code be
 
 | Claim | Verified at |
 |---|---|
-| Today's routes are `POST /api/login`, `POST /api/logout`, `GET /api/me` — **unversioned**, no `v1` | `src/server/app.js:107-132` |
-| `POST /api/login` mints a session from **caller-supplied** `role`/`businessId`/`userId` in the body — no credential check exists | `src/server/app.js:110-114` |
-| No `user`/credential table exists in the schema | `migrations/0001_init.sql` … `0005_app_settings.sql` (grepped, no `password`/`user` table) |
-| Signed-cookie mint/verify/attach (`createSession`, `resolveActor`, `attachAuth`) already exists and is reusable as-is except for the expiry hardening in §4 | `src/server/auth.js:22-78` |
-| The frontend has **no** call to any session endpoint — `useShellSession()` returns a hard-coded `{ role: 'operator', businessId: null, ... }` constant | `web/src/app/session.ts:26-36` |
-| The entity/agent access-check reads exactly `auth.role` and `auth.businessId` (plus requires `auth.userId` to be present, for audit columns — never for scope decisions) | `src/server/agent/router.js` `resolveScopeBusinessId`; `entities/goals/auth.js`; `entities/businesses/auth.js`; `entities/products/authScope.js`; `entities/achievements/auth.js`; `entities/microEntrepreneurs/auth.js`; controllers' `!ctx.auth.userId` guard (e.g. `entities/goals/controller.js:32`) |
-| `SESSION_SECRET` is the one env var already reserved for signing, read only through `config.js` | `src/server/config.js:24-35`, `.env.example` |
+| Today's routes are `POST /api/login`, `POST /api/logout`, `GET /api/me` — **unversioned**, no `v1` | `apps/server/src/app.js:107-132` |
+| `POST /api/login` mints a session from **caller-supplied** `role`/`businessId`/`userId` in the body — no credential check exists | `apps/server/src/app.js:110-114` |
+| No `user`/credential table exists in the schema | `db/migrations/0001_init.sql` … `0005_app_settings.sql` (grepped, no `password`/`user` table) |
+| Signed-cookie mint/verify/attach (`createSession`, `resolveActor`, `attachAuth`) already exists and is reusable as-is except for the expiry hardening in §4 | `apps/server/src/auth.js:22-78` |
+| The frontend has **no** call to any session endpoint — `useShellSession()` returns a hard-coded `{ role: 'operator', businessId: null, ... }` constant | `apps/web/src/app/session.ts:26-36` |
+| The entity/agent access-check reads exactly `auth.role` and `auth.businessId` (plus requires `auth.userId` to be present, for audit columns — never for scope decisions) | `apps/server/src/agent/router.js` `resolveScopeBusinessId`; `entities/goals/auth.js`; `entities/businesses/auth.js`; `entities/products/authScope.js`; `entities/achievements/auth.js`; `entities/microEntrepreneurs/auth.js`; controllers' `!ctx.auth.userId` guard (e.g. `entities/goals/controller.js:32`) |
+| `SESSION_SECRET` is the one env var already reserved for signing, read only through `config.js` | `apps/server/src/config.js:24-35`, `.env.example` |
 
 **What this contract changes:** replaces the unversioned, client-trusting `/api/login` /
 `/api/logout` / `/api/me` with versioned, credential-verified `/api/v1/login` /
@@ -97,7 +97,7 @@ thread them through even as a fallback.
 
 1. Look up `user` by `email`. No row → proceed to step 3 (same outcome as a mismatch).
 2. Verify `password` against the stored `password_hash` (`crypto.scrypt`, matching the
-   precedent already in this codebase at `src/server/settings/secrets.js:13-30` — no new
+   precedent already in this codebase at `apps/server/src/settings/secrets.js:13-30` — no new
    dependency).
 3. On success, mint a session via the **existing, unmodified** `auth.createSession({ role: user.role, businessId: user.business_id, userId: user.id })` (`auth.js:27-34`). Both `role`
    and `businessId` come only from the stored row.
@@ -276,7 +276,7 @@ is itself the vulnerability this contract closes).
 - **Server build:** implements the `user` table (migration), password hashing, the
   three routes above, and the `iat`/`exp` hardening in `auth.js`. Does not touch
   `resolveScopeBusinessId` or any `entities/*/auth.js`.
-- **Frontend build:** `web/src/app/session.ts` calls `GET /api/v1/session` instead of
+- **Frontend build:** `apps/web/src/app/session.ts` calls `GET /api/v1/session` instead of
   returning `DEFAULT_SESSION`; `actor: null` routes to a login screen that calls
   `POST /api/v1/login`; a visible sign-out calls `POST /api/v1/logout`. The `ShellSession`
   the shell already assembles (`role`, `businessId`, ...) maps directly from `actor`.
@@ -288,13 +288,13 @@ is itself the vulnerability this contract closes).
 
 **STATUS**
 - **Proven:** This is a documentation task — no code was written or run. Every claim above
-  about current behavior was verified by reading the live source: `src/server/app.js:107-190`
-  (current routes, catch-all error handling), `src/server/auth.js` (full file — signing,
-  verification, payload shape), `src/server/config.js` (`SESSION_SECRET` plumbing),
-  `src/server/agent/router.js` (`resolveScopeBusinessId`), `entities/{goals,businesses,
+  about current behavior was verified by reading the live source: `apps/server/src/app.js:107-190`
+  (current routes, catch-all error handling), `apps/server/src/auth.js` (full file — signing,
+  verification, payload shape), `apps/server/src/config.js` (`SESSION_SECRET` plumbing),
+  `apps/server/src/agent/router.js` (`resolveScopeBusinessId`), `entities/{goals,businesses,
   products,achievements,microEntrepreneurs}/auth.js` and their controllers' `ctx.auth`
-  guards, `web/src/app/session.ts` and `AppShell.tsx` (hard-coded session), `.env.example`,
-  and all five `migrations/*.sql` files (confirmed no `user`/credential table exists yet).
+  guards, `apps/web/src/app/session.ts` and `AppShell.tsx` (hard-coded session), `.env.example`,
+  and all five `db/migrations/*.sql` files (confirmed no `user`/credential table exists yet).
 - **Unproven:** No route in this contract (`/api/v1/login`, `/api/v1/session`,
   `/api/v1/logout`) is implemented yet — this document specifies the contract those
   separate server/frontend/seed build tasks must implement against. Nothing here was

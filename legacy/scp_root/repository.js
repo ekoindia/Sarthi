@@ -1,6 +1,6 @@
 'use strict';
 
-// Data access for the two rows of `job_schedule_state` (migrations/0023,
+// Data access for the two rows of `job_schedule_state` (db/migrations/0023,
 // widened by 0025) that back a real control surface — Agent Sweep and
 // Insights, the two schedulers that actually produce/adjust Agent Plans.
 // Every other job_schedule_state consumer (there are none today) would slot

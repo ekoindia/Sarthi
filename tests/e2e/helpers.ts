@@ -22,7 +22,7 @@ export async function loginAsBusinessAdmin(page: Page) {
 }
 
 // Navigates to Settings -> Team, which is where the business_admin's roster, search box
-// and role filter live (web/src/features/settings/components/TeamPage.tsx).
+// and role filter live (apps/web/src/features/settings/components/TeamPage.tsx).
 export async function goToTeam(page: Page) {
   await page.getByTestId('nav-settings').click()
   await expect(page.getByTestId('settings-team')).toBeVisible()

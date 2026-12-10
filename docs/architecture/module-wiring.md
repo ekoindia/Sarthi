@@ -16,7 +16,7 @@ zero orphans remain.
 ## 0. Finding, restated and measured
 
 The Verify gate estimated ~93 built-but-unreachable files. The bulk of that was the entire
-`src/server/agent/*` subsystem (engine, planner, domain, export, ports, reasoning) plus four standalone
+`apps/server/src/agent/*` subsystem (engine, planner, domain, export, ports, reasoning) plus four standalone
 per-entity `server.js` dev launchers — all built and unit-tested, but with **no HTTP surface requiring them**,
 so absent from the running process.
 
@@ -25,7 +25,7 @@ so absent from the running process.
 | Metric | Value |
 | --- | --- |
 | Non-test server modules under `src/server` (excl. `__tests__`, `public/`) | **91** |
-| Reachable via `require()` from `src/server/index.js` | **91** |
+| Reachable via `require()` from `apps/server/src/index.js` | **91** |
 | **Orphans** | **0** |
 
 Commit `8f9ddc4` ("mount agent-planning engine + remove dead entity launchers") performed the wiring: it added
@@ -41,7 +41,7 @@ orphan added tomorrow would pass it silently. Closing that gap is the single int
 Every runtime module must be reachable by following `require()` edges from the process entry. The spine:
 
 ```
-node src/server/index.js                      ← process entry (the only require.main)
+node apps/server/src/index.js                      ← process entry (the only require.main)
   └─ ./app.js            createApp(db)         ← composition root: mounts every router + seam
        ├─ ./auth.js                            session/attachAuth
        ├─ ./payments.js  ─┐                    payments seam
@@ -121,13 +121,13 @@ Each entity facade transitively pulls in its own `controller`/`service`/`reposit
 
 | File | Verdict | Justification |
 | --- | --- | --- |
-| `src/server/entities/businesses/server.js` | **DELETE** (done in `8f9ddc4`) | Standalone dev launcher (own `http.createServer` + `require.main`), superseded once `app.js` became the real bootstrap. Production mounts the entity via its `index.js` facade, not a per-entity listener. |
-| `src/server/entities/goals/server.js` | **DELETE** (done in `8f9ddc4`) | Same — dead entity launcher. |
-| `src/server/entities/achievements/server.js` | **DELETE** (done in `8f9ddc4`) | Same — dead entity launcher. |
-| `src/server/entities/microEntrepreneurs/server.js` | **DELETE** (done in `8f9ddc4`) | Same — dead entity launcher. |
+| `apps/server/src/entities/businesses/server.js` | **DELETE** (done in `8f9ddc4`) | Standalone dev launcher (own `http.createServer` + `require.main`), superseded once `app.js` became the real bootstrap. Production mounts the entity via its `index.js` facade, not a per-entity listener. |
+| `apps/server/src/entities/goals/server.js` | **DELETE** (done in `8f9ddc4`) | Same — dead entity launcher. |
+| `apps/server/src/entities/achievements/server.js` | **DELETE** (done in `8f9ddc4`) | Same — dead entity launcher. |
+| `apps/server/src/entities/microEntrepreneurs/server.js` | **DELETE** (done in `8f9ddc4`) | Same — dead entity launcher. |
 
 **No other dead files.** Specifically retained:
-- `src/server/adapters.d.ts` — TypeScript declaration for the provider seam interface (`adapters.js` header
+- `apps/server/src/adapters.d.ts` — TypeScript declaration for the provider seam interface (`adapters.js` header
   points to it). It is documentation/type surface, not a require target; **keep**.
 - `agent/domain/*` files with no *direct* `app.js` edge are **not** dead — they are reached transitively through
   `agent/index.js` and the engine/planner. Reachability, not directness, is the test.
@@ -145,7 +145,7 @@ graph reachability scan, and fail the build on any orphan.
 
 **Scope — concrete edits at real, existing paths:**
 
-1. **Add `scripts/reachability-check.js`** (new file) — walk `require()` edges from `src/server/index.js`,
+1. **Add `scripts/reachability-check.js`** (new file) — walk `require()` edges from `apps/server/src/index.js`,
    enumerate every non-test `.js` under `src/server` (excluding `__tests__/`, `*.test.js`, and client `public/`),
    and print + non-zero-exit on any file not in the reached set. Full script body in §5.
 2. **Edit `package.json`** — add `"reachability": "node scripts/reachability-check.js"` and chain it into
@@ -172,7 +172,7 @@ graph reachability scan, and fail the build on any orphan.
 ```js
 'use strict';
 // Reachability guard: prove every non-test server module is require()-reachable from the
-// process entry (src/server/index.js). Exits non-zero and lists any orphan.
+// process entry (apps/server/src/index.js). Exits non-zero and lists any orphan.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -221,7 +221,7 @@ const candidates = walk(SRC).filter(
 const orphans = candidates.filter((f) => !reached.has(f)).map((f) => path.relative(ROOT, f)).sort();
 
 if (orphans.length) {
-  console.error(`reachability-check: FAIL — ${orphans.length} orphan(s) not reachable from src/server/index.js:`);
+  console.error(`reachability-check: FAIL — ${orphans.length} orphan(s) not reachable from apps/server/src/index.js:`);
   for (const o of orphans) console.error('  ' + o);
   process.exit(1);
 }

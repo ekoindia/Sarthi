@@ -18,11 +18,11 @@ build for markup/CSS/component choices).
 
 | Fact | Where |
 |---|---|
-| Backend (Change A) is **built and merged**, not just designed: `adminAuth.js`, `adminController.js`, `repository.js` (list/create/patch) all exist; `ROLES = ['operator','business_admin','standard_user']` | `src/server/entities/users/*`, `src/server/auth.js:16` |
-| Four live routes under `/api/v1/users`, mounted before the generic API fallback | `src/server/entities/users/http.js` |
-| Today's nav/routes: `/dashboard`, `/entities`, `/plans`, `/settings` (Settings link rendered **only** `role === 'operator'`) | `web/src/app/AppShell.tsx:85-89` |
-| Settings screen today is a hard operator gate — anyone else gets a static "Only a Platform Operator…" message, no sub-navigation | `web/src/features/settings/SettingsApp.tsx:26-40` |
-| **Frontend role type does not yet know about `standard_user`**: `ShellRole = 'operator' \| 'business_admin'` | `web/src/app/session.ts:17` |
+| Backend (Change A) is **built and merged**, not just designed: `adminAuth.js`, `adminController.js`, `repository.js` (list/create/patch) all exist; `ROLES = ['operator','business_admin','standard_user']` | `apps/server/src/entities/users/*`, `apps/server/src/auth.js:16` |
+| Four live routes under `/api/v1/users`, mounted before the generic API fallback | `apps/server/src/entities/users/http.js` |
+| Today's nav/routes: `/dashboard`, `/entities`, `/plans`, `/settings` (Settings link rendered **only** `role === 'operator'`) | `apps/web/src/app/AppShell.tsx:85-89` |
+| Settings screen today is a hard operator gate — anyone else gets a static "Only a Platform Operator…" message, no sub-navigation | `apps/web/src/features/settings/SettingsApp.tsx:26-40` |
+| **Frontend role type does not yet know about `standard_user`**: `ShellRole = 'operator' \| 'business_admin'` | `apps/web/src/app/session.ts:17` |
 | No frontend code anywhere calls `/api/v1/users` yet — this change is the first consumer | confirmed by repo search |
 
 **Net:** the backend needs zero changes. The frontend needs (a) a widened role type so a
@@ -110,7 +110,7 @@ renders what the API returns, it does not reshape or re-validate authorization d
    (unchanged). Hiding the Team nav link for `standard_user` and the LLM Provider controls
    for `business_admin` is a UX/consistency requirement, not the security control.
 5. **`ShellRole` must be widened** from `'operator' | 'business_admin'` to include
-   `'standard_user'` (`web/src/app/session.ts:17`) so a standard user's session is
+   `'standard_user'` (`apps/web/src/app/session.ts:17`) so a standard user's session is
    representable and every nav-gating `if (role === …)` check has a real branch for it,
    instead of falling through unhandled.
 
@@ -191,7 +191,7 @@ business").
       `standard_user`.
 - [ ] J1–J4 above run against the real running app (not just unit tests) before this is
       called done.
-- [ ] No file under `src/server/` is modified by this change.
+- [ ] No file under `apps/server/src/` is modified by this change.
 
 ---
 
@@ -211,10 +211,10 @@ business").
 
 **STATUS**
 
-- **Proven (read/confirmed live, this session):** `src/server/entities/users/{http,adminAuth,adminController,repository}.js`
-  and `src/server/auth.js` (backend for Change A is built and live, not just designed);
-  `web/src/app/AppShell.tsx` and `web/src/app/session.ts` (today's nav is operator-only for
-  Settings, `ShellRole` does not yet include `standard_user`); `web/src/features/settings/SettingsApp.tsx`
+- **Proven (read/confirmed live, this session):** `apps/server/src/entities/users/{http,adminAuth,adminController,repository}.js`
+  and `apps/server/src/auth.js` (backend for Change A is built and live, not just designed);
+  `apps/web/src/app/AppShell.tsx` and `apps/web/src/app/session.ts` (today's nav is operator-only for
+  Settings, `ShellRole` does not yet include `standard_user`); `apps/web/src/features/settings/SettingsApp.tsx`
   (today's hard operator-only gate, no sub-navigation exists); `docs/specs/api-authz-users.md`,
   `docs/architecture/data-model-users.md`, `docs/specs/roles-permissions-matrix.md`, `docs/product/changes/DESIGN-CHANGE.md`
   (product/security/design truth this PRD builds on, cross-checked for consistency).

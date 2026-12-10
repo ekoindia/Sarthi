@@ -13,9 +13,9 @@ import type { AgentPlanSummary, AgentPlanDetail, Page } from '../../web/src/feat
 //   WITHOUT unmounting the list behind it — an operator triaging plans never loses
 //   their place in the list.
 //
-// The three-pane primitive itself (web/src/shell/ThreePaneLayout.tsx) is built and
-// unit-tested in isolation (web/src/shell/__tests__/ThreePaneLayout.test.tsx). This
-// file tests the actual `PlansApp` component (web/src/features/plans/PlansApp.tsx)
+// The three-pane primitive itself (apps/web/src/shell/ThreePaneLayout.tsx) is built and
+// unit-tested in isolation (apps/web/src/shell/__tests__/ThreePaneLayout.test.tsx). This
+// file tests the actual `PlansApp` component (apps/web/src/features/plans/PlansApp.tsx)
 // that the real app mounts at /plans, with the plans API mocked so plan data is
 // deterministic and no network/server is needed.
 
@@ -88,9 +88,9 @@ describe('AC3 — selecting a plan must not remove the plan list from the screen
 
     expect(
       screen.queryByTestId('plan-card-plan-1'),
-      'FAIL: web/src/features/plans/PlansApp.tsx still toggles between a "queue" view ' +
+      'FAIL: apps/web/src/features/plans/PlansApp.tsx still toggles between a "queue" view ' +
         'and a "detail" view (`view.name === "queue" ? <ReviewQueue/> : <PlanDetail/>"), ' +
-        'a full replace, not a composition inside web/src/shell/ThreePaneLayout.tsx. ' +
+        'a full replace, not a composition inside apps/web/src/shell/ThreePaneLayout.tsx. ' +
         'Opening a plan unmounts the list entirely instead of filling a reading pane ' +
         'alongside it — see test-report.md.',
     ).not.toBeNull();

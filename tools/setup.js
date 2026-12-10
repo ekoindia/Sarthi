@@ -67,7 +67,7 @@ function main() {
   ensureEnv();
   loadEnvFile();
   // Require db AFTER env is loaded so DATABASE_FILE / config pick up .env values.
-  const { getDb } = require(path.join(ROOT, 'src', 'server', 'db.js'));
+  const { getDb } = require(path.join(ROOT, 'apps', 'server', 'src', 'db.js'));
   const db = getDb();
   seed(db);
   console.log('setup: database ready');

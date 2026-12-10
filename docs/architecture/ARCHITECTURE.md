@@ -37,7 +37,7 @@ Related documents: [AGENTS.md](AGENTS.md) (every agent), [DATA_TABLES.md](DATA_T
 |---|---|---|
 | TARA app | Docker container `orchestrator-new` on the rack (122.176.147.78, ssh port 2222) | Node 22, `node:sqlite`, one process: HTTP API + schedulers. Live at `https://indev.eko.in/orchestrator/` |
 | Database | `/app/data/app.db` (volume) | SQLite in WAL mode. Backed up 3 times a day by `/home/shumit/ORCH_NEW/backup.sh` (plus the original 02:00 backup) |
-| Web app | React + TypeScript (Vite), built into the container | `web/src` |
+| Web app | React + TypeScript (Vite), built into the container | `apps/web/src` |
 | SBI source files | `/home/shumit/sbikisok` on the rack | `daily_reports/` (raw SBI reports, 08:38 IST), `csp_data.db` (the daily database), `dashboard_agent/dashboard_qa.py` (reference method). TARA only ever sees `csp_data.db`, copied to `/app/data/ops_feed/` |
 | Senders | `/home/shumit/ORCH_NEW/senders` (cron on the rack) | Python scripts: WhatsApp (11:10), email (11:20 and 12:00), Login Day calls (every 5 min 9–19). They fetch today's real nudges from TARA, send through the WhatsApp/Gmail MCP services and report back |
 | Claude CLI | `/home/shumit/ORCH_NEW/claude_cli`, login in `claude_home` | Used by the Workspace agent when the provider is `claude_cli` (needs a one-time sign-in) |
@@ -45,8 +45,8 @@ Related documents: [AGENTS.md](AGENTS.md) (every agent), [DATA_TABLES.md](DATA_T
 ## 3. Code layout
 
 ```
-migrations/            numbered SQL files (0001 … 0081); applied automatically at start
-src/server/
+db/migrations/            numbered SQL files (0001 … 0081); applied automatically at start
+apps/server/src/
   app.js               routes: mounts every module below under /api/v1/…
   index.js             starts the HTTP server and every scheduler
   auth.js, rateLimit.js, securityHeaders.js   sessions, roles, limits
@@ -57,7 +57,7 @@ src/server/
                        nudgeSender, sheetSync, sheetSnapshot, opsWatchdog, playbooks, focusDigest, …
   productProjection/   projection by product/parameter (reference method)
   today/, dashboard/, usage/, schedule/, connectors/, consent/, loginDay/, workspace/, users/, settings/
-web/src/
+apps/web/src/
   app/                 shell, section map (sections.ts), find box (Ctrl+K)
   features/            dashboard, today, messages, calls, schedule, workspace, rm, loginDay, entities (Partners) …
   ui/                  shared card design system (cards.tsx/.css), formatting helpers
@@ -113,7 +113,7 @@ There are 25 pieces of automation in four groups: the messaging chain (planner, 
 
 1. Run the server tests from the repo root (`node --test …`) and the web tests from `web` (`npx vitest run`).
 2. Take a backup (`backup.sh`) before any migration.
-3. Tar `migrations src web/src scripts docs`, copy to the rack, extract in the repo, `docker compose build orchestrator`, `docker compose up -d orchestrator`, wait about 45 seconds, check the container is healthy and the site returns 200.
+3. Tar `migrations src apps/web/src scripts docs`, copy to the rack, extract in the repo, `docker compose build orchestrator`, `docker compose up -d orchestrator`, wait about 45 seconds, check the container is healthy and the site returns 200.
 4. Migrations apply on start. Everything else is idempotent and safe to re-run.
 
 ## 9. Known gaps and decisions waiting on the owner

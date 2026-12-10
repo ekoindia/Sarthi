@@ -37,7 +37,7 @@ async function main() {
     console.log(`Goal-Based Agent Builder listening on http://localhost:${config.port}`);
   });
 
-  // Always-on Scheduled Context Refresh Job (src/server/jobs/contextRefresh). One
+  // Always-on Scheduled Context Refresh Job (apps/server/src/jobs/contextRefresh). One
   // in-process timer that sweeps the whole platform on the operator-configured cadence
   // (app_setting-backed; defaults to 'off', so it's inert until configured). The timer
   // unref()s itself, so it never keeps the process alive on its own.
@@ -45,14 +45,14 @@ async function main() {
   contextRefreshScheduler.start();
   server.on('close', () => contextRefreshScheduler.stop());
 
-  // Pluggable automation Jobs (src/server/jobs/playbooks) — the same "one in-process
+  // Pluggable automation Jobs (apps/server/src/jobs/playbooks) — the same "one in-process
   // timer, unref'd, inert until configured" pattern as the context-refresh job above,
   // but per-Job cadence instead of one platform-wide cadence.
   const playbooksScheduler = createPlaybooksScheduler({ db });
   playbooksScheduler.start();
   server.on('close', () => playbooksScheduler.stop());
 
-  // Sheet Sync (src/server/jobs/sheetSync) — same shape again: reads a Google
+  // Sheet Sync (apps/server/src/jobs/sheetSync) — same shape again: reads a Google
   // Sheet on its own cadence and upserts Micro-entrepreneur/Product-Activity/
   // Goal/Achievement rows, feeding the existing Jobs engine above with fresh
   // Goal data to notify on.
@@ -60,7 +60,7 @@ async function main() {
   sheetSyncScheduler.start();
   server.on('close', () => sheetSyncScheduler.stop());
 
-  // Agent Sweep (src/server/jobs/agentSweep) — daily, (re)plans every active
+  // Agent Sweep (apps/server/src/jobs/agentSweep) — daily, (re)plans every active
   // Goal via the existing AgentEngine#dailySweep (same code path as manual
   // "Run now" on /agent/sweep), so a Goal whose progress Sheet Sync just
   // refreshed gets a freshly-reasoned nudge decision without anyone clicking
@@ -74,7 +74,7 @@ async function main() {
   agentSweepScheduler.start();
   server.on('close', () => agentSweepScheduler.stop());
 
-  // Auto-Acknowledge agent (src/server/jobs/autoAck) — stands in for a
+  // Auto-Acknowledge agent (apps/server/src/jobs/autoAck) — stands in for a
   // human's "Acknowledge" click, but ONLY on plans that clear a "safe" bar
   // (grounded in real data, not a generic fallback, not a `call`, not
   // compliance-flavored — see runner.js's header for the exact rule).
@@ -85,7 +85,7 @@ async function main() {
   autoAckScheduler.start();
   server.on('close', () => autoAckScheduler.stop());
 
-  // Insights agent (src/server/jobs/insights) — the one place real AI
+  // Insights agent (apps/server/src/jobs/insights) — the one place real AI
   // reasoning still runs now that routine planning is deterministic
   // (Settings → LLM Provider = 'offline'). Periodically reviews one CSP's
   // own send/outcome history and may write ordinary AgentFeedback rows
@@ -99,7 +99,7 @@ async function main() {
   insightsScheduler.start();
   server.on('close', () => insightsScheduler.stop());
 
-  // Nudge Sender (src/server/jobs/nudgeSender) — the bridge from an
+  // Nudge Sender (apps/server/src/jobs/nudgeSender) — the bridge from an
   // acknowledged AgentPlan to an actual send through this app's real
   // messaging adapters (Email today; WhatsApp once a real template exists —
   // see runner.js's header). Ticks often since it reacts to a human's
@@ -108,7 +108,7 @@ async function main() {
   nudgeSenderScheduler.start();
   server.on('close', () => nudgeSenderScheduler.stop());
 
-  // Supervisor agent (src/server/jobs/supervisor) — the CSP-level "main
+  // Supervisor agent (apps/server/src/jobs/supervisor) — the CSP-level "main
   // agent" (agent/focusPlanner.js) re-checks every 5 minutes whether any
   // CSP's focus decision has gone stale (their progress moved since it was
   // made) and, only for those, redoes it — real incremental work between
@@ -126,7 +126,7 @@ async function main() {
   supervisorScheduler.start();
   server.on('close', () => supervisorScheduler.stop());
 
-  // E.Y.E.S — Inactivity Control (src/server/jobs/inactivityControl). Real
+  // E.Y.E.S — Inactivity Control (apps/server/src/jobs/inactivityControl). Real
   // build of the customer's own growth-inputs report's description:
   // checkpoints each CSP's real inactivity (days since their last
   // goal.progress_updated_at) at 3/7/15/30/60/90 days, messages them by
@@ -137,7 +137,7 @@ async function main() {
   inactivityControlScheduler.start();
   server.on('close', () => inactivityControlScheduler.stop());
 
-  // Eric — Rural Commission Assurance (src/server/jobs/ruralCommission).
+  // Eric — Rural Commission Assurance (apps/server/src/jobs/ruralCommission).
   // Real build of the customer's own growth-inputs report's description:
   // reads each CSP's real login-days and total-transactions Goals, checks
   // both against their real targets, and messages the CSP by email at

@@ -25,15 +25,15 @@ the existing auth conventions ([`docs/specs/auth-session-contract.md`](../specs/
 
 | Concern | Where | Fact |
 |---|---|---|
-| Roles | `src/server/auth.js:15` | `ROLES = ['operator','business_admin','standard_user']` |
-| Actor on every request | `src/server/auth.js` (`attachAuth`, `resolveActor`) | `req.auth = { role, businessId, userId }`, HMAC-signed cookie, **re-derived from the `user` row per request**; no cookie → no auth → `401` (never defaults open). |
-| The `user` table | `migrations/0006_users.sql`, `0007_user_roles_status.sql` | `role ∈ {operator,business_admin,standard_user}`, `status ∈ {active,deactivated}`, both DB-`CHECK`-enforced; `created_by/updated_by/created_at/updated_at` on the row (mutable, last-writer-only — **not** a history). |
-| **The only writer of the `user` table** | `src/server/entities/users/repository.js` | Module header asserts it: "The only reads/writes of that table live here — no hand-written INSERTs elsewhere." This is the invariant that makes a single capture choke point possible. |
+| Roles | `apps/server/src/auth.js:15` | `ROLES = ['operator','business_admin','standard_user']` |
+| Actor on every request | `apps/server/src/auth.js` (`attachAuth`, `resolveActor`) | `req.auth = { role, businessId, userId }`, HMAC-signed cookie, **re-derived from the `user` row per request**; no cookie → no auth → `401` (never defaults open). |
+| The `user` table | `db/migrations/0006_users.sql`, `0007_user_roles_status.sql` | `role ∈ {operator,business_admin,standard_user}`, `status ∈ {active,deactivated}`, both DB-`CHECK`-enforced; `created_by/updated_by/created_at/updated_at` on the row (mutable, last-writer-only — **not** a history). |
+| **The only writer of the `user` table** | `apps/server/src/entities/users/repository.js` | Module header asserts it: "The only reads/writes of that table live here — no hand-written INSERTs elsewhere." This is the invariant that makes a single capture choke point possible. |
 | DML sites that change role/permission state | `repository.create` (M1), `repository.changeStatus` (M2 deactivate / M3 reactivate) | These are the **only two functions** that mutate role/status. `changeStatus` already runs its read-then-write inside one `BEGIN/COMMIT`; `create` is a bare `INSERT` today. |
 | Actor identity into the repo | `adminController.create`/`applyStatusChange` pass `actorId: ctx.auth.userId` | The controller already resolves the actor from `ctx.auth` and threads it down. Role is **not** yet passed — this change adds it (§4). |
 | Seed / bootstrap writer | `tools/setup.js` → `repository.create({ actorId: 'system:seed' })` | Same `create()` function, but **no HTTP request, no `req.auth`**. Explicitly out of audit scope (PRD §0.2, §4.1 FR5). |
-| Admin gate pattern to reuse | `src/server/entities/users/adminAuth.js`, `src/server/settings/auth.js` | Dedicated per-resource auth module (`isBusinessAdmin`/`isOperator`/`scopeBusinessId`), capability-before-tenancy, enforced in the controller — never inline `if (role===…)`, never UI-only. |
-| Where resource handlers mount | `src/server/app.js:100-109` (build) and `:161-175` (dispatch) | Each resource is a `createHandler(db)` closure matched by path prefix; a new resource slots in beside `handleUsers`/`handleBusinesses`. |
+| Admin gate pattern to reuse | `apps/server/src/entities/users/adminAuth.js`, `apps/server/src/settings/auth.js` | Dedicated per-resource auth module (`isBusinessAdmin`/`isOperator`/`scopeBusinessId`), capability-before-tenancy, enforced in the controller — never inline `if (role===…)`, never UI-only. |
+| Where resource handlers mount | `apps/server/src/app.js:100-109` (build) and `:161-175` (dispatch) | Each resource is a `createHandler(db)` closure matched by path prefix; a new resource slots in beside `handleUsers`/`handleBusinesses`. |
 
 **Not a mutation path today** (PRD §0.2): there is no role-change endpoint and no
 hard-delete endpoint — both were deliberately deferred (`docs/specs/api-authz-users.md` §7). The
@@ -44,7 +44,7 @@ call at the new site, not a redesign (§4.4).
 
 ## 2. Design in one paragraph
 
-Introduce a new read-mostly resource module, **`src/server/entities/audit/`**, mirroring the
+Introduce a new read-mostly resource module, **`apps/server/src/entities/audit/`**, mirroring the
 shape of `entities/users/`. It owns exactly two things: (a) an **`append(db, record)`**
 writer — a single parameterised `INSERT` into `user_audit_log`, callable **inside a caller's
 open transaction** — and (b) a **read path** (repository query + controller + GET-only route)
@@ -87,7 +87,7 @@ the new `audit.append` in one `BEGIN … COMMIT`, mirroring `changeStatus`'s exi
 
 ### 3.3 M2 / M3 — deactivate / reactivate · `repository.changeStatus`
 
-`changeStatus` is already transactional (`src/server/entities/users/repository.js:91-119`).
+`changeStatus` is already transactional (`apps/server/src/entities/users/repository.js:91-119`).
 Add the `audit.append` call **only in the `outcome === 'ok'` branch**, after the `UPDATE` and
 before `COMMIT`:
 
@@ -113,7 +113,7 @@ capture redesign is required (PRD §3.4).
 The actor is **always** derived from the authenticated session, **never** from client input
 (PRD §3 "never a client-supplied 'acting as' field").
 
-1. `attachAuth` (`src/server/auth.js`) has already set `req.auth = { role, businessId, userId }`
+1. `attachAuth` (`apps/server/src/auth.js`) has already set `req.auth = { role, businessId, userId }`
    from the signed cookie, re-derived from the live `user` row, before any handler runs.
 2. `adminController.create` / `applyStatusChange` build an **audit context** from `ctx.auth`
    and pass it into the repository alongside the existing `actorId`:
@@ -192,7 +192,7 @@ flowchart TD
     A3["GET /api/v1/audit-log"]
   end
 
-  subgraph auth["src/server/auth.js"]
+  subgraph auth["apps/server/src/auth.js"]
     AA["attachAuth → req.auth = {role, businessId, userId}"]
   end
 
@@ -233,7 +233,7 @@ the two `DB` writes commit together or roll back together.
 
 ## 7. Non-goals
 
-- **No new UI.** Nothing under `web/` changes — no audit screen, no link from the Team screen,
+- **No new UI.** Nothing under `apps/web/` changes — no audit screen, no link from the Team screen,
   no export button (PRD §2.2, AC13). The endpoint is for tooling/future UI only.
 - **No SQL schema in this doc** — the `user_audit_log` DDL, migration `0008`, and indexes are
   owned by [`docs/architecture/audit-data-model.md`](audit-data-model.md).
@@ -249,11 +249,11 @@ the two `DB` writes commit together or roll back together.
 | Existing feature | File(s) | Guarantee under this change |
 |---|---|---|
 | Create/list/deactivate/reactivate users | `entities/users/{adminController,repository,http,adminAuth}.js` | Request/response shapes, status codes, last-admin guardrail, anti-enumeration `404`, and foreign-business `403` are **unchanged for the caller**. This change adds a same-transaction side effect (one `INSERT`) and threads `actorRole` down — no new precondition, response field, or failure mode. |
-| Login + live-session revocation | `src/server/auth.js` (`attachAuth`) | Untouched. A deactivated user's session still drops on their next request, independent of the audit write. |
+| Login + live-session revocation | `apps/server/src/auth.js` (`attachAuth`) | Untouched. A deactivated user's session still drops on their next request, independent of the audit write. |
 | Last-admin guardrail | `repository.changeStatus` | A `409 last_admin` refusal still writes **zero** audit records — capture is on the `ok` branch only (§3.3). |
 | Seed / first-run bootstrap | `tools/setup.js` → `repository.create` | Still creates users with no audit record (no audit context passed). Behavior identical to today. |
-| Team management UI (Change B) | `web/src/features/settings/*` | Calls the same four `/api/v1/users*` endpoints with the same contracts; no UI change ships. |
-| Migration runner + its test | `src/server/db.js`, `migrations/tests/migration-runner.test.js` | New migration is a new numbered file (`0008`) applied by the **unchanged** runner; the runner test's hard-coded expected-file-list must be extended for `0008` (same follow-up done for `0007`). |
+| Team management UI (Change B) | `apps/web/src/features/settings/*` | Calls the same four `/api/v1/users*` endpoints with the same contracts; no UI change ships. |
+| Migration runner + its test | `apps/server/src/db.js`, `db/migrations/tests/migration-runner.test.js` | New migration is a new numbered file (`0008`) applied by the **unchanged** runner; the runner test's hard-coded expected-file-list must be extended for `0008` (same follow-up done for `0007`). |
 | Existing `entities/users` test suites | `entities/users/__tests__/*` | Continue to pass unmodified; new tests are added for capture, not substituted for existing assertions. |
 | Settings/LLM-Provider, Businesses, Goals, Achievements, Micro-entrepreneurs, Products, Plans, Dashboard | respective modules | Entirely untouched — none mutate the `user` table; none are in scope for capture. |
 
@@ -261,13 +261,13 @@ the two `DB` writes commit together or roll back together.
 
 ## STATUS
 
-- **Proven (read/confirmed live 2026-07-30):** `src/server/auth.js` (roles, `attachAuth`/
-  `resolveActor`, no-default-open, no correlation id); `src/server/entities/users/`
+- **Proven (read/confirmed live 2026-07-30):** `apps/server/src/auth.js` (roles, `attachAuth`/
+  `resolveActor`, no-default-open, no correlation id); `apps/server/src/entities/users/`
   `adminController.js` (M1/M2/M3 handlers, actor from `ctx.auth`, capability-before-tenancy)
   and `repository.js` (sole `user`-table writer; `create` bare-INSERT; `changeStatus`
   transactional with `ok`/`not_found`/`last_admin` branches; seed uses `actorId:'system:seed'`);
-  `src/server/app.js:100-180` (resource mount + dispatch point for a new `entities/audit`
-  handler); `migrations/` head at `0007`, runner in `src/server/db.js`. Cross-checked against
+  `apps/server/src/app.js:100-180` (resource mount + dispatch point for a new `entities/audit`
+  handler); `db/migrations/` head at `0007`, runner in `apps/server/src/db.js`. Cross-checked against
   the approved [`audit-trail-prd.md`](../product/audit-trail-prd.md), [`audit-data-model.md`](audit-data-model.md),
   and [`audit-api-contract.md`](../specs/audit-api-contract.md).
 - **Unproven:** No code, migration, or endpoint was written or run in this task — this is an

@@ -132,7 +132,7 @@ describe('AC4 — "matches user name" claim vs. the actual data model', () => {
 
     // The user object returned by the API/hook is exactly TeamUser — id, business_id,
     // role, email, status, created_at, updated_at. There is no `name` anywhere in the
-    // `user` table (migrations/0006_users.sql, 0007_user_roles_status.sql) or in the
+    // `user` table (db/migrations/0006_users.sql, 0007_user_roles_status.sql) or in the
     // TeamUser type, so a search box literally cannot "match user name" today; it can
     // only ever match email. This is a product/data-model gap, not something a frontend
     // test can paper over — flagged in docs/product/tracks/team-filters-e2e/test-report.md.

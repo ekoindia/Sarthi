@@ -25,22 +25,22 @@ are already off by ~10 lines (e.g. it cites `attachAuth` at `app.js:143`; it is 
 
 | Fact | File:line (verified) |
 |---|---|
-| `ROLES = ['operator', 'business_admin']` — **no `standard_user`** yet | `src/server/auth.js:16` |
-| `createSession` pins businessId **only for `business_admin`**: `if (role === 'business_admin' && !businessId) throw` | `src/server/auth.js:29-30` |
-| `createSession` sets `businessId: role === 'operator' ? null : String(businessId)` — **`String()` of a falsy value ⇒ `"null"`/`"undefined"`** | `src/server/auth.js:37` |
-| `resolveActor` rejects roles not in `ROLES`, and rejects absent/expired `exp` | `src/server/auth.js:76,79` |
-| `attachAuth(req)` is a **pure function with no `db` handle**; sets `req.auth`/`req.actor` only when a valid cookie resolves; called **synchronously** | `src/server/auth.js:89-95`, `src/server/app.js:154` |
-| `SESSION_SECRET` fail-closed in prod: throws at boot when `NODE_ENV=production` and unset; dev fallback otherwise | `src/server/config.js:31-38` |
-| `resolveScopeBusinessId` deny-by-default (present+member→own, foreign→403, absent+unpinned→403, **never "all"**) | `src/server/agent/router.js:77-92` |
-| Agent router hard-requires `req.auth` (401 if absent) — no header shim | `src/server/agent/router.js:107-110` |
-| **micro-entrepreneurs router builds the actor from `auth.resolveActor(req)`, which reads `x-role`/`x-business-id`/`x-user-id` headers when `req.actor` is absent** | `src/server/entities/microEntrepreneurs/router.js:95`, `microEntrepreneurs/auth.js:17-30` |
-| Password hashing (scrypt, per-password random salt, constant-time verify, dummy-salt timing burn) — sole producer of `password_hash` | `src/server/entities/users/password.js:22-44` |
-| `repository.create` refuses to run without `passwordHash`/`actorId`; `businessId` **defaults to `null`** if omitted | `src/server/entities/users/repository.js:34-45` |
-| `findByEmail` returns `password_hash` and **does not filter `status`** (no status column exists pre-0007) | `src/server/entities/users/repository.js:10-18` |
-| Login derives role+businessId **only from the stored row**; body role/businessId never read | `src/server/entities/users/controller.js:44-53` |
-| Settings LLM routes operator-gated **in the controller** (`401` no session, `403` not operator) | `src/server/settings/controller.js:25-33` |
-| Session cookie: `HttpOnly; SameSite=Lax; Max-Age=604800` (7 days), no server-side revocation list | `src/server/auth.js:47` |
-| Migration test hard-codes the file list `0001..0006` (will fail when `0007` lands) | `migrations/tests/migration-runner.test.js:11-21` |
+| `ROLES = ['operator', 'business_admin']` — **no `standard_user`** yet | `apps/server/src/auth.js:16` |
+| `createSession` pins businessId **only for `business_admin`**: `if (role === 'business_admin' && !businessId) throw` | `apps/server/src/auth.js:29-30` |
+| `createSession` sets `businessId: role === 'operator' ? null : String(businessId)` — **`String()` of a falsy value ⇒ `"null"`/`"undefined"`** | `apps/server/src/auth.js:37` |
+| `resolveActor` rejects roles not in `ROLES`, and rejects absent/expired `exp` | `apps/server/src/auth.js:76,79` |
+| `attachAuth(req)` is a **pure function with no `db` handle**; sets `req.auth`/`req.actor` only when a valid cookie resolves; called **synchronously** | `apps/server/src/auth.js:89-95`, `apps/server/src/app.js:154` |
+| `SESSION_SECRET` fail-closed in prod: throws at boot when `NODE_ENV=production` and unset; dev fallback otherwise | `apps/server/src/config.js:31-38` |
+| `resolveScopeBusinessId` deny-by-default (present+member→own, foreign→403, absent+unpinned→403, **never "all"**) | `apps/server/src/agent/router.js:77-92` |
+| Agent router hard-requires `req.auth` (401 if absent) — no header shim | `apps/server/src/agent/router.js:107-110` |
+| **micro-entrepreneurs router builds the actor from `auth.resolveActor(req)`, which reads `x-role`/`x-business-id`/`x-user-id` headers when `req.actor` is absent** | `apps/server/src/entities/microEntrepreneurs/router.js:95`, `microEntrepreneurs/auth.js:17-30` |
+| Password hashing (scrypt, per-password random salt, constant-time verify, dummy-salt timing burn) — sole producer of `password_hash` | `apps/server/src/entities/users/password.js:22-44` |
+| `repository.create` refuses to run without `passwordHash`/`actorId`; `businessId` **defaults to `null`** if omitted | `apps/server/src/entities/users/repository.js:34-45` |
+| `findByEmail` returns `password_hash` and **does not filter `status`** (no status column exists pre-0007) | `apps/server/src/entities/users/repository.js:10-18` |
+| Login derives role+businessId **only from the stored row**; body role/businessId never read | `apps/server/src/entities/users/controller.js:44-53` |
+| Settings LLM routes operator-gated **in the controller** (`401` no session, `403` not operator) | `apps/server/src/settings/controller.js:25-33` |
+| Session cookie: `HttpOnly; SameSite=Lax; Max-Age=604800` (7 days), no server-side revocation list | `apps/server/src/auth.js:47` |
+| Migration test hard-codes the file list `0001..0006` (will fail when `0007` lands) | `db/migrations/tests/migration-runner.test.js:11-21` |
 | Seed identities for testing: admin `admin@sample-business.example` / `ChangeMe!Sample2026`; operator `operator@sample-business.example` / `ChangeMe!Operator2026`; sample business id is **generated at seed time** (not a fixed literal — read it from `GET /api/v1/businesses` or the DB) | `tools/lib/seedData.js:31-33,431-445` |
 
 ---
@@ -433,7 +433,7 @@ Run **all** of these green before requesting merge. Each is a hard gate.
 | C15 | Login gate filters `status='active'` | code-read `findByEmail` + test F1 | query includes `AND status='active'` (or login rejects deactivated) |
 | C16 | `createSession` pins business roles (G2) | code-read `auth.js:30` | guard is `role !== 'operator' && !businessId` (not just `business_admin`) |
 | C17 | Full unit/integration + e2e suites green | `npm test` and `npm run test:e2e` | all pass, including new users + existing tenancy specs |
-| C18 | No plaintext-logging middleware on the users routes | `rg -n "console\.(log\|info\|debug)" src/server/entities/users` | no logging of request bodies |
+| C18 | No plaintext-logging middleware on the users routes | `rg -n "console\.(log\|info\|debug)" apps/server/src/entities/users` | no logging of request bodies |
 
 `sqlite3` may not be installed; equivalent: a tiny `node -e` using `node:sqlite` against `data/app.db`.
 
@@ -498,10 +498,10 @@ accepted risk so no one later adds a `SameSite=None` cookie or a GET-based mutat
 
 - **Proven (done in this run, verified with tools):** Read the three design docs
   (`user-access-management-spec.md`, `user-access-data-model.md`, `user-access-api-authz.md`) **and** the
-  live code they cite: `src/server/auth.js`, `config.js`, `app.js`, `agent/router.js`,
+  live code they cite: `apps/server/src/auth.js`, `config.js`, `app.js`, `agent/router.js`,
   `entities/businesses/auth.js`, `entities/users/{controller,repository,password,http}.js`,
   `settings/{controller,auth}.js`, `entities/microEntrepreneurs/{auth,router,index}.js`,
-  `migrations/tests/migration-runner.test.js`, `.env.example`, `package.json`, `src/server/index.js`, and
+  `db/migrations/tests/migration-runner.test.js`, `.env.example`, `package.json`, `apps/server/src/index.js`, and
   the seed (`tools/lib/seedData.js`). Cross-checked the design's claims against the code and found the
   citations ~10 lines stale. By code-reading, **identified a live unauthenticated tenancy-bypass
   (G1)** via the `x-role`/`x-business-id` header shim reachable in the assembled app, plus a

@@ -1,7 +1,7 @@
 # Test Report — Businesses (C2) CRUD Endpoints
 
 **Track:** `track/it1_entities-businesses`
-**Scope tested:** `src/server/entities/businesses/**` (auth.js, controller.js, db.js,
+**Scope tested:** `apps/server/src/entities/businesses/**` (auth.js, controller.js, db.js,
 enums.js, http.js, index.js, repository.js, server.js, validation.js).
 **Test type:** Unit / integration only, against a real SQLite engine (Node's built-in
 `node:sqlite`, in-memory or temp-file) and, for `http.test.js`, a real Node `http.Server`
@@ -10,11 +10,11 @@ worktree has no shared app bootstrap yet, so nothing beyond this module's own
 self-contained dev server (`server.js`, unused by tests) exists to run. No e2e/browser
 tests were run or written; see "Out of scope" below for why one isn't needed yet.
 **Test files:**
-- `src/server/entities/businesses/__tests__/controller.test.js`,
+- `apps/server/src/entities/businesses/__tests__/controller.test.js`,
   `repository.test.js`, `validation.test.js`, `http.test.js` — pre-existing, written by
   the implementer alongside the feature (commit `b35a205`). Reviewed and re-run as part
   of this pass; unmodified.
-- `src/server/entities/businesses/__tests__/acceptance.test.js` — **new, written by the
+- `apps/server/src/entities/businesses/__tests__/acceptance.test.js` — **new, written by the
   Tester role**, independent of the implementer's tests, mapping directly to the
   numbered acceptance criteria below.
 
@@ -25,7 +25,7 @@ No `package.json`/npm project exists yet in this workspace (same situation as th
 zero install required:
 
 ```
-node --test "src/server/entities/businesses/__tests__/*.test.js"
+node --test "apps/server/src/entities/businesses/__tests__/*.test.js"
 ```
 
 ## Result summary
@@ -94,7 +94,7 @@ claims to implement passed as committed.
 ## Out of scope for this track (by design, not a hidden gap)
 
 Per the requirement that split this work into 5 parallel per-entity tracks, this track
-owns **only** `src/server/entities/businesses/`. The following are consequently
+owns **only** `apps/server/src/entities/businesses/`. The following are consequently
 untestable here and are the responsibility of other tracks/a later integration pass:
 
 - **Bulk upload** (AC3/AC4) — no `POST /businesses/bulk-upload` route exists. This is a

@@ -1,6 +1,6 @@
 # Test report — Restyle Dashboard on efd tokens
 
-**Scope tested:** `web/src/features/dashboard/` (`DashboardApp.tsx`, `DashboardPage.tsx`,
+**Scope tested:** `apps/web/src/features/dashboard/` (`DashboardApp.tsx`, `DashboardPage.tsx`,
 `dashboard.css`, `components/KpiTile.tsx`). Unit/integration only — this worktree does not
 serve the app, so no browser/e2e tests were run here.
 

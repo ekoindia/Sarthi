@@ -4,7 +4,7 @@
 // Dry run by default: says what would be deleted and deletes nothing. --apply deletes. Take a backup first (VACUUM INTO) before --apply on production.
 
 const { DatabaseSync } = require('node:sqlite');
-const retention = require('../src/server/retention');
+const retention = require('../apps/server/src/retention');
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const file = arg('--db', process.env.DATABASE_FILE || 'data/app.db');

@@ -1,0 +1,1200 @@
+/* ============================================================
+   Eko Factory Design Language — tokens v1.0, implemented verbatim
+   from the brief's design-token JSON. Shared by the Entities and
+   Dashboard features (dashboard imports this same file — see
+   apps/web/src/features/dashboard/DashboardPage.tsx).
+
+   Class names are prefixed `efd-` (Eko Factory Design) because this
+   stylesheet is loaded globally and several other tracks own the
+   rest of the app shell — a bare `.btn`/`.card`/`.pill` would risk
+   colliding with their CSS. Import this file exactly once, near the
+   app root.
+   ============================================================ */
+:root {
+  /* kiosk.eko.in's real palette — kept in sync with styles/tokens.css so
+     whichever of these two files' cascade order wins, the brand agrees. */
+  --efd-brand: #0092cc;
+  --efd-brand-strong: #00719e;
+  --efd-brand-soft: #e2f3fa;
+  --efd-gold: #1d5e43;
+
+  --efd-bg: #fbf8f5;
+  --efd-surface: #ffffff;
+  --efd-surface-2: #f4f0eb;
+  --efd-ink: #1a1613;
+  --efd-ink-soft: #4b443d;
+  --efd-ink-mute: #7a6f64;
+  --efd-line: #e9e2d9;
+  --efd-line-strong: #ddd4c6;
+
+  --efd-verified-fg: #127a38;
+  --efd-verified-soft: #e2f2e7;
+  --efd-verified-line: #bfe0cb;
+  --efd-running-fg: #2452c0;
+  --efd-running-soft: #e4eafa;
+  --efd-running-line: #c7d3f2;
+  --efd-parked-fg: #8a6410;
+  --efd-parked-soft: #faf1dd;
+  --efd-parked-line: #ecdcae;
+  --efd-failed-fg: #c0392b;
+  --efd-failed-soft: #fbe7e3;
+  --efd-failed-line: #eebcb4;
+
+  --efd-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --efd-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --efd-s1: 4px;
+  --efd-s2: 8px;
+  --efd-s3: 12px;
+  --efd-s4: 16px;
+  --efd-s5: 24px;
+  --efd-s6: 32px;
+  --efd-s7: 48px;
+
+  --efd-r-chip: 4px;
+  --efd-r-ctrl: 8px;
+  --efd-r-card: 12px;
+  --efd-r-sheet: 16px;
+
+  --efd-e1: 0 1px 2px rgba(26, 22, 19, 0.06);
+  --efd-e2: 0 1px 2px rgba(26, 22, 19, 0.05), 0 4px 14px rgba(26, 22, 19, 0.07);
+  --efd-e3: 0 10px 34px rgba(26, 22, 19, 0.14);
+}
+
+[data-theme='dark'] {
+  --efd-bg: #16120f;
+  --efd-surface: #201a15;
+  --efd-surface-2: #2a231d;
+  --efd-ink: #f3ede5;
+  --efd-ink-soft: #d6cabb;
+  --efd-ink-mute: #9a8e80;
+  --efd-line: #332a22;
+  --efd-line-strong: #3f342a;
+  --efd-brand: #33bfff;
+  --efd-brand-soft: #0d3446;
+  --efd-verified-soft: #15271c;
+  --efd-verified-line: #255a3a;
+  --efd-running-soft: #161f34;
+  --efd-running-line: #2c447e;
+  --efd-parked-soft: #2c2413;
+  --efd-parked-line: #5a4a1f;
+  --efd-failed-soft: #301813;
+  --efd-failed-line: #6b3229;
+  --efd-e1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --efd-e2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --efd-e3: 0 10px 34px rgba(0, 0, 0, 0.5);
+}
+
+.efd-root {
+  font-family: var(--efd-sans);
+  color: var(--efd-ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.efd-root .efd-mono {
+  font-family: var(--efd-mono);
+}
+
+/* buttons */
+.efd-btn {
+  border: 1px solid var(--efd-line-strong);
+  background: var(--efd-surface);
+  color: var(--efd-ink);
+  border-radius: var(--efd-r-ctrl);
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: 0.12s;
+  box-shadow: var(--efd-e1);
+  cursor: pointer;
+  font-family: inherit;
+}
+.efd-btn:hover {
+  border-color: var(--efd-ink-mute);
+}
+.efd-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.efd-btn.efd-primary {
+  background: var(--efd-brand);
+  border-color: var(--efd-brand);
+  color: #fff;
+}
+.efd-btn.efd-primary:hover {
+  background: var(--efd-brand-strong);
+  border-color: var(--efd-brand-strong);
+}
+.efd-btn.efd-ghost {
+  box-shadow: none;
+  background: transparent;
+  border-color: transparent;
+  color: var(--efd-ink-soft);
+}
+.efd-btn.efd-ghost:hover {
+  background: var(--efd-surface-2);
+}
+.efd-btn.efd-danger {
+  color: var(--efd-failed-fg);
+  border-color: var(--efd-failed-line);
+  background: var(--efd-failed-soft);
+}
+.efd-btn.efd-sm {
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+/* section intro / headers */
+.efd-sec-intro {
+  max-width: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.efd-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--efd-brand-strong);
+}
+.efd-h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 6px 0 0;
+}
+.efd-sec-intro p {
+  color: var(--efd-ink-soft);
+  font-size: 13.5px;
+  margin: 6px 0 0;
+  max-width: 620px;
+}
+
+/* toolbar: search + filters + count */
+.efd-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.efd-search {
+  position: relative;
+  flex: 1;
+  min-width: 190px;
+  max-width: 320px;
+}
+.efd-search input {
+  width: 100%;
+  border: 1px solid var(--efd-line-strong);
+  border-radius: var(--efd-r-ctrl);
+  padding: 8px 11px;
+  font-family: inherit;
+  font-size: 13.5px;
+  background: var(--efd-surface);
+  color: var(--efd-ink);
+}
+.efd-search input:focus {
+  outline: none;
+  border-color: var(--efd-brand);
+  box-shadow: 0 0 0 3px var(--efd-brand-soft);
+}
+.efd-tb-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--efd-ink-mute);
+  font-weight: 600;
+}
+.efd-tb-filter select {
+  border: 1px solid var(--efd-line-strong);
+  border-radius: var(--efd-r-ctrl);
+  padding: 7px 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: var(--efd-surface);
+  color: var(--efd-ink);
+}
+.efd-tb-count {
+  font-size: 12px;
+  color: var(--efd-ink-mute);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* segmented chips */
+.efd-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.efd-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.efd-filter-row > .efd-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--efd-ink-mute);
+  font-weight: 600;
+  width: 92px;
+  flex: none;
+}
+.efd-seg {
+  display: inline-flex;
+  background: var(--efd-surface-2);
+  border: 1px solid var(--efd-line);
+  border-radius: var(--efd-r-ctrl);
+  padding: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.efd-select {
+  border: 1px solid var(--efd-line-strong);
+  border-radius: var(--efd-r-ctrl);
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  background: var(--efd-surface);
+  color: var(--efd-ink);
+  min-width: 180px;
+}
+.efd-select:focus {
+  outline: none;
+  border-color: var(--efd-brand);
+  box-shadow: 0 0 0 3px var(--efd-brand-soft);
+}
+.efd-select[multiple] {
+  min-height: 32px;
+}
+
+/* Compact single-row filter toolbar (replaces the old stacked full-width
+   chip rows — each control shows only its current value, so four filters
+   fit on one line instead of four). */
+.efd-filters--bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.efd-filters--bar .efd-select {
+  min-width: 140px;
+}
+.efd-filters__text {
+  width: 100px;
+}
+
+/* Multi-select dropdown (Business filter) */
+.efd-msd {
+  position: relative;
+}
+.efd-msd__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 160px;
+}
+.efd-msd__summary {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.efd-msd__caret {
+  color: var(--efd-ink-mute);
+  font-size: 11px;
+}
+.efd-msd__panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--efd-surface);
+  border: 1px solid var(--efd-line-strong);
+  border-radius: var(--efd-r-ctrl);
+  box-shadow: var(--efd-e2);
+  padding: 6px;
+}
+.efd-msd__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: var(--efd-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.efd-msd__opt:hover {
+  background: var(--efd-surface-2);
+}
+.efd-msd__sep {
+  height: 1px;
+  background: var(--efd-line);
+  margin: 4px 2px;
+}
+.efd-chip {
+  border: none;
+  background: transparent;
+  color: var(--efd-ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: 0.1s;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+}
+.efd-chip:hover {
+  color: var(--efd-ink);
+}
+.efd-chip.efd-on {
+  background: var(--efd-surface);
+  color: var(--efd-ink);
+  font-weight: 600;
+  box-shadow: var(--efd-e1);
+}
+.efd-chip .efd-ct {
+  font-size: 11px;
+  color: var(--efd-ink-mute);
+  font-variant-numeric: tabular-nums;
+  background: var(--efd-surface-2);
+  border-radius: 10px;
+  padding: 0 6px;
+  margin-left: 2px;
+}
+.efd-reset {
+  font-size: 12.5px;
+  color: var(--efd-brand-strong);
+  background: none;
+  border: none;
+  font-weight: 600;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+.efd-reset:hover {
+  text-decoration: underline;
+}
+
+/* data tables */
+.efd-tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--efd-line);
+  border-radius: var(--efd-r-card);
+  background: var(--efd-surface);
+  box-shadow: var(--efd-e1);
+}
+.efd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  min-width: 640px;
+}
+.efd-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--efd-ink-mute);
+  font-weight: 600;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--efd-line);
+  background: var(--efd-surface-2);
+}
+.efd-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--efd-line);
+  vertical-align: middle;
+}
+.efd-table tr:last-child td {
+  border-bottom: none;
+}
+.efd-table tbody tr.efd-clickable:hover {
+  background: var(--efd-surface-2);
+  cursor: pointer;
+}
+.efd-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* `.efd-table th { text-align: left }` above is more specific (element+class)
+   than the bare `.efd-num` class alone, so a header cell carrying both
+   classes silently stayed left-aligned while its column's data cells (which
+   only ever get the bare `.efd-num` class, never the `th` element) rendered
+   right-aligned — a real, visible header/column mismatch on every numeric
+   column across every entity table. This rule matches that same specificity
+   to win back the override. */
+.efd-table th.efd-num {
+  text-align: right;
+}
+/* Same override, centered variant — for numeric columns that read better
+   centered than right-aligned (e.g. a small count like "Active goals"). */
+.efd-num-center {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.efd-table th.efd-num-center {
+  text-align: center;
+}
+/* Same centered override for non-numeric short content (a pill/tag column) —
+   no tabular-nums, just alignment. */
+.efd-center {
+  text-align: center;
+}
+.efd-table th.efd-center {
+  text-align: center;
+}
+
+/* pills / tags / badges */
+.efd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--efd-r-chip);
+  padding: 2px 9px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.efd-pill .efd-pd {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.efd-st-verified {
+  color: var(--efd-verified-fg);
+  background: var(--efd-verified-soft);
+  border-color: var(--efd-verified-line);
+}
+.efd-st-verified .efd-pd {
+  background: var(--efd-verified-fg);
+}
+.efd-st-running {
+  color: var(--efd-running-fg);
+  background: var(--efd-running-soft);
+  border-color: var(--efd-running-line);
+}
+.efd-st-running .efd-pd {
+  background: var(--efd-running-fg);
+}
+.efd-st-parked {
+  color: var(--efd-parked-fg);
+  background: var(--efd-parked-soft);
+  border-color: var(--efd-parked-line);
+}
+.efd-st-parked .efd-pd {
+  background: var(--efd-parked-fg);
+}
+.efd-st-failed {
+  color: var(--efd-failed-fg);
+  background: var(--efd-failed-soft);
+  border-color: var(--efd-failed-line);
+}
+.efd-st-failed .efd-pd {
+  background: var(--efd-failed-fg);
+}
+.efd-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--efd-r-chip);
+  padding: 2px 8px;
+  background: var(--efd-surface-2);
+  border: 1px solid var(--efd-line);
+  color: var(--efd-ink-soft);
+}
+.efd-tag.efd-type-monthly {
+  color: var(--efd-running-fg);
+  background: var(--efd-running-soft);
+  border-color: var(--efd-running-line);
+}
+.efd-tag.efd-type-one_time {
+  color: var(--efd-parked-fg);
+  background: var(--efd-parked-soft);
+  border-color: var(--efd-parked-line);
+}
+/* CSP focus layer (agent/focusPlanner.js): the one Goal per partner that's
+   actually being messaged about this cycle, vs. siblings whose Nudge is
+   silently withheld — otherwise invisible on this list. */
+.efd-tag.efd-focus {
+  color: #fff;
+  background: var(--efd-brand);
+  border-color: var(--efd-brand);
+}
+.efd-row-not-focus {
+  opacity: 0.55;
+}
+.efd-chanbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--efd-r-chip);
+  padding: 2px 8px;
+  background: var(--efd-surface-2);
+  border: 1px solid var(--efd-line);
+  color: var(--efd-ink-soft);
+}
+.efd-chanbadge.efd-call {
+  color: var(--efd-failed-fg);
+  background: var(--efd-failed-soft);
+  border-color: var(--efd-failed-line);
+}
+
+/* consent dots */
+.efd-consent {
+  display: inline-flex;
+  gap: 3px;
+}
+.efd-consent i {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 8.5px;
+  font-weight: 700;
+  background: var(--efd-surface-2);
+  color: var(--efd-ink-mute);
+  border: 1px solid var(--efd-line);
+  font-style: normal;
+}
+.efd-consent i.efd-on {
+  background: var(--efd-verified-soft);
+  color: var(--efd-verified-fg);
+  border-color: var(--efd-verified-line);
+}
+.efd-consent i.efd-call.efd-on {
+  background: var(--efd-failed-soft);
+  color: var(--efd-failed-fg);
+  border-color: var(--efd-failed-line);
+}
+
+/* progress track */
+.efd-track {
+  height: 8px;
+  background: var(--efd-surface-2);
+  border: 1px solid var(--efd-line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.efd-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+}
+.efd-pace-on_track > i,
+.efd-pace-achieved > i {
+  background: var(--efd-verified-fg);
+}
+.efd-pace-at_risk > i {
+  background: var(--efd-parked-fg);
+}
+.efd-pace-missed > i {
+  background: var(--efd-failed-fg);
+}
+.efd-pace-lbl {
+  font-weight: 600;
+}
+.efd-pace-lbl.efd-on_track,
+.efd-pace-lbl.efd-achieved {
+  color: var(--efd-verified-fg);
+}
+.efd-pace-lbl.efd-at_risk {
+  color: var(--efd-parked-fg);
+}
+.efd-pace-lbl.efd-missed {
+  color: var(--efd-failed-fg);
+}
+
+/* fields / inputs */
+.efd-field {
+  margin-bottom: 16px;
+}
+.efd-field > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--efd-ink-soft);
+  margin-bottom: 7px;
+}
+.efd-inp,
+.efd-field textarea,
+.efd-field select,
+.efd-field input {
+  width: 100%;
+  border: 1px solid var(--efd-line-strong);
+  border-radius: var(--efd-r-ctrl);
+  padding: 9px 11px;
+  font-family: inherit;
+  font-size: 13.5px;
+  background: var(--efd-surface);
+  color: var(--efd-ink);
+  resize: vertical;
+  box-sizing: border-box;
+}
+.efd-inp:focus,
+.efd-field textarea:focus,
+.efd-field select:focus,
+.efd-field input:focus {
+  outline: none;
+  border-color: var(--efd-brand);
+  box-shadow: 0 0 0 3px var(--efd-brand-soft);
+}
+.efd-hint {
+  font-size: 11.5px;
+  color: var(--efd-ink-mute);
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.efd-req {
+  color: var(--efd-failed-fg);
+  font-weight: 700;
+}
+.efd-field.efd-err .efd-inp,
+.efd-field.efd-err input,
+.efd-field.efd-err select,
+.efd-field.efd-err textarea {
+  border-color: var(--efd-failed-line);
+  background: var(--efd-failed-soft);
+}
+.efd-field .efd-msg-err {
+  font-size: 11.5px;
+  margin-top: 6px;
+  color: var(--efd-failed-fg);
+}
+.efd-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  background: var(--efd-line-strong);
+  border-radius: 20px;
+  border: none;
+  transition: 0.15s;
+  flex: none;
+  cursor: pointer;
+}
+.efd-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.15s;
+  box-shadow: var(--efd-e1);
+}
+.efd-switch.efd-on {
+  background: var(--efd-brand);
+}
+.efd-switch.efd-on::after {
+  left: 18px;
+}
+.efd-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.efd-form-grid .efd-full {
+  grid-column: 1 / -1;
+}
+.efd-form-sec {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--efd-ink-mute);
+  font-weight: 700;
+  margin: 8px 0 13px;
+  padding-top: 15px;
+  border-top: 1px solid var(--efd-line);
+  grid-column: 1 / -1;
+}
+.efd-form-sec.efd-first {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+/* drawer / sheet */
+.efd-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 22, 19, 0.42);
+  backdrop-filter: blur(2px);
+  z-index: 200;
+  display: flex;
+  padding: 0;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.efd-sheet {
+  background: var(--efd-surface);
+  box-shadow: var(--efd-e3);
+  width: 100%;
+  max-width: 560px;
+  height: 100vh;
+  overflow-y: auto;
+  border-left: 1px solid var(--efd-line-strong);
+}
+.efd-sheet.efd-wide {
+  max-width: 860px;
+}
+.efd-sheet-head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--efd-line);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  background: var(--efd-surface);
+  z-index: 1;
+}
+.efd-sheet-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.efd-sheet-head .efd-ctx {
+  font-size: 12px;
+  color: var(--efd-ink-mute);
+  margin-top: 3px;
+}
+.efd-sheet-head .efd-x {
+  margin-left: auto;
+  border: none;
+  background: var(--efd-surface-2);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--efd-ink-mute);
+  flex: none;
+  cursor: pointer;
+}
+.efd-sheet-body {
+  padding: 18px 20px;
+}
+.efd-sheet-foot {
+  padding: 14px 20px;
+  border-top: 1px solid var(--efd-line);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  position: sticky;
+  bottom: 0;
+  background: var(--efd-surface);
+}
+
+/* dropzone (bulk upload) */
+.efd-dropzone {
+  border: 1.6px dashed var(--efd-line-strong);
+  border-radius: var(--efd-r-card);
+  padding: 34px 20px;
+  text-align: center;
+  color: var(--efd-ink-mute);
+  transition: 0.15s;
+  background: var(--efd-surface-2);
+}
+.efd-dropzone.efd-hot {
+  border-color: var(--efd-brand);
+  background: var(--efd-brand-soft);
+  color: var(--efd-brand-strong);
+}
+.efd-filechip {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--efd-line-strong);
+  border-radius: var(--efd-r-ctrl);
+  padding: 11px 12px;
+  background: var(--efd-surface);
+  margin-top: 12px;
+}
+.efd-filechip .efd-meta b {
+  font-size: 13px;
+  font-weight: 600;
+  display: block;
+}
+.efd-filechip .efd-meta span {
+  font-size: 11.5px;
+  color: var(--efd-ink-mute);
+}
+
+/* KPI tiles / panels / charts (dashboard) */
+.efd-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media (max-width: 900px) {
+  .efd-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.efd-kpi {
+  background: var(--efd-surface);
+  border: 1px solid var(--efd-line);
+  border-radius: var(--efd-r-card);
+  padding: 16px 16px 14px;
+  box-shadow: var(--efd-e1);
+  position: relative;
+  overflow: hidden;
+}
+.efd-kpi .efd-k-lbl {
+  font-size: 11.5px;
+  color: var(--efd-ink-mute);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.efd-kpi .efd-k-val {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-top: 8px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.efd-kpi .efd-k-val small {
+  font-size: 14px;
+  color: var(--efd-ink-mute);
+  font-weight: 500;
+}
+.efd-kpi .efd-k-sub {
+  font-size: 12px;
+  color: var(--efd-ink-mute);
+  margin-top: 9px;
+}
+.efd-trend-up {
+  color: var(--efd-verified-fg);
+}
+.efd-trend-dn {
+  color: var(--efd-failed-fg);
+}
+.efd-grid-2 {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.efd-grid-2b {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+@media (max-width: 900px) {
+  .efd-grid-2,
+  .efd-grid-2b {
+    grid-template-columns: 1fr;
+  }
+}
+.efd-panel {
+  background: var(--efd-surface);
+  border: 1px solid var(--efd-line);
+  border-radius: var(--efd-r-card);
+  padding: 18px;
+  box-shadow: var(--efd-e1);
+}
+.efd-panel h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.efd-panel .efd-p-sub {
+  font-size: 12px;
+  color: var(--efd-ink-mute);
+  margin-bottom: 14px;
+}
+.efd-chart-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--efd-ink-soft);
+}
+.efd-chart-legend .efd-lg {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.efd-chart-legend .efd-sw {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  flex: none;
+}
+.efd-chart-legend .efd-lg.efd-line .efd-sw {
+  height: 3px;
+  width: 16px;
+  border-radius: 2px;
+}
+.efd-hbars {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.efd-hbar .efd-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.efd-hbar .efd-top .efd-n {
+  color: var(--efd-ink-mute);
+  font-variant-numeric: tabular-nums;
+}
+.efd-bar {
+  height: 9px;
+  background: var(--efd-surface-2);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+}
+.efd-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+}
+.efd-hbar .efd-flag {
+  font-size: 10px;
+  color: var(--efd-failed-fg);
+  background: var(--efd-failed-soft);
+  border: 1px solid var(--efd-failed-line);
+  border-radius: var(--efd-r-chip);
+  padding: 0 5px;
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+/* empty state */
+.efd-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--efd-ink-mute);
+  font-size: 14px;
+}
+
+/* stepper (bulk upload progress) */
+.efd-stepper {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.efd-stepper .efd-stp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.efd-stepper .efd-stp .efd-n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--efd-surface-2);
+  color: var(--efd-ink-mute);
+  border: 1px solid var(--efd-line-strong);
+  flex: none;
+}
+.efd-stepper .efd-stp.efd-on .efd-n {
+  background: var(--efd-brand);
+  color: #fff;
+  border-color: var(--efd-brand);
+}
+.efd-stepper .efd-stp.efd-done .efd-n {
+  background: var(--efd-verified-soft);
+  color: var(--efd-verified-fg);
+  border-color: var(--efd-verified-line);
+}
+.efd-stepper .efd-stp .efd-lb {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--efd-ink-mute);
+  white-space: nowrap;
+}
+.efd-stepper .efd-stp.efd-on .efd-lb,
+.efd-stepper .efd-stp.efd-done .efd-lb {
+  color: var(--efd-ink);
+}
+.efd-stepper .efd-bar {
+  height: 2px;
+  background: var(--efd-line);
+  flex: 1;
+  margin: 0 8px;
+  min-width: 14px;
+}
+.efd-stepper .efd-bar.efd-done {
+  background: var(--efd-verified-line);
+}
+
+/* tabs (entity sub-nav) */
+.efd-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--efd-line);
+  margin-bottom: 18px;
+  overflow-x: auto;
+}
+.efd-tab {
+  border: none;
+  background: none;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--efd-ink-mute);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+}
+.efd-tab.efd-on {
+  color: var(--efd-brand-strong);
+  border-bottom-color: var(--efd-brand);
+}
+.efd-tab .efd-cnt {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  background: var(--efd-surface-2);
+  color: var(--efd-ink-mute);
+  border-radius: 10px;
+  padding: 0 6px;
+  margin-left: 6px;
+  font-weight: 600;
+}
+.efd-tab.efd-on .efd-cnt {
+  background: var(--efd-brand-soft);
+  color: var(--efd-brand-strong);
+}
+
+/* Vertical nav — a left-hand sidebar of sections, used wherever a surface
+   reads as a set of distinct sections a person picks ONE of and stays in a
+   while (Settings' Team/Channels/Sheet Sync/etc.; Entities'
+   Businesses/Micro-entrepreneurs/etc.), rather than a quick side-to-side
+   flip between closely-related record types (Entities' OWN horizontal
+   `.efd-tab` strip is still used for that inside a single Business admin
+   list, e.g. Achievements' own toolbar). Moved here from settings/team.css
+   2026-09-09 so Entities could reuse it too, per explicit user request. */
+.efd-vnav-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--efd-s5);
+}
+.efd-vnav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  width: 200px;
+  position: sticky;
+  top: var(--efd-s4);
+}
+.efd-vnav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  border-radius: var(--efd-r-ctrl);
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--efd-ink-mute);
+  cursor: pointer;
+  font-family: inherit;
+  border-left: 3px solid transparent;
+  transition: background 0.12s, color 0.12s;
+}
+.efd-vnav-item:hover {
+  background: var(--efd-surface-2);
+  color: var(--efd-ink);
+}
+.efd-vnav-item.efd-on {
+  background: var(--efd-brand-soft);
+  color: var(--efd-brand-strong);
+  border-left-color: var(--efd-brand);
+}
+.efd-vnav-content {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .efd-vnav-layout {
+    flex-direction: column;
+  }
+  .efd-vnav {
+    flex-direction: row;
+    width: 100%;
+    overflow-x: auto;
+    position: static;
+    border-bottom: 1px solid var(--efd-line);
+    padding-bottom: 6px;
+  }
+  .efd-vnav-item {
+    border-left: none;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  .efd-vnav-item.efd-on {
+    border-left-color: transparent;
+    border-bottom-color: var(--efd-brand);
+  }
+}
+
+/* Live-agent pulse (AgentFlowDiagram, hive map "running" hint) — only ever
+   applied to a node with real activity in the current window, never
+   decorative. Confined to opacity/radius so it never shifts layout. */
+@keyframes efd-pulse {
+  0%, 100% { opacity: 1; r: 4; }
+  50% { opacity: 0.35; r: 5.5; }
+}
+.efd-flow-pulse {
+  animation: efd-pulse 1.6s ease-in-out infinite;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .efd-flow-pulse {
+    animation: none;
+  }
+}

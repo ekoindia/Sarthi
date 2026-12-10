@@ -32,13 +32,13 @@ this repo, which it does not duplicate or restate wholesale:
 
 | Fact | Where confirmed | State today |
 |---|---|---|
-| Two roles exist: `ROLES = ['operator', 'business_admin']` | `src/server/auth.js:16` | No `standard_user` role exists yet. |
-| Session actor shape `{ role, businessId, userId }`, HMAC-signed cookie, `iat`/`exp` server-enforced | `src/server/auth.js` (`createSession`, `resolveActor`) | Correct today; must not be weakened. |
-| `SESSION_SECRET` fail-closed in production | `src/server/config.js` | Confirmed; throws at boot if unset when `NODE_ENV=production`. |
-| Deny-by-default tenancy scope resolver | `src/server/agent/router.js` (`resolveScopeBusinessId`), per-entity `entities/*/auth.js` | Correct today — present+member → allow; present+not-member → `403`; absent+pinned → own business; absent+unpinned (operator, no target) → `403`, never platform-wide. |
-| `user` table exists | `migrations/0006_users.sql` | Columns: `id, business_id (nullable), role, email, password_hash, created_at/by, updated_at/by`. **No active/deactivated column yet.** |
-| `entities/users/` today | `src/server/entities/users/{controller,repository,password,http}.js` | Session-only: login/session/logout. **No list/create/deactivate/remove surface exists.** |
-| Settings — LLM Provider | `src/server/settings/auth.js` (`isOperator`), `web/src/app/AppShell.tsx:85` | Operator-only. Nav link rendered only `when resolved.role === 'operator'`; every settings route 403s a `business_admin`. **A `business_admin` has no Settings screen at all today** — the gap this change closes. |
+| Two roles exist: `ROLES = ['operator', 'business_admin']` | `apps/server/src/auth.js:16` | No `standard_user` role exists yet. |
+| Session actor shape `{ role, businessId, userId }`, HMAC-signed cookie, `iat`/`exp` server-enforced | `apps/server/src/auth.js` (`createSession`, `resolveActor`) | Correct today; must not be weakened. |
+| `SESSION_SECRET` fail-closed in production | `apps/server/src/config.js` | Confirmed; throws at boot if unset when `NODE_ENV=production`. |
+| Deny-by-default tenancy scope resolver | `apps/server/src/agent/router.js` (`resolveScopeBusinessId`), per-entity `entities/*/auth.js` | Correct today — present+member → allow; present+not-member → `403`; absent+pinned → own business; absent+unpinned (operator, no target) → `403`, never platform-wide. |
+| `user` table exists | `db/migrations/0006_users.sql` | Columns: `id, business_id (nullable), role, email, password_hash, created_at/by, updated_at/by`. **No active/deactivated column yet.** |
+| `entities/users/` today | `apps/server/src/entities/users/{controller,repository,password,http}.js` | Session-only: login/session/logout. **No list/create/deactivate/remove surface exists.** |
+| Settings — LLM Provider | `apps/server/src/settings/auth.js` (`isOperator`), `apps/web/src/app/AppShell.tsx:85` | Operator-only. Nav link rendered only `when resolved.role === 'operator'`; every settings route 403s a `business_admin`. **A `business_admin` has no Settings screen at all today** — the gap this change closes. |
 | Role-aware UX prototype | `prototype/index.html` | Already exists — nav gating per role, Team/Users screen, Settings role-branching, `deniedView()` pattern for denied nav. Reference for IA decisions this spec leaves open. |
 
 **Net:** this change adds (a) a new **standard user** role, (b) a **Team/Users** management
@@ -284,13 +284,13 @@ rather than a silent default.
 - **Proven:** Read, before writing this spec: `docs/product/prd-user-access-management.md`,
   `docs/specs/roles-permissions-matrix.md`, `docs/specs/acceptance-security-scenarios.md`,
   `docs/architecture/auth-session-architecture.md`, `docs/architecture/security-scope-isolation.md`. Read and verified
-  against current code (not assumed from the prior docs' dates): `src/server/auth.js` (confirmed
+  against current code (not assumed from the prior docs' dates): `apps/server/src/auth.js` (confirmed
   `ROLES = ['operator', 'business_admin']`, no `standard_user` yet; confirmed session/actor shape
-  and `iat`/`exp` handling), `src/server/settings/auth.js` (confirmed `isOperator()` gate),
-  `web/src/app/AppShell.tsx:85` (confirmed the Settings nav link is rendered only for
-  `role === 'operator'`), `src/server/entities/users/` directory listing (confirmed only
+  and `iat`/`exp` handling), `apps/server/src/settings/auth.js` (confirmed `isOperator()` gate),
+  `apps/web/src/app/AppShell.tsx:85` (confirmed the Settings nav link is rendered only for
+  `role === 'operator'`), `apps/server/src/entities/users/` directory listing (confirmed only
   login/session/logout controller + password/repository exist, no create/list/deactivate
-  surface), `migrations/` directory listing (confirmed `0006_users.sql` is the current `user`
+  surface), `db/migrations/` directory listing (confirmed `0006_users.sql` is the current `user`
   table migration, no later migration adds an active/deactivated column or a new role),
   `docs/architecture/security-scope-isolation.md` (confirmed the `resolveScopeBusinessId` deny-by-default
   contract this spec's §4 rule 1 restates), and confirmed `prototype/index.html` and related

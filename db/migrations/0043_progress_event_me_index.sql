@@ -1,0 +1,15 @@
+-- 0043_progress_event_me_index.sql — supports the new Agent Effectiveness
+-- report (dashboard/index.js#getAgentEffectiveness, per explicit user
+-- request 2026-09-16: "outcome and all of all agents should be visible to
+-- human, the effectiveness"). For SARA/Eric/E.Y.E.S (whose own audit tables
+-- — csp_focus_digest_action/csp_rural_commission_action/csp_inactivity_action
+-- — have no goal_id, only micro_entrepreneur_id), the outcome check is
+-- "did this partner record ANY progress within N days after being
+-- messaged" — a real EXISTS lookup keyed on micro_entrepreneur_id.
+-- progress_event had no index with micro_entrepreneur_id as a leading
+-- column at all (only goal_id/business_id ones), which would force a full
+-- table scan per row at this table's real size (51,404+ rows) — the exact
+-- N+1-shaped mistake already caught and fixed once this session
+-- (db/migrations/0042). Added proactively this time, before shipping, not
+-- after a live slowdown.
+CREATE INDEX ix_progress_event_me_recorded ON progress_event (micro_entrepreneur_id, recorded_at);

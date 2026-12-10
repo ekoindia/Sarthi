@@ -7,7 +7,7 @@
 <style>
 /* ============================================================
    EKO FACTORY DESIGN LANGUAGE — tokens v1.0
-   (reused verbatim from web/src/features/entities/design-tokens.css
+   (reused verbatim from apps/web/src/features/entities/design-tokens.css
    so this prototype matches the shipped app exactly)
    ============================================================ */
 :root{
@@ -322,7 +322,7 @@ td .u-you{font-size:10px;font-weight:700;color:var(--brand-strong);background:va
 .cardlink .cl-b span{font-size:12px;color:var(--ink-mute)}
 .cardlink .cl-ch{color:var(--ink-mute)}
 
-/* ---------- LLM provider radio options (mirrors web/src/features/settings) ---------- */
+/* ---------- LLM provider radio options (mirrors apps/web/src/features/settings) ---------- */
 .prov{display:flex;flex-direction:column;gap:10px}
 .prov-opt{border:1px solid var(--line-strong);border-radius:var(--r-ctrl);padding:13px 15px;
   display:flex;gap:12px;align-items:flex-start;background:var(--surface);transition:.12s;cursor:pointer}
@@ -927,7 +927,7 @@ VIEWS.settings = () => {
   return deniedView("Settings"); // business_user: nav hidden; safety fallback only
 };
 
-/* Provider catalog mirrors src/server/settings/providerCatalog.js — the operator's
+/* Provider catalog mirrors apps/server/src/settings/providerCatalog.js — the operator's
    LLM Provider screen must stay unchanged by this access-management work. */
 const LLM_PROVIDERS = [
   { id:"anthropic",  label:"Anthropic API",       needsKey:true,  needsModel:false, configured:true,

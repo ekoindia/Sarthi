@@ -3,11 +3,11 @@
 **Role:** API Contract Review (advisory — no application code changed by this review)
 **Reviewer:** API Contract Review agent
 **Date:** 2026-07-28
-**Method:** Read every mounted HTTP entry point under `src/server/` (`app.js` and each
+**Method:** Read every mounted HTTP entry point under `apps/server/src/` (`app.js` and each
 `entities/*/http.js` / `router.js` / `routes.js`, `auth.js`, `agent/router.js`,
-`settings/http.js`), the frontend's API clients (`web/src/features/**/api*.ts`), and the
+`settings/http.js`), the frontend's API clients (`apps/web/src/features/**/api*.ts`), and the
 design docs in `docs/` (`api-contract.md`, `auth-session-contract.md`). Then **started the
-real server** (`node src/server/index.js` against the seeded local SQLite DB, port 8977),
+real server** (`node apps/server/src/index.js` against the seeded local SQLite DB, port 8977),
 minted a valid signed session cookie with `auth.createSession()`, and sent live requests to
 confirm which routes actually exist versus which are only documented. Server was stopped
 after testing; no data was mutated beyond a transient in-memory session.
@@ -23,7 +23,7 @@ Patch, `Idempotency-Key`, etc.). That document's own STATUS section says plainly
 server, route, or client was implemented or run."* This review is about what actually runs
 today, which is narrower than that document in several important ways.
 
-**Mounted routes (verified in `src/server/app.js`, live-tested where noted):**
+**Mounted routes (verified in `apps/server/src/app.js`, live-tested where noted):**
 
 | Group | Routes | Notes |
 |---|---|---|
@@ -52,15 +52,15 @@ Products.
 
 ### Finding 1 — CRITICAL: The Plans UI and Dashboard call API routes that do not exist on the server
 
-**What:** `web/src/features/plans/api.ts` and `web/src/features/dashboard/api/*.ts` are
+**What:** `apps/web/src/features/plans/api.ts` and `apps/web/src/features/dashboard/api/*.ts` are
 written entirely against `docs/specs/api-contract.md`'s §7–§9 surface: `GET /agent-plans`,
 `GET /agent-plans/{id}`, `POST /agent-plans/{id}/acknowledge`,
 `POST /agent-plans/{id}/guardrail-approval`, `GET,POST /agent-feedback`,
 `POST /agent-feedback/{id}/revoke`, `GET /jobs/{id}`, `GET /dashboard/summary`,
 `GET /dashboard/goals`, `GET /dashboard/plans`, `GET /dashboard/trends`,
 `GET,POST /dashboard-segments`. The `AppShell` mounts `PlansApp` at the `/plans` route
-(`web/src/app/AppShell.tsx:117-118`) and the Dashboard page similarly. The actual server
-(`src/server/agent/router.js`) only exposes `POST /api/v1/agent/plan`,
+(`apps/web/src/app/AppShell.tsx:117-118`) and the Dashboard page similarly. The actual server
+(`apps/server/src/agent/router.js`) only exposes `POST /api/v1/agent/plan`,
 `POST /api/v1/agent/sweep`, `GET /api/v1/agent/daily-export` — a different, narrower shape
 (single-goal plan / whole-business sweep / today's export) with no list, no acknowledge, no
 feedback, no versions, no dashboards at all.
@@ -91,8 +91,8 @@ implements.
 
 **Recommendation:** Pick one side and make the other match it — this is the single highest-
 value fix in the whole API surface:
-- **Cheaper option:** rewrite `web/src/features/plans/api.ts` and
-  `web/src/features/dashboard/api/*.ts` to call the three routes that actually exist
+- **Cheaper option:** rewrite `apps/web/src/features/plans/api.ts` and
+  `apps/web/src/features/dashboard/api/*.ts` to call the three routes that actually exist
   (`POST /agent/plan`, `POST /agent/sweep`, `GET /agent/daily-export`), and drop or
   hide the UI affordances (acknowledge, guardrail-approval, nudge-the-agent, dashboard
   segments) that have no server counterpart at all — don't ship dead buttons.
@@ -104,7 +104,7 @@ value fix in the whole API surface:
   those are the two the frontend's review-queue flow needs to be non-decorative.
 
   Example of the minimal missing endpoint, in the shape the frontend already expects
-  (`web/src/features/plans/api.ts:88-113`):
+  (`apps/web/src/features/plans/api.ts:88-113`):
   ```
   GET /api/v1/agent-plans?business_id=biz_demo&acknowledged=false
   200
@@ -119,9 +119,9 @@ value fix in the whole API surface:
 
 ### Finding 2 — HIGH: Bulk-upload is non-functional even where routes exist
 
-**What:** `src/server/entities/products/routes.js` mounts
+**What:** `apps/server/src/entities/products/routes.js` mounts
 `POST /products-activities/bulk-upload`, but the native-http adapter that serves it
-(`src/server/productsAdapter.js`) never parses `multipart/form-data` — it only implements
+(`apps/server/src/productsAdapter.js`) never parses `multipart/form-data` — it only implements
 a JSON-body reader, and hard-codes `file: undefined` on every request
 (`productsAdapter.js:84`, with the comment *"multipart bulk-upload is out of scope for the
 assembled server"*).
@@ -133,15 +133,15 @@ reader tries `JSON.parse()` on the raw multipart payload before the route's own
 "`file` is required" check ever runs. This endpoint cannot succeed under any input.
 
 The other four entities (Businesses, Micro-entrepreneurs, Goals, Achievements) don't even
-have a bulk-upload route mounted, despite `src/server/bulk/` containing a complete,
+have a bulk-upload route mounted, despite `apps/server/src/bulk/` containing a complete,
 well-tested domain implementation (`importBatch.js`, `dailyPlanExport.js`,
 `domain/entities/*.js`) for exactly this. That logic is reachable only from unit tests
-(`src/server/bulk/__tests__/`), never from an HTTP route.
+(`apps/server/src/bulk/__tests__/`), never from an HTTP route.
 
 **Recommendation:** If bulk-upload is in scope for this release, wire a multipart parser
 (even a minimal hand-rolled one for `multipart/form-data`, matching this codebase's
 no-dependency style) into `productsAdapter.js` and mount the equivalent for the other four
-entities using the same `src/server/bulk` primitives. If it's explicitly out of scope for
+entities using the same `apps/server/src/bulk` primitives. If it's explicitly out of scope for
 now, remove or 501 the dead route rather than returning a misleading "Malformed JSON body"
 for what looks like a client bug.
 
@@ -149,7 +149,7 @@ for what looks like a client bug.
 
 **What:** `docs/specs/api-contract.md` §0.9 requires idempotency-key replay semantics on every
 create-with-side-effect `POST`. The frontend's shared client
-(`web/src/features/entities/api/http.ts:58`) already sends the header when given a key.
+(`apps/web/src/features/entities/api/http.ts:58`) already sends the header when given a key.
 Server-side, only `entities/products/service.js` (via `routes.js:66,93`) reads
 `Idempotency-Key` at all — Goals, Achievements, and Businesses `create()` (in their
 respective `controller.js`) never look at the header, so a retried `POST /goals` with the
@@ -274,11 +274,11 @@ agent — doesn't have to re-derive it from source the way this review just did.
 **STATUS**
 
 **Proven:**
-- Read every mounted server route (`src/server/app.js` and each entity's `http.js` /
+- Read every mounted server route (`apps/server/src/app.js` and each entity's `http.js` /
   `router.js` / `routes.js`, `auth.js`, `agent/router.js`, `settings/http.js`) and the
-  frontend's corresponding API clients (`web/src/features/plans/api.ts`,
-  `web/src/features/dashboard/api/*.ts`, `web/src/features/entities/api/http.ts`).
-- Started the real server (`node src/server/index.js`, port 8977) against the checked-in
+  frontend's corresponding API clients (`apps/web/src/features/plans/api.ts`,
+  `apps/web/src/features/dashboard/api/*.ts`, `apps/web/src/features/entities/api/http.ts`).
+- Started the real server (`node apps/server/src/index.js`, port 8977) against the checked-in
   seeded SQLite DB, minted a valid signed `business_admin` session cookie via
   `auth.createSession()`, and sent live requests. Confirmed live: `GET /api/v1/session`
   returns the actor; `GET /api/v1/goals` correctly tenant-scopes with no `business_id`

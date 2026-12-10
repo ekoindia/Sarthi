@@ -13,8 +13,8 @@ import { loginAsBusinessAdmin } from './helpers'
 //      the shell for every authenticated route and every role (§6.2).
 //
 // Selectors target the approved module interfaces built for this change
-// (web/src/shell/{AppFrame,AppRail,EkoLogo,ThreePaneLayout}/index.ts and
-// web/src/components/branding's EkoLogo — both render `<img alt="Eko">`, so the
+// (apps/web/src/shell/{AppFrame,AppRail,EkoLogo,ThreePaneLayout}/index.ts and
+// apps/web/src/components/branding's EkoLogo — both render `<img alt="Eko">`, so the
 // accessible-name selector below holds regardless of which concrete component the
 // assembly step wires into a given surface) plus the pre-existing, stable plan/list
 // test-ids (`plan-card-*`, `plan-detail`) so behaviour is proven, not just markup.

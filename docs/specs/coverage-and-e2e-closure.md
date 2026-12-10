@@ -15,18 +15,18 @@ duplicates a task those three docs (or `docs/specs/coverage-completion-plan.md`,
 **Re-verified this session, directly against the repo (not just quoted from prior docs):**
 - `node tools/coverage-check.js` → **50 criteria, 27 covered, 23 not covered** (10
   evaluated-FAIL/N/A, 13 not-evaluated) — output reproduced in §1.
-- No `src/server/entities/users/` directory, no `migrations/0006_users.sql`,
+- No `apps/server/src/entities/users/` directory, no `db/migrations/0006_users.sql`,
   `app.js` still serves `/api/login` (`:107`) and `/api/me` (`:130`) only — the v1
   auth surface does not exist yet.
-- `web/src/app/session.ts:26-35` still hard-codes `DEFAULT_SESSION` /
+- `apps/web/src/app/session.ts:26-35` still hard-codes `DEFAULT_SESSION` /
   `useShellSession()` returns it unconditionally.
-- `grep -rn agent-plans src/server/app.js src/server/agent/*.js` → **no match** — the
-  read routes the Plans UI calls (`web/src/features/plans/api.ts:112-198`) are unmounted.
-- `src/server/agent/ports/dataStore.js:7-11` — the file's own header comment states plan/
+- `grep -rn agent-plans apps/server/src/app.js apps/server/src/agent/*.js` → **no match** — the
+  read routes the Plans UI calls (`apps/web/src/features/plans/api.ts:112-198`) are unmounted.
+- `apps/server/src/agent/ports/dataStore.js:7-11` — the file's own header comment states plan/
   nudge/feedback writes are **not persisted** to the existing `agent_plan`/`nudge`/
-  `agent_feedback` tables (`migrations/0002_entities_goals.sql:209,241,269` — tables exist,
+  `agent_feedback` tables (`db/migrations/0002_entities_goals.sql:209,241,269` — tables exist,
   nothing writes to them from the request path).
-- `src/server/agent/router.js:61-201` — `hydrateStore`/`resolveScopeBusinessId` are present
+- `apps/server/src/agent/router.js:61-201` — `hydrateStore`/`resolveScopeBusinessId` are present
   and already scope-safe; the SQL-backed adapter and the mount points around them are not.
 
 Every gap and fix below cites the owning doc/task instead of re-specifying it, so a builder
@@ -49,7 +49,7 @@ exist yet.
 | Criterion | Status (live check) | Closing action | Owning task |
 |---|---|---|---|
 | §1.6 AC2 — Business Admin denied write, "and is logged" | FAIL (audit unverified) | Write a `permission_denied` audit row in `entities/businesses/auth.js` on every 403; test asserts the row | **INT-COV-01** (`docs/specs/integration-coverage-plan.md` §5.3) |
-| §1.6 AC3 — CSV, 5 invalid `timezone` rows commit the valid ones | FAIL — not implemented (bulk unmounted) | Mount `src/server/bulk/` on a scoped route; e2e test through the running app | **INT-COV-11** |
+| §1.6 AC3 — CSV, 5 invalid `timezone` rows commit the valid ones | FAIL — not implemented (bulk unmounted) | Mount `apps/server/src/bulk/` on a scoped route; e2e test through the running app | **INT-COV-11** |
 | §1.6 AC4 — re-upload with existing `business_code` updates, no dup | FAIL — same unmounted-bulk cause | Same bulk route; natural-key upsert e2e case | **INT-COV-11** |
 | §1.6 AC5 — excluding `call` blocks the agent from selecting Call | N/A to entity module; PASS (enforcement lives in the agent, untested against real SQL) | Integration test: exclude `call` via the real entity module, run `dailySweep` through the SQL-backed store, assert no Call plan | **INT-COV-10** (needs `INT-LOOP-01`) |
 | §2.5 AC3 — bulk update with blank `tier` doesn't clear the value | N/A for this track (bulk unmounted) | Bulk ME update test through the mounted route | **INT-COV-11** |
@@ -97,10 +97,10 @@ authenticated session (not the hard-coded operator) on the subscription engine.
 |---|---|---|---|
 | 1 | Provider selected in Settings persists (`app_setting` key `llm.provider`), keys in the secret store, threaded into the agent as `reasoningDeps`, fails loud when unconfigured | ✅ **working** | `agent/config.js:8-18`, `app.js:97`, `agent/router.js:114-124` |
 | 2 | `business_admin` triggers `POST /api/v1/agent/plan {goalId}` → scoped via `resolveScopeBusinessId`, hydrates real SQL rows, runs the real planner through the selected provider | ✅ **working** *for the resolver/planner logic itself* — ⚠️ **not provable as a real user yet**, see #6 | `agent/router.js:141-201` (`hydrateStore`, `resolveScopeBusinessId`) |
-| 3 | The produced plan is **persisted** so it can be read back | ❌ **BROKEN** | `hydrateStore` builds a fresh `InMemoryDataStore` per request (`router.js:62`); `agent/ports/dataStore.js:7-11`'s own comment says plan/nudge/feedback writes are **not** persisted here; nothing writes to the existing `agent_plan` table (`migrations/0002:209`) |
-| 4 | Plan **appears in the Plans UI** — client calls `GET /api/v1/agent-plans`, `/agent-plans/:id`, `/agent-plans/:id/acknowledge`, `/agent-feedback` | ❌ **BROKEN** | `web/src/features/plans/api.ts:112-198` calls these paths; `grep -rn agent-plans src/server/app.js src/server/agent/*.js` (non-test) → **no match**, confirmed this session — no server route exists to answer them |
+| 3 | The produced plan is **persisted** so it can be read back | ❌ **BROKEN** | `hydrateStore` builds a fresh `InMemoryDataStore` per request (`router.js:62`); `agent/ports/dataStore.js:7-11`'s own comment says plan/nudge/feedback writes are **not** persisted here; nothing writes to the existing `agent_plan` table (`db/migrations/0002:209`) |
+| 4 | Plan **appears in the Plans UI** — client calls `GET /api/v1/agent-plans`, `/agent-plans/:id`, `/agent-plans/:id/acknowledge`, `/agent-feedback` | ❌ **BROKEN** | `apps/web/src/features/plans/api.ts:112-198` calls these paths; `grep -rn agent-plans apps/server/src/app.js apps/server/src/agent/*.js` (non-test) → **no match**, confirmed this session — no server route exists to answer them |
 | 5 | Today's **`.md` export** includes the plan | ⚠️ **works standalone, but not from persisted state** | `agent/router.js:170-183` calls `engine.dailySweep(planDate)` inline on every export call and renders `daily-plan.v1` — correct output shape, but it re-plans rather than reading what was actually reviewed/acknowledged |
-| 6 | The whole loop runs under a **real authenticated session**, not the hard-coded operator, and the actor authorizes the planner call | ❌ **BROKEN** — no such session exists yet | `web/src/app/session.ts:26-35` (`DEFAULT_SESSION`, `role:'operator'`, unconditional); `app.js` has no `/api/v1/login\|session\|logout` (only legacy `/api/login`, `/api/me` at `:107,:130`); no `user` table (`migrations/` has none, confirmed `ls migrations/*.sql` → 0001–0005 only) |
+| 6 | The whole loop runs under a **real authenticated session**, not the hard-coded operator, and the actor authorizes the planner call | ❌ **BROKEN** — no such session exists yet | `apps/web/src/app/session.ts:26-35` (`DEFAULT_SESSION`, `role:'operator'`, unconditional); `app.js` has no `/api/v1/login\|session\|logout` (only legacy `/api/login`, `/api/me` at `:107,:130`); no `user` table (`db/migrations/` has none, confirmed `ls db/migrations/*.sql` → 0001–0005 only) |
 
 ### 2.2 What each BROKEN link means concretely
 
@@ -126,11 +126,11 @@ authenticated session (not the hard-coded operator) on the subscription engine.
 
 | Link | Fix | Files touched | Depends on | Owning task |
 |---|---|---|---|---|
-| 3 | SQL-backed `DataStore` adapter implementing the existing `ports/dataStore.js` interface; writes go to the **already-existing** `agent_plan`/`nudge`/`agent_feedback` tables instead of arrays; `hydrateStore` swaps `InMemoryDataStore` for it, still scoped to exactly one business | new `src/server/agent/ports/sqlDataStore.js`; wire in `agent/router.js` | tables exist (migration 0002) — no new DDL | **INT-LOOP-01** |
-| 4 | Mount `GET /api/v1/agent-plans`, `GET /api/v1/agent-plans/:id`, `POST /api/v1/agent-plans/:id/acknowledge`, `GET/POST /api/v1/agent-feedback`, guarded by the same session + `resolveScopeBusinessId` scoping every other route uses | `src/server/app.js` + new `src/server/agent/plansRouter.js` | INT-LOOP-01 | **INT-LOOP-02** |
-| 5 | Point `daily-export` at persisted plans instead of an inline re-plan; `daily-plan.v1` schema unchanged, only its input source | `src/server/agent/router.js`, `agent/export/*` | INT-LOOP-01 | **INT-LOOP-03** |
+| 3 | SQL-backed `DataStore` adapter implementing the existing `ports/dataStore.js` interface; writes go to the **already-existing** `agent_plan`/`nudge`/`agent_feedback` tables instead of arrays; `hydrateStore` swaps `InMemoryDataStore` for it, still scoped to exactly one business | new `apps/server/src/agent/ports/sqlDataStore.js`; wire in `agent/router.js` | tables exist (migration 0002) — no new DDL | **INT-LOOP-01** |
+| 4 | Mount `GET /api/v1/agent-plans`, `GET /api/v1/agent-plans/:id`, `POST /api/v1/agent-plans/:id/acknowledge`, `GET/POST /api/v1/agent-feedback`, guarded by the same session + `resolveScopeBusinessId` scoping every other route uses | `apps/server/src/app.js` + new `apps/server/src/agent/plansRouter.js` | INT-LOOP-01 | **INT-LOOP-02** |
+| 5 | Point `daily-export` at persisted plans instead of an inline re-plan; `daily-plan.v1` schema unchanged, only its input source | `apps/server/src/agent/router.js`, `agent/export/*` | INT-LOOP-01 | **INT-LOOP-03** |
 | 6 | Server: `POST /api/v1/login`, `GET /api/v1/session`, `POST /api/v1/logout` backed by a real `user` table + password hashing, replacing `/api/login`/`/api/me` (spec: `docs/architecture/auth-session-architecture.md`, full build checklist in its §6 — not restated here). Frontend: `useShellSession()` fetches the real session, `AppShell` gates on it, visible sign-out (spec: `docs/architecture/frontend-session-integration.md` §2/§7 — not restated here). Seed: a real `business_admin` login exists on a fresh install (spec: `docs/runbooks/first-run-seed.md` §3.2/§6 — not restated here) | see the three cited docs' own file checklists | none (can build in parallel with INT-LOOP-01/02/03) | **T-AUTH-01/02/03**, **INT-FE-01/02/03**, **T-SEED-01** |
-| 6b | Prove link 6 doesn't silently bypass the tenancy boundary link 2 already enforces: a real-cookie test that an authenticated operator/admin still cannot read another business's plans/feedback/export | new `src/server/__tests__/loginTenancy.test.js` (spec already written in full in `docs/architecture/auth-session-architecture.md` §5) | T-AUTH-02, INT-LOOP-02 | **INT-SEC-01** |
+| 6b | Prove link 6 doesn't silently bypass the tenancy boundary link 2 already enforces: a real-cookie test that an authenticated operator/admin still cannot read another business's plans/feedback/export | new `apps/server/src/__tests__/loginTenancy.test.js` (spec already written in full in `docs/architecture/auth-session-architecture.md` §5) | T-AUTH-02, INT-LOOP-02 | **INT-SEC-01** |
 | — | Final verification: drive the whole chain on the served app (not a mocked provider) | targeted fixes only, no new feature | INT-FE-03, INT-LOOP-02/03, T-SEED-01, INT-SEC-01 | **INT-LOOP-04** / **T-E2E-01** |
 
 **Each row above is sized for one short session** (per `docs/specs/integration-coverage-plan.md`
@@ -153,7 +153,7 @@ auth is a stateless signed HttpOnly cookie (no Redis, no session table —
 `auth-session-architecture.md` §2); the loop's LLM is the Settings-selected provider
 (`app_setting` `llm.provider`, default `claude_cli` = Claude Subscription), fail-loud when
 unconfigured (`agent/config.js:8-18`); the persistence fix (link 3) writes only to local
-SQLite tables that already exist in `migrations/0002` — no new schema mechanism, no external
+SQLite tables that already exist in `db/migrations/0002` — no new schema mechanism, no external
 service. No task in §2.3 introduces SSO/MFA, a shared session store, a hosted LLM gateway, or
 any cloud dependency — confirmed by re-reading `agent/config.js` and `app.js:97` this
 session, not assumed.
@@ -201,13 +201,13 @@ checklist is its pass/fail summary, cross-referencing the AC codes it proves.
       `actor:null` (AC-A6, AC-B4).
 - [ ] **Regression gate.** `npm test` passes in full; `node tools/build-check.js` reports
       zero orphans, including the new `sqlDataStore.js`, the mounted `agent-plans`/
-      `agent-feedback` routes, and `src/server/bulk/` (AC-D3, AC-F2).
+      `agent-feedback` routes, and `apps/server/src/bulk/` (AC-D3, AC-F2).
 - [ ] **Coverage re-run.** `node tools/coverage-check.js` shows a materially improved
       ratio over this session's baseline (27/50 covered, 23 not-covered) with 0 criteria
       left "not evaluated" for want of a wired path (AC-D2).
 
 **Test to add that exercises this checklist mechanically:**
-`src/server/agent/__tests__/loopE2E.test.js` (server-level, real HTTP + real cookies) plus
+`apps/server/src/agent/__tests__/loopE2E.test.js` (server-level, real HTTP + real cookies) plus
 one manual/E2E pass through the served UI, per PRD §4(e)'s explicit requirement to verify
 "by driving the actual served UI... not just a unit test with a mocked provider." This is
 task **INT-LOOP-04** / **T-E2E-01** — already scoped in `docs/specs/integration-coverage-plan.md`
@@ -224,15 +224,15 @@ task **INT-LOOP-04** / **T-E2E-01** — already scoped in `docs/specs/integratio
   `node tools/coverage-check.js` live this session — output: 50 criteria, 27 covered, 23
   not covered (10 evaluated FAIL/N/A, 13 not-evaluated), reproduced verbatim in §1. Directly
   grepped/read the current repo to confirm every "broken link" claim in §2 still holds as of
-  this session (not just quoted from the source docs): no `src/server/entities/users/`
-  directory exists; `migrations/` contains only `0001`–`0005` (no `0006_users.sql`);
+  this session (not just quoted from the source docs): no `apps/server/src/entities/users/`
+  directory exists; `db/migrations/` contains only `0001`–`0005` (no `0006_users.sql`);
   `app.js` still defines `/api/login` (`:107`) and `/api/me` (`:130`), not `/api/v1/*`;
-  `web/src/app/session.ts:26-35` still hard-codes `DEFAULT_SESSION`; `grep -rn agent-plans
-  src/server/app.js src/server/agent/*.js` returns no match (route unmounted, confirmed
+  `apps/web/src/app/session.ts:26-35` still hard-codes `DEFAULT_SESSION`; `grep -rn agent-plans
+  apps/server/src/app.js apps/server/src/agent/*.js` returns no match (route unmounted, confirmed
   distinct from the test-only references); `agent/ports/dataStore.js:7-11`'s own comment
-  confirms plans are not persisted; `migrations/0002_entities_goals.sql:209,241,269`
+  confirms plans are not persisted; `db/migrations/0002_entities_goals.sql:209,241,269`
   confirms the `agent_plan`/`nudge`/`agent_feedback` tables already exist (so the fix is
-  additive, not a schema change); `web/src/features/plans/api.ts:112-198` confirms the
+  additive, not a schema change); `apps/web/src/features/plans/api.ts:112-198` confirms the
   client already calls the unmounted routes. No code was written or modified in this
   session — this document is a planning/QA synthesis only, per the Architecture process
   scope of this task.
@@ -243,7 +243,7 @@ task **INT-LOOP-04** / **T-E2E-01** — already scoped in `docs/specs/integratio
   therefore a projection consistent with `docs/specs/integration-coverage-plan.md` §3's own
   claim ("§2 unblocks 7 of 13 not-evaluated"), not independently re-verified. Whether
   persisting plans surfaces any latent constraint in the `agent_plan` unique index
-  (`ux_agent_plan_current_per_goal`, `migrations/0002:234`) was not exercised — flagged
+  (`ux_agent_plan_current_per_goal`, `db/migrations/0002:234`) was not exercised — flagged
   already in `docs/specs/integration-coverage-plan.md`'s own STATUS, carried over here since it
   bears directly on `INT-LOOP-01`.
 - **Open questions:** Carried over, unresolved, from the three source docs — not

@@ -26,8 +26,8 @@ const { DatabaseSync } = require('node:sqlite');
 const ExcelJS = require('exceljs');
 
 const ROOT = process.env.TARA_ROOT || path.join(__dirname, '..', '..');
-const cal = require(path.join(ROOT, 'src', 'server', 'jobs', 'rmPlan', 'calendar.js'));
-const catchment = require(path.join(ROOT, 'src', 'server', 'catchment'));
+const cal = require(path.join(ROOT, 'apps', 'server', 'src', 'jobs', 'rmPlan', 'calendar.js'));
+const catchment = require(path.join(ROOT, 'apps', 'server', 'src', 'catchment'));
 const BUSINESS = process.env.BUSINESS_ID || 'a93049ea-44dc-405f-972d-c6b8ea6d6cdc';
 const NEXT_DOOR_KM = 0.3;
 const MAX_KM = 5;

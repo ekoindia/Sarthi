@@ -1,8 +1,8 @@
 # Test report — Coverage: growth-% + backend data scoping (bulk-domain)
 
-Scope tested: `src/server/bulk/domain/` (goal growth-% target resolution, deny-by-default
-business scoping), plus a check that `src/server/agent/domain/` has no related scoping
-code of its own (confirmed — the agent-side scope gate lives in `src/server/agent/router.js`,
+Scope tested: `apps/server/src/bulk/domain/` (goal growth-% target resolution, deny-by-default
+business scoping), plus a check that `apps/server/src/agent/domain/` has no related scoping
+code of its own (confirmed — the agent-side scope gate lives in `apps/server/src/agent/router.js`,
 out of this track's surface). No server was started; all tests are unit/integration tests
 run directly against domain modules with `node --test`.
 
@@ -19,15 +19,15 @@ run directly against domain modules with `node --test`.
 
 ## Test files
 
-- `src/server/bulk/domain/__tests__/goalGrowthPct.test.js` (pre-existing, written with the
+- `apps/server/src/bulk/domain/__tests__/goalGrowthPct.test.js` (pre-existing, written with the
   implementation) — 11 tests covering the growth_pct fallback, happy-path derivation,
   fractional percentages, field validation (required/cap/one_time-rejection), and the
   update-with-existing-baseline case.
-- `src/server/bulk/domain/__tests__/scopeGuard.test.js` (pre-existing, written with the
+- `apps/server/src/bulk/domain/__tests__/scopeGuard.test.js` (pre-existing, written with the
   implementation) — 10 tests covering `requireBusinessScope` directly and its wiring into
   all four non-Business validators (goal, micro_entrepreneur, product_activity,
   progress_event).
-- `src/server/bulk/domain/__tests__/growthPctAndScopeGaps.test.js` (**added this pass**) —
+- `apps/server/src/bulk/domain/__tests__/growthPctAndScopeGaps.test.js` (**added this pass**) —
   4 tests closing gaps the above suites left unexercised:
   - AC1 on the **update** path when the *existing* goal also has no `baseline_value` (the
     prior suite only exercised the no-baseline case on create).
@@ -41,7 +41,7 @@ run directly against domain modules with `node --test`.
 
 ## Results
 
-Ran `node --test` against `src/server/bulk/**/*.test.js` and `src/server/agent/domain/**/*.test.js`:
+Ran `node --test` against `apps/server/src/bulk/**/*.test.js` and `apps/server/src/agent/domain/**/*.test.js`:
 
 ```
 127 tests, 126 pass, 1 fail
@@ -49,7 +49,7 @@ Ran `node --test` against `src/server/bulk/**/*.test.js` and `src/server/agent/d
 
 The one failure (`pruneBackend.test.js` / `pruneOrphans.test.js` — "whole-app reachability
 guard reports zero orphans") is **pre-existing and out of this track's scope**: it flags
-`src/server/entities/users/*` files as unwired from `src/server/index.js`, left over from
+`apps/server/src/entities/users/*` files as unwired from `apps/server/src/index.js`, left over from
 the `auth-session-server` track (commit `bfd4f09`), not from the growth-%/scoping commit
 (`d043bad`) tested here. It does
 not touch `bulk/domain` or `agent/domain` scoping/growth-pct code and was already failing
@@ -64,12 +64,12 @@ commit predates and is independent of the bulk-domain change under test.
 | 2 | §10 CC4 / T2 — absent/blank business scope is a hard rejection on every non-Business bulk entity, never a platform-wide fan-out | **PASS** | `scopeGuard.test.js` (all 4 entities, null/undefined/blank/whitespace businessId) + `growthPctAndScopeGaps.test.js` (empty-string businessId at row level, coexistence with the pre-existing `business_ref` check) — all green |
 
 Both criteria for this track's scope (growth-% + backend data scoping in
-`src/server/bulk/domain/`) **PASS**. No implementation changes were needed — all newly
+`apps/server/src/bulk/domain/`) **PASS**. No implementation changes were needed — all newly
 added tests passed on first run.
 
 ## STATUS
 
-- **Proven:** `src/server/bulk/domain/entities/goal.js`'s growth_pct → target_value
+- **Proven:** `apps/server/src/bulk/domain/entities/goal.js`'s growth_pct → target_value
   resolution and its "no baseline → fallback + warning" guarantee (§4.7 AC1, create and
   update paths, cap boundary); `requireBusinessScope` deny-by-default wiring across all
   four non-Business bulk validators (§10 CC4 / T2), including the empty-string edge case
@@ -81,5 +81,5 @@ added tests passed on first run.
   The pre-existing `entities/users` orphan-wiring failure is unproven/unfixed here as it is
   outside this track's scope.
 - **Open questions:** None for this track's two acceptance criteria. The orphan-wiring
-  failure should be tracked and closed by whichever track owns `src/server/entities/users/`
-  wiring into `src/server/index.js`.
+  failure should be tracked and closed by whichever track owns `apps/server/src/entities/users/`
+  wiring into `apps/server/src/index.js`.

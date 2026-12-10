@@ -22,8 +22,8 @@ app.db        derived     derived    telemetry.db
 
 ## Phase 0: the contract (1 to 2 days)
 
-- `src/server/memory/ids.js`: `ref('csp', code)`, `parse()`. The id of a thing is the same in every layer.
-- `src/server/memory/index.js`: the router. At first it only forwards to the layers that exist.
+- `apps/server/src/memory/ids.js`: `ref('csp', code)`, `parse()`. The id of a thing is the same in every layer.
+- `apps/server/src/memory/index.js`: the router. At first it only forwards to the layers that exist.
 - `layer_status` table (name, enabled, last_built_at, rows, error): the one place that says which layer is built and how fresh.
 - Setting per layer: `memory.graph`, `memory.vector`, `memory.telemetry` (off / on).
 - Done when: the router answers `status()`; tests cover id parsing and the on/off switches.

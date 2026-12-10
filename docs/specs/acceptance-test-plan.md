@@ -17,9 +17,9 @@ here is satisfied by reading the code; each one drives the actual app or issues 
 HTTP request and checks the actual response.
 
 **As of this writing** (confirmed by reading the live code before drafting this plan):
-`src/server/auth.js` `ROLES = ['operator', 'business_admin']` — `standard_user` does not
-exist yet; `src/server/entities/users/` has no list/create/deactivate/remove surface; no
-`web/src/**/*Users*` or `*Team*` component exists; `migrations/` has no active/deactivated
+`apps/server/src/auth.js` `ROLES = ['operator', 'business_admin']` — `standard_user` does not
+exist yet; `apps/server/src/entities/users/` has no list/create/deactivate/remove surface; no
+`apps/web/src/**/*Users*` or `*Team*` component exists; `db/migrations/` has no active/deactivated
 column. **Every test below targets the system this PRD specifies, not the system as it
 stands today** — run this plan against a build that claims to implement
 `docs/specs/access-control-spec.md`. Sections 3 (non-regression) can be run **today**, before any
@@ -78,7 +78,7 @@ is being verified is the flow and the response, not the exact selector.
    ```
    Record the printed `other business id` — it is `<OTHER_BIZ_ID>` in the security tests
    below. (Confirm the exact `businesses.create`/`repository.create` field names against
-   `src/server/entities/businesses/repository.js` at build time if they've since changed —
+   `apps/server/src/entities/businesses/repository.js` at build time if they've since changed —
    this script is a QA setup convenience, not new product code, and is not part of what's
    being reviewed.)
 
@@ -313,7 +313,7 @@ NODE_ENV=production SESSION_SECRET=a-real-random-secret node -e "require('./src/
 ```
 And run the existing automated coverage for this exact rule:
 ```bash
-node --test src/server/__tests__/config.test.js
+node --test apps/server/src/__tests__/config.test.js
 ```
 
 **Expected result:**
@@ -480,11 +480,11 @@ break).
 
 ## STATUS
 
-- **Proven (read live before writing this plan):** `src/server/auth.js` (confirmed `ROLES
-  = ['operator','business_admin']`, `standard_user` not yet present), `src/server/entities/users/{repository,password,controller}.js`
+- **Proven (read live before writing this plan):** `apps/server/src/auth.js` (confirmed `ROLES
+  = ['operator','business_admin']`, `standard_user` not yet present), `apps/server/src/entities/users/{repository,password,controller}.js`
   (confirmed scrypt hashing, `findByEmail`/`findById`/`create`, no management surface),
-  `src/server/entities/businesses/repository.js` (confirmed `create`/`findById` shape used
-  in §1's provisioning script), `src/server/__tests__/config.test.js` (confirmed the four
+  `apps/server/src/entities/businesses/repository.js` (confirmed `create`/`findById` shape used
+  in §1's provisioning script), `apps/server/src/__tests__/config.test.js` (confirmed the four
   SESSION_SECRET cases this plan's SEC-6 reuses), `README.md` (seeded credentials, ports,
   known limitations), `docs/runbooks/first-run-seed.md` (seed idempotency/credentials),
   `tests/e2e/{login,businesses,settings}.spec.ts` and `tests/e2e/helpers.ts` (confirmed

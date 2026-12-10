@@ -4,7 +4,7 @@
 // on every route, .app-main combined a grid-track-computed width with horizontal padding,
 // and without a global `box-sizing: border-box` reset the browser's content-box default
 // made the shell render wider than the viewport, clipping right-edge content (the
-// "Nudge the Agent" button, status labels, due dates). Fixed in web/src/app/app-shell.css
+// "Nudge the Agent" button, status labels, due dates). Fixed in apps/web/src/app/app-shell.css
 // (commit 82f8dd2).
 //
 // This is a source-level check, not a rendered-layout check: jsdom (the only DOM available

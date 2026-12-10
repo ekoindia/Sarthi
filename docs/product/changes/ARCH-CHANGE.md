@@ -5,7 +5,7 @@
 **Implements:** [`docs/product/changes/DESIGN-CHANGE.md`](DESIGN-CHANGE.md) (approved spec) + `prototype/redesign.html` (visual ref).
 **Defers to:** [`docs/specs/agent-planning-spec.md`](../../specs/agent-planning-spec.md) (behavior contract),
 [`docs/architecture/agent-engine-architecture.md`](../../architecture/agent-engine-architecture.md) (engine internals),
-[`docs/architecture/data-model.md`](../../architecture/data-model.md) / `migrations/` (schema),
+[`docs/architecture/data-model.md`](../../architecture/data-model.md) / `db/migrations/` (schema),
 [`docs/specs/api-contract.md`](../../specs/api-contract.md) (wire).
 
 **Scope note.** This is the integration architecture for three changes to the **already-built**
@@ -18,7 +18,7 @@ those are deferred to the data-model/migration and api-contract stages and only 
 ## 0. Stance in one paragraph
 
 All three features are one story — *"is this plan built on good, current, complete context?"* — so
-they plug into **one existing seam**: the deterministic harness in `src/server/agent/` that
+they plug into **one existing seam**: the deterministic harness in `apps/server/src/agent/` that
 assembles a read-only bundle, runs a **code-side gate before any model call**, invokes the reasoning
 layer, and writes a versioned `AgentPlan`+`Nudge`. We add **one new context tier** to that bundle, a
 **scheduled job** that keeps it current, and **one new gate branch** that refuses to plan on a
@@ -40,7 +40,7 @@ flowchart TB
     subgraph S2["In-process scheduler (system-arch S2 — NEW wiring)"]
         CRJ["ContextRefreshJob<br/>(cadence from app_setting)"]
     end
-    subgraph SVC["Server — src/server/agent (existing harness)"]
+    subgraph SVC["Server — apps/server/src/agent (existing harness)"]
         SNAP["contextSnapshot.js NEW<br/>rollup: performance / achievements / awards"]
         ENG["engine.js MOD<br/>markDirty · drain · dailySweep"]
         PLAN["planner.js MOD<br/>assemble bundle + T4 context tier"]
@@ -53,7 +53,7 @@ flowchart TB
         SNAPT[("me_context_snapshot<br/>+ context_refresh_run")]
         PLANT[("agent_plan / nudge<br/>+ grounded_in · is_generic_fallback")]
     end
-    subgraph WEB["web/src/features (existing screens)"]
+    subgraph WEB["apps/web/src/features (existing screens)"]
         SET["settings ▸ ContextRefreshCard NEW"]
         PLANS["plans ▸ RationaleCard/NudgeBlock/PlanCard/PlanDetail MOD<br/>+ EvidenceChip/FreshnessBadge/GateBanner/GenericBanner NEW"]
         ENT["entities ▸ ME table+drawer MOD<br/>+ CompletenessMeter/FreshnessBadge"]
@@ -125,7 +125,7 @@ snapshot so plans build on current context, not stale onboarding data.
   through this one module per the config capability).
 - `ports/dataStore.js` + `ports/sqliteDataStore.js` — additive read/write accessors for the snapshot
   and run-history tables (interface additions only; existing methods untouched).
-- Server wiring (`src/server/index.js` / app assembly) — start a **minimal in-process scheduler** (the
+- Server wiring (`apps/server/src/index.js` / app assembly) — start a **minimal in-process scheduler** (the
   S2 "Job Runner" named in system-architecture §2, §5 — *specified but not yet wired*). It ticks on an
   interval, reads cadence from settings, and fires `refreshContext`. Reuse `AGENT_*`-style env only for
   a dev override; the operator-facing control is Settings.
@@ -134,7 +134,7 @@ snapshot so plans build on current context, not stale onboarding data.
 - `domain/contextSnapshot.js` — pure builder: `(ME, its goals, progress events) → snapshot`. Reads the
   same `progress_event`/`goal` state `progress.js` already derives from, so it never disagrees with the
   plan's own numbers.
-- `agent/contextRefreshJob.js` (or `src/server/scheduler/`) — the recurring job: enumerate MEs
+- `agent/contextRefreshJob.js` (or `apps/server/src/scheduler/`) — the recurring job: enumerate MEs
   per-business, refresh, tally `refreshed / unchanged / failed`, persist a `context_refresh_run`.
 - Settings API surface for cadence, last/next run, run history, and **Run now** (out-of-band trigger).
 
@@ -297,22 +297,22 @@ complete ⇒ normal grounded path (F2)`.
 
 | Area | File | Change |
 |---|---|---|
-| **Server / engine** | `src/server/agent/engine.js` | **MOD** — `refreshContext()`; mark dirty post-refresh |
-| | `src/server/agent/planner.js` | **MOD** — T4 context tier; generic-fallback + block paths; persist citations/flag |
-| | `src/server/agent/domain/gate.js` | **MOD** — one new completeness branch (Ring A) |
-| | `src/server/agent/domain/completeness.js` | **ADD** — required-field check |
-| | `src/server/agent/domain/contextSnapshot.js` | **ADD** — snapshot rollup builder |
-| | `src/server/agent/contextRefreshJob.js` (+ minimal scheduler) | **ADD** — recurring job (S2) |
-| | `src/server/agent/reasoning/localComposer.js` | **MOD** — emit evidence + generic composition |
-| | `src/server/agent/reasoning/providers/prompt.js` | **MOD** — `<context>` block; additive `emit_plan` fields |
-| | `src/server/agent/reasoning/validator.js` | **MOD** — advisory citation check |
-| | `src/server/agent/config.js` | **MOD** — cadence, required-field set, threshold, policy defaults |
-| | `src/server/agent/ports/{dataStore,sqliteDataStore}.js` | **MOD** — snapshot / run-history / citation accessors |
-| | `src/server/agent/router.js` | **MOD** — context-refresh run-now / status routes |
-| | `src/server/index.js` (app wiring) | **MOD** — start in-process scheduler |
-| **Server / settings** | `src/server/settings/{appSettingsStore,controller,http}.js` | **MOD** — cadence keys + refresh-card API (reuse pattern) |
-| **DB** | `migrations/0009_context_refresh.sql` | **ADD** — snapshot, run-history, additive plan columns/flag (**detail deferred**) |
-| **Web / tokens** | `web/src/styles/tokens.css` | **MOD** — semantic aliases + primitives (DESIGN-CHANGE §4) |
+| **Server / engine** | `apps/server/src/agent/engine.js` | **MOD** — `refreshContext()`; mark dirty post-refresh |
+| | `apps/server/src/agent/planner.js` | **MOD** — T4 context tier; generic-fallback + block paths; persist citations/flag |
+| | `apps/server/src/agent/domain/gate.js` | **MOD** — one new completeness branch (Ring A) |
+| | `apps/server/src/agent/domain/completeness.js` | **ADD** — required-field check |
+| | `apps/server/src/agent/domain/contextSnapshot.js` | **ADD** — snapshot rollup builder |
+| | `apps/server/src/agent/contextRefreshJob.js` (+ minimal scheduler) | **ADD** — recurring job (S2) |
+| | `apps/server/src/agent/reasoning/localComposer.js` | **MOD** — emit evidence + generic composition |
+| | `apps/server/src/agent/reasoning/providers/prompt.js` | **MOD** — `<context>` block; additive `emit_plan` fields |
+| | `apps/server/src/agent/reasoning/validator.js` | **MOD** — advisory citation check |
+| | `apps/server/src/agent/config.js` | **MOD** — cadence, required-field set, threshold, policy defaults |
+| | `apps/server/src/agent/ports/{dataStore,sqliteDataStore}.js` | **MOD** — snapshot / run-history / citation accessors |
+| | `apps/server/src/agent/router.js` | **MOD** — context-refresh run-now / status routes |
+| | `apps/server/src/index.js` (app wiring) | **MOD** — start in-process scheduler |
+| **Server / settings** | `apps/server/src/settings/{appSettingsStore,controller,http}.js` | **MOD** — cadence keys + refresh-card API (reuse pattern) |
+| **DB** | `db/migrations/0009_context_refresh.sql` | **ADD** — snapshot, run-history, additive plan columns/flag (**detail deferred**) |
+| **Web / tokens** | `apps/web/src/styles/tokens.css` | **MOD** — semantic aliases + primitives (DESIGN-CHANGE §4) |
 | **Web / plans** | `RationaleCard, NudgeBlock, PlanCard, PlanDetail`, `types.ts`, `formatters.ts`, `plans.css` | **MOD** — evidence/freshness/gate/generic |
 | | `EvidenceChip, ContextFreshnessBadge, ContextGateBanner, GenericPlanBanner` | **ADD** |
 | **Web / entities** | `microEntrepreneurs` table + drawer, `types.ts` | **MOD** — Context + Freshness columns/section |
@@ -330,7 +330,7 @@ complete ⇒ normal grounded path (F2)`.
   never edit a shipped one.)
 - **Status enum unchanged.** "Blocked" reuses `failed`; "generic" reuses `running` + a flag — the
   `agent_plan.status` and `nudge.channel/withheld_reason` CHECK constraints are untouched at runtime, so
-  the existing wire contract and `web/src/features/plans/types.ts` extend with **optional** fields only.
+  the existing wire contract and `apps/web/src/features/plans/types.ts` extend with **optional** fields only.
 - **`emit_plan` contract preserved.** New citation fields are optional; all three reasoning providers
   (offline/Anthropic/OpenRouter/Claude CLI) and the Ring C validator keep working unchanged. The hard
   factuality/tone rules and the ≤2-turn repair loop are unmodified.
@@ -363,7 +363,7 @@ complete ⇒ normal grounded path (F2)`.
 
 | Concern | Owner stage |
 |---|---|
-| `me_context_snapshot`, `context_refresh_run`, `agent_plan.grounded_in`, `nudge.cited_signal`, `is_generic_fallback`, `context_incomplete` reason | data-model.md + `migrations/0009_*` |
+| `me_context_snapshot`, `context_refresh_run`, `agent_plan.grounded_in`, `nudge.cited_signal`, `is_generic_fallback`, `context_incomplete` reason | data-model.md + `db/migrations/0009_*` |
 | Refresh run-now / status / history + cadence endpoints; plans grounded-fields wire shape | api-contract.md |
 | Required-field set, threshold, block-vs-generic per-business policy values | product/config |
 | `system_feed` upstream adapter for externally-sourced awards/performance | later integration |
@@ -377,10 +377,10 @@ complete ⇒ normal grounded path (F2)`.
   — `agent/engine.js`, `planner.js`, `domain/gate.js`, `domain/progress.js`, `domain/escalation.js`,
   `reasoning/localComposer.js`, `reasoning/providers/prompt.js`, `agent/config.js`,
   `ports/sqliteDataStore.js` (confirmed `agent_plan.withheld_reason` is *derived from rationale text*,
-  not a stored column — the store's documented schema-gap workaround), `migrations/0002_entities_goals.sql`,
-  `migrations/0005_app_settings.sql`, and the `docs/specs/agent-planning-spec.md` / `agent-engine-architecture.md`
+  not a stored column — the store's documented schema-gap workaround), `db/migrations/0002_entities_goals.sql`,
+  `db/migrations/0005_app_settings.sql`, and the `docs/specs/agent-planning-spec.md` / `agent-engine-architecture.md`
   / `system-architecture.md` (§5 triggering, §7 read-models, S2 scheduler) behavior/engine contracts,
-  plus the `web/src/features/plans` component/`types.ts` inventory. Authored `docs/product/changes/ARCH-CHANGE.md`
+  plus the `apps/web/src/features/plans` component/`types.ts` inventory. Authored `docs/product/changes/ARCH-CHANGE.md`
   covering all three features with reuse/modify/add, integration points, data flow, failure/edge, a
   component diagram, a touched-files table, backward-compat, and non-goals — every integration point maps
   to a seam that exists in the code (dirty-queue, Ring A gate, `emit_plan` contract, settings/`app_setting`,

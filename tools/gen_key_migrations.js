@@ -2,14 +2,14 @@
 
 // Generates the migrations that make the database "traditional": every link between tables is a declared foreign key, every table has a
 // primary key, and every foreign key column has an index. It reads the real schema (all earlier migrations applied) so nothing is typed by hand.
-//   node tools/gen_key_migrations.js          writes migrations/0095_*.sql, 0096_*.sql, 0097_*.sql
+//   node tools/gen_key_migrations.js          writes db/migrations/0095_*.sql, 0096_*.sql, 0097_*.sql
 // SQLite cannot add a foreign key to an existing table, so each table is rebuilt (create new, copy, drop old, rename), the usual way.
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { openDb } = require('../src/server/entities/jobs/db');
+const { openDb } = require('../apps/server/src/entities/jobs/db');
 
-const MIGRATIONS = path.join(__dirname, '..', 'migrations');
+const MIGRATIONS = path.join(__dirname, '..', 'db', 'migrations');
 if (!process.argv.includes('--force')) { console.log('These migrations are already applied to the live database; this script is kept as the record of how they were made. Pass --force only to study the output in a scratch copy.'); process.exit(0); }
 
 const FIRST = '0095_login_attempt_primary_key.sql';

@@ -34,15 +34,15 @@ resolved, since the task and the approved docs disagree on the literal.
 
 | Fact | Where confirmed |
 |---|---|
-| `user` table, one column set, no status/active flag, no `standard_user` role | `migrations/0006_users.sql` |
-| `ROLES = ['operator', 'business_admin']` | `src/server/auth.js:16` |
-| `user` repository exposes only `findByEmail`, `findById`, `create` — no list/deactivate | `src/server/entities/users/repository.js` |
-| Password hashing: `crypto.scryptSync`, format `scrypt$<cost>$<saltB64>$<hashB64>`, random 16-byte salt, constant-time verify, dummy-salt timing burn on malformed/absent hash | `src/server/entities/users/password.js` |
-| New-row ids elsewhere in this codebase: `crypto.randomUUID()`, no prefix (e.g. `business.create`) | `src/server/entities/businesses/repository.js:104` |
-| Session actor `{ role, businessId, userId }`; `businessId` forced `null` for `operator`, forced `String(businessId)` otherwise, minted only from the stored `user` row | `src/server/auth.js` (`createSession`) |
-| Migration runner: numbered `.sql` in `migrations/`, each applied once in its own transaction, recorded in `_migrations`; **already-applied files are never edited**; no down-runner exists | `docs/architecture/capabilities/database.md`, `migrations/tests/migration-runner.test.js` |
-| Migration test hard-codes the file list `0001..0006` | `migrations/tests/migration-runner.test.js:11-20` |
-| Per-resource auth-module pattern (`isOperator`/`isAdminOwn`/`listScopeBusinessId`/`canReadId`), no ad-hoc checks in handlers | `src/server/entities/businesses/auth.js` |
+| `user` table, one column set, no status/active flag, no `standard_user` role | `db/migrations/0006_users.sql` |
+| `ROLES = ['operator', 'business_admin']` | `apps/server/src/auth.js:16` |
+| `user` repository exposes only `findByEmail`, `findById`, `create` — no list/deactivate | `apps/server/src/entities/users/repository.js` |
+| Password hashing: `crypto.scryptSync`, format `scrypt$<cost>$<saltB64>$<hashB64>`, random 16-byte salt, constant-time verify, dummy-salt timing burn on malformed/absent hash | `apps/server/src/entities/users/password.js` |
+| New-row ids elsewhere in this codebase: `crypto.randomUUID()`, no prefix (e.g. `business.create`) | `apps/server/src/entities/businesses/repository.js:104` |
+| Session actor `{ role, businessId, userId }`; `businessId` forced `null` for `operator`, forced `String(businessId)` otherwise, minted only from the stored `user` row | `apps/server/src/auth.js` (`createSession`) |
+| Migration runner: numbered `.sql` in `db/migrations/`, each applied once in its own transaction, recorded in `_migrations`; **already-applied files are never edited**; no down-runner exists | `docs/architecture/capabilities/database.md`, `db/migrations/tests/migration-runner.test.js` |
+| Migration test hard-codes the file list `0001..0006` | `db/migrations/tests/migration-runner.test.js:11-20` |
+| Per-resource auth-module pattern (`isOperator`/`isAdminOwn`/`listScopeBusinessId`/`canReadId`), no ad-hoc checks in handlers | `apps/server/src/entities/businesses/auth.js` |
 | Seeded rows: `user_sample_admin` (`business_admin`, `biz_sample`), `user_sample_operator` (`operator`, `business_id NULL`) | `docs/runbooks/first-run-seed.md` §3.2 |
 | `PRAGMA foreign_keys = ON` set once at `getDb()` | `docs/architecture/capabilities/database.md` |
 
@@ -95,7 +95,7 @@ representation an `operator` row can ever have.
 **Flagging a wording mismatch, resolved in favor of the approved design:** the task
 requirement describing this change asks for email "unique per business." The existing
 schema's `idx_user_email` is a **platform-wide** unique index on `lower(email)`
-(`migrations/0006_users.sql:26`), and `docs/architecture/user-access-data-model.md` §2 / the approved
+(`db/migrations/0006_users.sql:26`), and `docs/architecture/user-access-data-model.md` §2 / the approved
 API design (`docs/specs/user-access-api-authz.md` §1.2) both confirm this is a **deliberate,
 already-shipped** choice: "creating a second user with an email that exists anywhere on the
 platform... fails" (this is also what makes email safe as the sole login lookup key — two
@@ -192,7 +192,7 @@ is no pre-existing `standard_user` row to backfill — that value does not exist
 migration ships, so nothing needs reassigning. No current login breaks: a row that could log
 in yesterday can still log in today.
 
-### 3.3 Forward — `migrations/0007_user_roles_status.sql`
+### 3.3 Forward — `db/migrations/0007_user_roles_status.sql`
 
 ```sql
 -- 0007_user_roles_status.sql — add the 'standard_user' role and an active/deactivated
@@ -255,7 +255,7 @@ Safety notes:
   `0001`–`0006`), so dropping/recreating `user` orphans no other table's FK.
 - Index names are unqualified and re-created after the rename, matching `0006`'s convention.
 
-### 3.4 Rollback — `migrations/0008_rollback_user_roles_status.sql`
+### 3.4 Rollback — `db/migrations/0008_rollback_user_roles_status.sql`
 
 This repo's migration runner is forward-only with no down-runner (§0). "Rollback" therefore
 means a second forward-numbered migration that reverses `0007`'s effect, following the same
@@ -314,7 +314,7 @@ explicit, reviewable migration file, not an automatic "undo."
 
 ### 3.5 Test-suite impact (must be updated by the build, not this doc)
 
-`migrations/tests/migration-runner.test.js:14-20` hard-codes the expected file list through
+`db/migrations/tests/migration-runner.test.js:14-20` hard-codes the expected file list through
 `0006_users.sql`. Adding `0007_user_roles_status.sql` fails that assertion until the array
 is extended — a one-line change, left for the build step that adds the migration file.
 
@@ -331,7 +331,7 @@ is extended — a one-line change, left for the build step that adds the migrati
   only; it introduces no new sample/mock rows — any `standard_user` row that shows up in a
   dev environment is created through the (out-of-scope-here) create-user endpoint by a real
   `business_admin` caller, not seeded.
-- **`ROLES` array in `src/server/auth.js:16`** must gain `'standard_user'` alongside the
+- **`ROLES` array in `apps/server/src/auth.js:16`** must gain `'standard_user'` alongside the
   migration (`createSession`/`resolveActor` validate against it) — an app-layer change, not
   a schema one, but called out here because a mismatch between the DB `CHECK` and `ROLES`
   would let a valid DB row fail session-mint. Both must ship in the same change.
@@ -473,14 +473,14 @@ tables, or to any non-`user` migration.
 
 **STATUS**
 
-- **Proven (read/confirmed live on 2026-07-29):** `migrations/0006_users.sql` (current
-  `user` DDL, no `status` column, comment-only invariant); `migrations/0001`–`0005` (no
-  other table's FK references `user(id)`); `migrations/tests/migration-runner.test.js`
-  (forward-only runner, hard-coded `0001..0006` file-list assertion); `src/server/auth.js`
-  (`ROLES` array, `createSession` business_id/role handling); `src/server/entities/users/
+- **Proven (read/confirmed live on 2026-07-29):** `db/migrations/0006_users.sql` (current
+  `user` DDL, no `status` column, comment-only invariant); `db/migrations/0001`–`0005` (no
+  other table's FK references `user(id)`); `db/migrations/tests/migration-runner.test.js`
+  (forward-only runner, hard-coded `0001..0006` file-list assertion); `apps/server/src/auth.js`
+  (`ROLES` array, `createSession` business_id/role handling); `apps/server/src/entities/users/
   {repository,password}.js` (current query surface, exact scrypt format/behavior reused
-  unchanged); `src/server/entities/businesses/repository.js` (id-generation convention,
-  `crypto.randomUUID()`); `src/server/entities/businesses/auth.js` (the
+  unchanged); `apps/server/src/entities/businesses/repository.js` (id-generation convention,
+  `crypto.randomUUID()`); `apps/server/src/entities/businesses/auth.js` (the
   `isAdminOwn`/scoped-query pattern this doc's §5 follows); `docs/architecture/capabilities/database.md`
   (migration runner contract — no runner change needed); `docs/runbooks/first-run-seed.md` §3.2
   (existing seeded rows, confirmed unaffected); `docs/architecture/user-access-data-model.md`,
@@ -490,8 +490,8 @@ tables, or to any non-`user` migration.
   `docs/DESIGN.md` does not exist in this repo — only `DESIGN-CHANGE.md`).
 - **Not proven / not done:** No SQL was executed against a real or in-memory database in
   this session — `0007_user_roles_status.sql` and `0008_rollback_user_roles_status.sql` are
-  specified here but **not created** under `migrations/`, and neither was run through
-  `migrations/tests/migration-runner.test.js` or any other harness. No application code
+  specified here but **not created** under `db/migrations/`, and neither was run through
+  `db/migrations/tests/migration-runner.test.js` or any other harness. No application code
   (`ROLES` in `auth.js`, `entities/users/repository.js` additions, an `entities/users/
   auth.js` guard, any handler/route, the login route's `status` filter) was written or
   modified in this session. The migration-runner test's file-list assertion (§3.5) needs a

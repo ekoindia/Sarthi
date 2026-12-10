@@ -8,8 +8,8 @@
 `docs/specs/product-ia.md`, `docs/architecture/security-scope-isolation.md`, `docs/architecture/current-state-map.md`,
 `docs/specs/coverage-completion-plan.md`, `docs/product/prd-goal-based-agents-functional.md`,
 `docs/product/task-breakdown-goal-based-agents.md`; directly read
-`src/server/agent/router.js` (`resolveScopeBusinessId`), `src/server/auth.js`,
-`web/src/app/session.ts`, `web/src/app/AppShell.tsx`.
+`apps/server/src/agent/router.js` (`resolveScopeBusinessId`), `apps/server/src/auth.js`,
+`apps/web/src/app/session.ts`, `apps/web/src/app/AppShell.tsx`.
 
 **Relationship to existing docs.** A full PRD (`docs/product/prd-goal-based-agents-functional.md`)
 and a 20-task breakdown (`docs/product/task-breakdown-goal-based-agents.md`) already cover this
@@ -27,11 +27,11 @@ scoping summary.
 The Goal-Based Agent Builder Platform's UI (dashboard, entity management, plan review,
 settings) and backend (entity CRUD, agent planning, daily `.md` export) are already built
 and served as one app, but the app cannot be used as a real multi-tenant product today.
-The frontend shell (`web/src/app/session.ts`'s `useShellSession()`) hard-codes a
+The frontend shell (`apps/web/src/app/session.ts`'s `useShellSession()`) hard-codes a
 `Platform Operator` session for every visitor instead of asking the server who is
 actually logged in, so no real per-user, per-business data flow is ever exercised. The
 backend side of the access check is already correct and already deny-by-default
-(`resolveScopeBusinessId` in `src/server/agent/router.js`, and the equivalent per-entity
+(`resolveScopeBusinessId` in `apps/server/src/agent/router.js`, and the equivalent per-entity
 checks) — it properly returns empty results or 403s when no real actor is present. That
 correctness is exactly why the product looks broken today: the backend has nothing
 legitimate to show, because nothing ever proves who is asking, and there is no seed data
@@ -55,7 +55,7 @@ or redefine them.
 > "all."
 
 This is already the backend's contract (`resolveScopeBusinessId`, confirmed directly in
-`src/server/agent/router.js`, and `docs/architecture/security-scope-isolation.md`). Every workstream
+`apps/server/src/agent/router.js`, and `docs/architecture/security-scope-isolation.md`). Every workstream
 below must populate or consume that contract exactly as it exists today — none may
 relax it to make wiring or seeding easier.
 
@@ -166,11 +166,11 @@ testability.
   `docs/architecture/security-scope-isolation.md`, `docs/architecture/current-state-map.md`,
   `docs/specs/coverage-completion-plan.md`, `docs/product/prd-goal-based-agents-functional.md`, and
   `docs/product/task-breakdown-goal-based-agents.md` in full for context. Directly read
-  `src/server/agent/router.js`'s `resolveScopeBusinessId` implementation (confirmed the
+  `apps/server/src/agent/router.js`'s `resolveScopeBusinessId` implementation (confirmed the
   deny-by-default rule: an explicit foreign business id is rejected, an absent one falls
-  back to the caller's own membership or is denied — never "all"), `src/server/auth.js`,
-  `web/src/app/session.ts` (confirmed the hard-coded `Platform Operator` default), and
-  `web/src/app/AppShell.tsx`. Wrote `docs/product/goal-agents-auth-product-brief.md` covering the
+  back to the caller's own membership or is denied — never "all"), `apps/server/src/auth.js`,
+  `apps/web/src/app/session.ts` (confirmed the hard-coded `Platform Operator` default), and
+  `apps/web/src/app/AppShell.tsx`. Wrote `docs/product/goal-agents-auth-product-brief.md` covering the
   problem, roles/tenancy model, six workstreams as separately shippable tasks with
   dependsOn notes, non-goals, and the tenancy invariants, per the brief.
 - **Unproven:** This is a product-scoping document only — no code was written or run in

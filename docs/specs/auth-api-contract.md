@@ -36,7 +36,7 @@ requiring a valid session exactly as already specified there — nothing here lo
   `401` no/invalid/expired session, `403` forbidden, `422` well-formed but fails
   validation. This document does not introduce new codes outside that table.
 - **JSON body, `Content-Type: application/json; charset=utf-8`** on every response, same
-  as every existing route in `src/server/app.js`.
+  as every existing route in `apps/server/src/app.js`.
 - **Cookie name and scheme:** `session` (`auth.js` `COOKIE_NAME`), the signed
   `base64url(payload).base64url(HMAC-SHA256)` token described in full in
   `auth-session-architecture.md §2` — reused unchanged, including the `iat`/`exp`
@@ -158,7 +158,7 @@ that a normal branch rather than a caught error (`auth-session-architecture.md �
 This is the exact shape the frontend `AppShell` consumes: `actor: null` ⇒ redirect to the
 login screen; a populated `actor` ⇒ render the shell using `actor.role` and
 `actor.businessId` (never a client-side default — this is what replaces
-`web/src/app/session.ts`'s `DEFAULT_SESSION`, `auth-session-architecture.md §1`).
+`apps/web/src/app/session.ts`'s `DEFAULT_SESSION`, `auth-session-architecture.md §1`).
 
 ### Error cases
 
@@ -262,9 +262,9 @@ always present when `actor` is non-null.
 - **Proven:** Read `docs/architecture/auth-session-architecture.md` in full (the design this contract
   implements) and `docs/specs/api-contract.md` in full (the envelope/error/status conventions
   this contract must match) before writing. Cross-checked the exact current behavior of
-  the routes being replaced by reading `src/server/app.js` (current `/api/login:107-121`,
+  the routes being replaced by reading `apps/server/src/app.js` (current `/api/login:107-121`,
   `/api/logout:122-129`, `/api/me:130-132`, the catch-all 404/500 envelope at
-  `app.js:183/189`) and `src/server/auth.js` (`createSession`, `resolveActor`,
+  `app.js:183/189`) and `apps/server/src/auth.js` (`createSession`, `resolveActor`,
   `attachAuth`, the exact `Set-Cookie` attribute strings and `COOKIE_NAME`) so every shape
   and header value below matches what the code actually produces today, not an assumed
   convention. Also confirmed the existing error-code vocabulary (`bad_request`,
@@ -277,7 +277,7 @@ always present when `actor` is non-null.
   routes, a distinct case from "login attempt with wrong password").
 - **Unproven:** This is a design document only — no route was implemented or run against
   a live server; the `POST /api/v1/login`, `GET /api/v1/session`, `POST /api/v1/logout`
-  handlers described here do not yet exist in `src/server/app.js` (that implementation is
+  handlers described here do not yet exist in `apps/server/src/app.js` (that implementation is
   the separate "Auth + session (server)" build task this contract feeds). Nothing below
   was contract-tested against a running instance.
 - **Open questions:** None specific to this contract — it fully resolves the "authored

@@ -1,0 +1,8 @@
+# Python packages the senders and mail tools import (found by reading their imports, 2026-12-10).
+# Versions are not pinned yet: pin them from the rack's .venv (`pip freeze`) in the next change.
+openpyxl
+requests
+mcp
+google-auth
+google-auth-oauthlib
+google-api-python-client

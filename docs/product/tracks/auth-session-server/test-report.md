@@ -1,13 +1,13 @@
 # Test Report — Auth + Session (Server): users, expiry, endpoints
 
-**Scope tested:** `src/server/auth.js`, `src/server/entities/users/`, `migrations/0006_users.sql`
+**Scope tested:** `apps/server/src/auth.js`, `apps/server/src/entities/users/`, `db/migrations/0006_users.sql`
 (unit + integration only, per instructions — no server was started, no browser/e2e run).
 
 **Acceptance criteria source:** `docs/specs/acceptance-criteria-and-coverage.md` §1 Slice (a)
 (AC-A1–AC-A10) and the security ACs (AC-SEC1–5) as far as they are reachable within this
 module's own test harness.
 
-**Command:** `node --test "src/server/**/*.test.js" "migrations/**/*.test.js"`
+**Command:** `node --test "apps/server/src/**/*.test.js" "db/migrations/**/*.test.js"`
 **Result:** 522 tests, 520 pass, 2 fail (pre-existing, unrelated to this module's own logic —
 see "Top finding" below). No test was weakened, skipped, or deleted to reach this result.
 
@@ -15,7 +15,7 @@ see "Top finding" below). No test was weakened, skipped, or deleted to reach thi
 
 ## Top finding — the new routes are not reachable in the assembled app
 
-`src/server/app.js` still serves the **old**, unversioned, client-trusting routes:
+`apps/server/src/app.js` still serves the **old**, unversioned, client-trusting routes:
 `POST /api/login` (mints a session from `body.role`/`body.businessId`/`body.userId` — no
 credential check), `POST /api/logout`, `GET /api/me`. It never mounts
 `users.createHandler(db)`, so `POST /api/v1/login`, `GET /api/v1/session`,
@@ -26,13 +26,13 @@ this module's own test harnesses, which stand up a private `http.createServer` w
 This is a known, explicitly-scoped gap, not an oversight of this test pass: the builder's
 commit message states "Wiring app.js to mount createHandler + remove the old client-trusting
 `/api/login` is the assembly step's job (out of this track's scope)", and
-`docs/architecture/server-auth-design.md` §5 assigns that wiring to `src/server/app.js` as a separate step.
+`docs/architecture/server-auth-design.md` §5 assigns that wiring to `apps/server/src/app.js` as a separate step.
 `app.js` is outside this track's write scope
-(`src/server/auth.js`, `src/server/entities/users/`, `migrations/`), so it was not touched here.
+(`apps/server/src/auth.js`, `apps/server/src/entities/users/`, `db/migrations/`), so it was not touched here.
 
 **Consequence for the two failing tests:** `node tools/build-check.js` (run directly, and
 via `tools/__tests__/build-check.test.js` AC5/AC6) reports the five `entities/users/*`
-files as unreachable orphans from `src/server/index.js`. This is the pre-existing,
+files as unreachable orphans from `apps/server/src/index.js`. This is the pre-existing,
 correctly-failing signal of the same gap — not something introduced by this test pass, and
 not fixable from within this track's scope.
 
@@ -73,7 +73,7 @@ leaks into the response body.
 
 ## Tests added this pass
 
-`src/server/entities/users/__tests__/sessionEdgeCases.test.js` (6 tests, all passing):
+`apps/server/src/entities/users/__tests__/sessionEdgeCases.test.js` (6 tests, all passing):
 1. AC-A3 — malformed JSON body → 400
 2. AC-A5 — malformed cookie → `{actor:null}`
 3. AC-A5 — tampered-signature cookie → `{actor:null}`
@@ -89,15 +89,15 @@ test was modified, weakened, or deleted.
 
 ## STATUS
 
-**Proven:** `node --test "src/server/**/*.test.js" "migrations/**/*.test.js"` was run twice
+**Proven:** `node --test "apps/server/src/**/*.test.js" "db/migrations/**/*.test.js"` was run twice
 in this worktree (baseline, then after adding 6 new tests) — 520/522 pass both times, 0
-regressions from the new tests. Within `src/server/auth.js` and `src/server/entities/users/`,
+regressions from the new tests. Within `apps/server/src/auth.js` and `apps/server/src/entities/users/`,
 AC-A1–A6, AC-A9, AC-A10, and AC-SEC1–5 (as reachable through this module's own test-server
 harness) all pass against real HTTP requests, a real migrated temp SQLite DB, and real
 HMAC-signed cookies — no mocked auth, no synthetic `req.auth` injection.
 
 **Unproven:** AC-A7 and AC-F2 (zero orphans) — confirmed **failing** against the assembled
-app (`node tools/build-check.js` run directly), because `src/server/app.js` never mounts
+app (`node tools/build-check.js` run directly), because `apps/server/src/app.js` never mounts
 `users.createHandler(db)` and still serves the old client-trusting `/api/login`/`/api/logout`
 /`/api/me`. AC-A8 (existing entity deny-by-default regression) was not re-verified here — it
 depends on entity-router test suites outside this track's scope, and those suites' own
@@ -106,6 +106,6 @@ exercised against a running `npm start` server or a browser — no e2e was run, 
 instructions.
 
 **Open questions:** none for this track's own code. The one blocking follow-up is wiring
-`src/server/app.js` to mount `users.createHandler(db)` and delete the old `/api/login`,
+`apps/server/src/app.js` to mount `users.createHandler(db)` and delete the old `/api/login`,
 `/api/logout`, `/api/me` blocks (`app.js:107-132`) — flagged here as the top finding, to be
 picked up by whichever track owns app-assembly/wiring.

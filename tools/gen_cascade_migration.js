@@ -1,6 +1,6 @@
 'use strict';
 
-// Generates migrations/0099_on_delete_cascade.sql: rows that only exist as part of a parent (the steps of a run, the messages of a conversation, the days of a
+// Generates db/migrations/0099_on_delete_cascade.sql: rows that only exist as part of a parent (the steps of a run, the messages of a conversation, the days of a
 // campaign, the calls of a call day, what an agent received) are deleted together with it, so no row is ever left pointing at nothing. This is the
 // "ON DELETE CASCADE" of the textbook: used ONLY for owned detail rows. Anything that stands on its own (a CSP, a goal, a plan, a node of the hierarchy)
 // keeps the default and cannot be deleted while others still point at it.
@@ -8,9 +8,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { openDb } = require('../src/server/entities/jobs/db');
+const { openDb } = require('../apps/server/src/entities/jobs/db');
 
-const FILE = path.join(__dirname, '..', 'migrations', '0099_on_delete_cascade.sql');
+const FILE = path.join(__dirname, '..', 'db', 'migrations', '0099_on_delete_cascade.sql');
 if (!process.argv.includes('--force')) { console.log('These migrations are already applied to the live database; this script is kept as the record of how they were made. Pass --force only to study the output in a scratch copy.'); process.exit(0); }
 
 const CASCADE = [

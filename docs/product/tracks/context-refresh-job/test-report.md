@@ -1,7 +1,7 @@
-# Test report — Scheduled Context Refresh Job (`src/server/jobs/contextRefresh/`)
+# Test report — Scheduled Context Refresh Job (`apps/server/src/jobs/contextRefresh/`)
 
 **Scope of this report:** unit/integration tests only, against the code under
-`src/server/jobs/contextRefresh/`. The app is not served in this worktree, so no
+`apps/server/src/jobs/contextRefresh/`. The app is not served in this worktree, so no
 browser/e2e tests were written or run. Acceptance criteria graded are AC1.1–AC1.13 from
 `docs/product/changes/ACCEPTANCE-CHANGE.md` §1 (Capability 1 — Scheduled Context Refresh Job) — the
 capability this track actually implements. Capabilities 2 (grounded rationale) and 3
@@ -12,7 +12,7 @@ will call.
 ## How to run
 
 ```
-node --test src/server/jobs/contextRefresh/__tests__/*.test.js
+node --test apps/server/src/jobs/contextRefresh/__tests__/*.test.js
 ```
 
 60 tests, 0 failures, ~90ms.
@@ -25,7 +25,7 @@ node --test src/server/jobs/contextRefresh/__tests__/*.test.js
 | AC1.2 | Enabling a cadence schedules future runs | **PASS** | `isDue.test.js`: daily/weekly due-at-scheduled-time cases; `scheduler.test.js`: `'due tick runs the refresh and reports the finished run via onRun'` — a due tick actually triggers `runContextRefresh` and reports the run. |
 | AC1.3 | Successful run updates freshness for every active partner | **PASS** | `runContextRefresh.test.js`: `'platform refresh: one ME builds a snapshot...'` — asserts `context_refresh_status: 'ok'`, `context_refreshed_at` set, and (via `freshness.test.js`) that a fresh `context_refreshed_at` renders the `fresh` badge state. |
 | AC1.4 | Run history retains last 5 runs with counts | **N/A to this track** | Run-history *retention/listing* (querying "last 5") is a store/API-route concern, not this job's. This module persists every run via `store.insertContextRefreshRun`/`updateContextRefreshRun` with `refreshed_count`/`unchanged_count`/`failed_count`/`failed_me_ids` populated (`runContextRefresh.test.js`, all tests) — the data the history view needs — but the "keep exactly 5" query itself belongs to the persistence/store track. |
-| AC1.5 | "Run now" triggers an out-of-band run; disabled mid-run | **Partial — job half PASS, UI half N/A** | The job half: `runContextRefresh` with `trigger: 'manual'` starts immediately regardless of schedule (`runContextRefresh.test.js`, several tests use `trigger: 'manual'`). Disabling the "Run now" *control* is a UI concern outside `src/server/jobs/`. |
+| AC1.5 | "Run now" triggers an out-of-band run; disabled mid-run | **Partial — job half PASS, UI half N/A** | The job half: `runContextRefresh` with `trigger: 'manual'` starts immediately regardless of schedule (`runContextRefresh.test.js`, several tests use `trigger: 'manual'`). Disabling the "Run now" *control* is a UI concern outside `apps/server/src/jobs/`. |
 | AC1.6 | Overlapping triggers do not run concurrently | **PASS** | `runContextRefresh.test.js`: `'an overlapping in-progress run rejects with RefreshInProgressError'`; `scheduler.test.js`: `'a tick while a run is already active is a safe no-op, not a thrown error'` (covers both the manual and scheduled-fire overlap paths — `RefreshInProgressError` is caught and reported via `onTick`, never thrown out of the scheduler). |
 | AC1.7 | Per-partner "Refresh now" updates only that partner | **PASS** | New test `runContextRefresh.test.js`: `'micro_entrepreneur scope refreshes only that partner, not others in the same business (AC1.7)'` — scope `micro_entrepreneur` refreshes `me-a` and leaves `me-b`'s snapshot untouched (`null`). Pre-existing `'business scope only enumerates that business\'s MEs'` test covers the analogous business-scope boundary. |
 | AC1.8 | Total failure job-wide is visible and non-destructive | **PASS** | New test: `'an entirely failing run is recorded as failed, not partial, and prior freshness is preserved (AC1.8)'` — when the only ME in scope fails, `run.status === 'failed'` (not `'partial'`), and the snapshot's prior `current_progress_reading`/`performance_trend_label` are unchanged from before the failing run (never wiped to a false-fresh blank). |
@@ -44,7 +44,7 @@ overlap rejection) but does not itself own the query or the button.
 ## Full test run
 
 ```
-node --test src/server/jobs/contextRefresh/__tests__/*.test.js
+node --test apps/server/src/jobs/contextRefresh/__tests__/*.test.js
 # tests 60
 # pass 60
 # fail 0
@@ -58,20 +58,20 @@ AC1.7, AC1.8, AC1.10, AC1.12).
 
 ## Whole-repo regression check
 
-Ran `npm test` (full `node:test` suite across `src/server/**` and `migrations/**`, no
+Ran `npm test` (full `node:test` suite across `apps/server/src/**` and `db/migrations/**`, no
 server started): **728 pass / 3 fail**, out of 731. All 3 failures are pre-existing and
 outside this track's scope, confirmed unrelated to the changes made in this session:
 
-1. `src/server/agent/__tests__/pruneOrphans.test.js` — `build-check.js` reachability
-   guard flags this track's 8 files (`src/server/jobs/contextRefresh/*.js`) as unmounted.
+1. `apps/server/src/agent/__tests__/pruneOrphans.test.js` — `build-check.js` reachability
+   guard flags this track's 8 files (`apps/server/src/jobs/contextRefresh/*.js`) as unmounted.
    This is the **documented, expected** gap from this track's own commit message: wiring
-   `src/server/jobs/contextRefresh/index.js` into `src/server/index.js` is explicitly the
-   assembly step's job, not this track's — editing `src/server/index.js` is outside this
-   track's write scope (`src/server/jobs/`).
-2. `src/server/agent/domain/__tests__/pruneBackend.test.js` — same root cause as above.
-3. `src/server/entities/achievements/__tests__/controller.test.js` — an unrelated
+   `apps/server/src/jobs/contextRefresh/index.js` into `apps/server/src/index.js` is explicitly the
+   assembly step's job, not this track's — editing `apps/server/src/index.js` is outside this
+   track's write scope (`apps/server/src/jobs/`).
+2. `apps/server/src/agent/domain/__tests__/pruneBackend.test.js` — same root cause as above.
+3. `apps/server/src/entities/achievements/__tests__/controller.test.js` — an unrelated
    pre-existing assertion mismatch (`200 !== 201`) in the achievements entity module, no
-   relation to `src/server/jobs/contextRefresh/` or this session's changes.
+   relation to `apps/server/src/jobs/contextRefresh/` or this session's changes.
 
 No previously-passing test was broken by the tests added in this session.
 
@@ -79,10 +79,10 @@ No previously-passing test was broken by the tests added in this session.
 
 **STATUS**
 
-- **Proven:** Ran `node --test src/server/jobs/contextRefresh/__tests__/*.test.js` (60/60
+- **Proven:** Ran `node --test apps/server/src/jobs/contextRefresh/__tests__/*.test.js` (60/60
   pass) and `npm test` (728/731 pass, whole repo) in this worktree. Added 4 new tests
   closing AC1.7, AC1.8, AC1.10, AC1.12, which were previously exercised only indirectly or
-  not at all. Read every source file in `src/server/jobs/contextRefresh/` and every
+  not at all. Read every source file in `apps/server/src/jobs/contextRefresh/` and every
   existing test file before writing new ones; did not weaken, skip, or delete any test.
 - **Unproven:** No e2e/browser test was written or run (out of scope per instructions —
   the app is not served in this worktree). AC1.1's "Settings shows cadence: Off" and
@@ -92,8 +92,8 @@ No previously-passing test was broken by the tests added in this session.
   The 2 reachability-guard failures confirm this job is functionally correct but not yet
   mounted into the running app — planning behavior end-to-end (a real scheduled tick firing
   against a real SQL store inside the live server) is unproven until that assembly step
-  lands and mounts `src/server/jobs/contextRefresh/index.js` into `src/server/index.js`.
+  lands and mounts `apps/server/src/jobs/contextRefresh/index.js` into `apps/server/src/index.js`.
 - **Open questions:** None blocking this track. The assembly step (mounting this job's
   `index.js`, wiring `getCadenceConfig()` to the real `app_setting`-backed settings store,
   and supplying the real `agent/engine.js` instance) is explicitly out of this track's
-  scope per its own commit message and remains for whichever track owns `src/server/index.js`.
+  scope per its own commit message and remains for whichever track owns `apps/server/src/index.js`.

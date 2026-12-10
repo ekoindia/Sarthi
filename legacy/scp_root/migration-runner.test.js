@@ -1,4 +1,4 @@
-// Verifies migrations/*.sql conform to the runner contract in
+// Verifies db/migrations/*.sql conform to the runner contract in
 // docs/architecture/capabilities/database.md: numbered files apply in order, each is recorded in
 // `_migrations`, and re-running is a no-op (idempotent).
 'use strict';

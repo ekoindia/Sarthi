@@ -9,9 +9,9 @@
 // Runs against an isolated :memory: db per test (migrations applied by db.js#openDb).
 // This suite exercises the real `entities/users` login handler directly (the correct seam
 // for this track, per docs/runbooks/first-run-seed.md's own "does not implement login routes" note) —
-// it does NOT go through src/server/app.js, because app.js does not currently mount
+// it does NOT go through apps/server/src/app.js, because app.js does not currently mount
 // entities/users at all (a pre-existing gap already caught by
-// src/server/agent/__tests__/pruneOrphans.test.js's reachability guard, outside this
+// apps/server/src/agent/__tests__/pruneOrphans.test.js's reachability guard, outside this
 // track's scope to fix — see docs/product/tracks/first-run-seed/test-report.md).
 
 const test = require('node:test');
@@ -20,12 +20,12 @@ const http = require('node:http');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const { openDb } = require(path.join(ROOT, 'src', 'server', 'db.js'));
-const authModule = require(path.join(ROOT, 'src', 'server', 'auth.js'));
-const users = require(path.join(ROOT, 'src', 'server', 'entities', 'users'));
-const goals = require(path.join(ROOT, 'src', 'server', 'entities', 'goals'));
-const microEntrepreneurs = require(path.join(ROOT, 'src', 'server', 'entities', 'microEntrepreneurs'));
-const products = require(path.join(ROOT, 'src', 'server', 'entities', 'products'));
+const { openDb } = require(path.join(ROOT, 'apps', 'server', 'src', 'db.js'));
+const authModule = require(path.join(ROOT, 'apps', 'server', 'src', 'auth.js'));
+const users = require(path.join(ROOT, 'apps', 'server', 'src', 'entities', 'users'));
+const goals = require(path.join(ROOT, 'apps', 'server', 'src', 'entities', 'goals'));
+const microEntrepreneurs = require(path.join(ROOT, 'apps', 'server', 'src', 'entities', 'microEntrepreneurs'));
+const products = require(path.join(ROOT, 'apps', 'server', 'src', 'entities', 'products'));
 const { seedSampleData } = require('../lib/seedData');
 
 const FIXED_NOW = new Date('2026-07-28T12:00:00Z');

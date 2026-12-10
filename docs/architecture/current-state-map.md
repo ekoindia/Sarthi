@@ -8,7 +8,7 @@ currently contains, verified by direct read/grep/run against HEAD (`42a3ec8`) on
 its evidence; **this file is the ground truth other stages cite.**
 
 > **Headline correction (read first).** The overall requirement names
-> `src/server/agent/domain/*` and `src/server/adapters.js` as the "delete the dead
+> `apps/server/src/agent/domain/*` and `apps/server/src/adapters.js` as the "delete the dead
 > backend" set that the reasoning/providers subsystem superseded. **That premise is
 > stale.** Both are still imported by live, reachable code today (grep evidence in §3).
 > The modules that were *actually* superseded — `agent/reasoning/reasoningClient.js` and
@@ -19,9 +19,9 @@ its evidence; **this file is the ground truth other stages cite.**
 
 ---
 
-## 1. The `web/` frontend — built, never served
+## 1. The `apps/web/` frontend — built, never served
 
-Four feature "islands" live under `web/src/features/`. Each was built and (partly)
+Four feature "islands" live under `apps/web/src/features/`. Each was built and (partly)
 unit-tested in isolation, but **nothing composes them into one app, and nothing serves
 them.** There is **no single web entry, no shell/router, and no bundler/Vite config
 anywhere in the repo.**
@@ -30,16 +30,16 @@ anywhere in the repo.**
 
 | Feature | Entry component (top-level) | Export style | Barrel `index.ts`? | Own `package.json` / `vitest`? | Notes |
 |---|---|---|---|---|---|
-| **dashboard** | `web/src/features/dashboard/DashboardApp.tsx` → `DashboardApp()` | **named** (`export function`) | ❌ none | ❌ none | Renders `DashboardPage.tsx`; own `api/`, `components/`, `hooks/`, `types.ts`. |
-| **entities** | `web/src/features/entities/EntitiesApp.tsx` → `EntitiesApp({ initialTab })` | **named** | ❌ none | ✅ `package.json` + `vitest.config.ts` + local `node_modules/` | Tabbed shell over businesses / goals / achievements / microEntrepreneurs / productsActivities sub-pages. |
-| **plans** | `web/src/features/plans/PlansApp.tsx` → `PlansApp({ viewer, businesses, initialPlanId })` | **named** | ✅ `index.ts` | ❌ none | Agent-plan review queue; requires `viewer` + `businesses` props from a host. |
-| **settings** | `web/src/features/settings/SettingsApp.tsx` → `SettingsApp({ viewer })` | **named** | ✅ `index.ts` | ✅ `package.json` + `vitest.config.ts` | LLM-provider settings UI; requires `viewer` prop. |
+| **dashboard** | `apps/web/src/features/dashboard/DashboardApp.tsx` → `DashboardApp()` | **named** (`export function`) | ❌ none | ❌ none | Renders `DashboardPage.tsx`; own `api/`, `components/`, `hooks/`, `types.ts`. |
+| **entities** | `apps/web/src/features/entities/EntitiesApp.tsx` → `EntitiesApp({ initialTab })` | **named** | ❌ none | ✅ `package.json` + `vitest.config.ts` + local `node_modules/` | Tabbed shell over businesses / goals / achievements / microEntrepreneurs / productsActivities sub-pages. |
+| **plans** | `apps/web/src/features/plans/PlansApp.tsx` → `PlansApp({ viewer, businesses, initialPlanId })` | **named** | ✅ `index.ts` | ❌ none | Agent-plan review queue; requires `viewer` + `businesses` props from a host. |
+| **settings** | `apps/web/src/features/settings/SettingsApp.tsx` → `SettingsApp({ viewer })` | **named** | ✅ `index.ts` | ✅ `package.json` + `vitest.config.ts` | LLM-provider settings UI; requires `viewer` prop. |
 
 ### 1.2 Build / wiring status — the gaps that block "one buildable app"
 
-- **No web entry point.** There is no `web/src/main.tsx` / `index.tsx` / root render.
+- **No web entry point.** There is no `apps/web/src/main.tsx` / `index.tsx` / root render.
   Confirmed: a repo-wide search for `index.html` outside `prototype/` returns only
-  `src/server/public/index.html` (the server placeholder).
+  `apps/server/src/public/index.html` (the server placeholder).
 - **No shell / router.** Nothing mounts the four App components together. `EntitiesApp`
   has an internal tab switcher for its own sub-pages only; there is no top-level router
   across dashboard/entities/plans/settings.
@@ -62,21 +62,21 @@ the frontend" sub-task — out of scope for this map.)
 
 ## 2. Server side — what runs, what's served
 
-### 2.1 The placeholder that `src/server/public/` serves today
+### 2.1 The placeholder that `apps/server/src/public/` serves today
 
-`src/server/public/` contains a **hand-written placeholder, not a build output**:
+`apps/server/src/public/` contains a **hand-written placeholder, not a build output**:
 
 - `index.html` — a shell with `<div id="app" data-testid="app"><p class="loading">Loading…</p></div>` and a `<script src="/app.js">`.
 - `styles.css`, `app.js` — static, authored by hand (not emitted by any bundler).
 
-None of the `web/` features are referenced by it. So the running app shows the
+None of the `apps/web/` features are referenced by it. So the running app shows the
 placeholder, **not** the designed dashboard.
 
 ### 2.2 How the server chooses / serves static assets
 
-`src/server/app.js` → `serveStatic(req, res)` (lines 61–80):
+`apps/server/src/app.js` → `serveStatic(req, res)` (lines 61–80):
 
-- `PUBLIC_DIR = path.join(__dirname, 'public')` — i.e. `src/server/public/` (hard-coded).
+- `PUBLIC_DIR = path.join(__dirname, 'public')` — i.e. `apps/server/src/public/` (hard-coded).
 - Any non-`/api/` request maps a URL path into `PUBLIC_DIR`; `/` → `/index.html`.
 - Path traversal is stripped; served file must resolve inside `PUBLIC_DIR`.
 - **SPA fallback:** unknown paths fall back to `PUBLIC_DIR/index.html` (never "Cannot GET /").
@@ -84,7 +84,7 @@ placeholder, **not** the designed dashboard.
   else `404`.
 
 To serve the unified frontend, its build output must land where `serveStatic` looks
-(either `src/server/public/` itself, or `PUBLIC_DIR` repointed) — that is the "serve the
+(either `apps/server/src/public/` itself, or `PUBLIC_DIR` repointed) — that is the "serve the
 unified frontend" sub-task, not done here.
 
 ### 2.3 Confirmed: the app runs on the subscription engine
@@ -109,20 +109,20 @@ local/templated composer.
 
 Every candidate named by the requirement was grepped across the **whole repo** for
 `require()` edges. **Verdict rule** (from `docs/architecture/module-wiring.md` §3): a file is dead only
-if it is unreachable from `src/server/index.js` *and* is code (not a declaration/asset).
+if it is unreachable from `apps/server/src/index.js` *and* is code (not a declaration/asset).
 
-### 3.1 `src/server/adapters.js`
+### 3.1 `apps/server/src/adapters.js`
 
 | File | Imported by (non-test, live) | Reachable from entry? | Verdict |
 |---|---|---|---|
-| `src/server/adapters.js` | `payments.js:8` (`paymentProvider`), `messaging.js:8` (`messageSender`) — both `require`d by `app.js:16–17` | **YES** | **KEEP — still imported** |
+| `apps/server/src/adapters.js` | `payments.js:8` (`paymentProvider`), `messaging.js:8` (`messageSender`) — both `require`d by `app.js:16–17` | **YES** | **KEEP — still imported** |
 
 `adapters.js` is the **payments + messaging provider seam** (mock charge / DB outbox),
 a *different* concern from the LLM reasoning seam. Its own header (lines 10–15) states
 "NOT superseded / do NOT delete." Also referenced by `__tests__/adapters.test.js` (test).
 The requirement's "delete adapters.js" premise does not apply to the current repo.
 
-### 3.2 `src/server/agent/domain/*` (8 modules)
+### 3.2 `apps/server/src/agent/domain/*` (8 modules)
 
 All eight are imported by live code on the reachable spine
 `app.js → agent/router.js → agent/index.js / planner.js / engine.js / export/*`:
@@ -143,7 +143,7 @@ All eight are imported by live code on the reachable spine
 ### 3.3 What was *actually* superseded — already deleted
 
 The modules the reasoning/providers subsystem replaced are **already gone** (confirmed:
-no files match `reasoningClient*` or `anthropicComposer*` under `src/server/agent`):
+no files match `reasoningClient*` or `anthropicComposer*` under `apps/server/src/agent`):
 
 | Former module | Status | Evidence |
 |---|---|---|
@@ -160,7 +160,7 @@ and the older `docs/specs/coverage-completion-plan.md` C12/C14 notes (written be
 
 ## 4. The reasoning/providers subsystem (what superseded the old composers)
 
-`src/server/agent/reasoning/providers/` is the LLM-provider seam that now **owns all
+`apps/server/src/agent/reasoning/providers/` is the LLM-provider seam that now **owns all
 reasoning provider selection and calls**:
 
 - `providers/index.js` — the **registry**: `getProvider(selection, deps)` maps a persisted
@@ -189,9 +189,9 @@ function `reachabilityOrphans()` (lines 17–67). It is **not** the separate
 does not exist.** (Doc is stale on this point; `build-check.js` folds the scan in.)
 
 **What it does:**
-- Walks `require('<string>')` edges starting at `src/server/index.js`.
+- Walks `require('<string>')` edges starting at `apps/server/src/index.js`.
 - Enumerates every non-test `.js` under **`src/`** — excluding `__tests__/`, `*.test.js`,
-  and `src/server/public/` (browser assets, loaded via `<script>` not `require`).
+  and `apps/server/src/public/` (browser assets, loaded via `<script>` not `require`).
 - Any enumerated file not in the reached set is an **orphan** → printed and **non-zero
   exit**. Static string-require scan only (no dynamic `require(var)` / `import()`); the
   codebase uses only static requires, so it is exact today.
@@ -208,12 +208,12 @@ build-check: ok — all server modules load, the app composes, and every src/ mo
 ```
 
 → **0 orphans.** 107 non-test `.js` modules under `src/`, all reachable from
-`src/server/index.js`. (Note: `docs/architecture/module-wiring.md` cites 91 — stale; the Settings
+`apps/server/src/index.js`. (Note: `docs/architecture/module-wiring.md` cites 91 — stale; the Settings
 subsystem and `reasoning/providers/*` were added since.)
 
 **Scope caveat that matters for the frontend work:** the scan covers **`src/` only**. The
-`web/` frontend lives at repo root (`web/src/`), **outside `src/`**, so it is **not** part
-of this graph. Serving the web build under `src/server/public/` therefore creates **no new
+`apps/web/` frontend lives at repo root (`apps/web/src/`), **outside `src/`**, so it is **not** part
+of this graph. Serving the web build under `apps/server/src/public/` therefore creates **no new
 server orphans**; but the check also does **not** verify the web app builds. "Done =
 reachability check reports zero orphans" is a statement about the **server module graph**,
 which is already green — the frontend compose/serve tasks are gated by their own build,
@@ -227,17 +227,17 @@ not by this check.
 |---|---|
 | **Compose the frontend** (single entry + shell/router + Vite) | **NOT started.** 4 isolated feature islands; no entry, no shell/router, no bundler config (§1). |
 | **Prune the dead backend** (`agent/domain/*`, `adapters.js`) | **Effectively already done.** Named candidates are all still-imported → KEEP; the actually-superseded reasoning modules were already deleted; reachability = 0 orphans (§3, §5). |
-| **Serve the unified frontend as root UI** | **NOT started.** Server still serves the `src/server/public/` placeholder (§2.1–2.2). |
+| **Serve the unified frontend as root UI** | **NOT started.** Server still serves the `apps/server/src/public/` placeholder (§2.1–2.2). |
 | **Keep it on the subscription engine** | **Already true.** Reasoning routes through the operator-selected provider; `claude_cli` = "Claude Subscription"; fail-loud, no silent downgrade (§2.3). |
 
 ---
 
 ## STATUS
 
-- **Proven (ran/verified with tools this session):** Read `src/server/index.js`,
+- **Proven (ran/verified with tools this session):** Read `apps/server/src/index.js`,
   `app.js`, `adapters.js`, `agent/index.js`, `agent/reasoning/providers/index.js`,
-  `tools/build-check.js`, `src/server/public/index.html`, `package.json`, and the full
-  `web/` tree. Grepped the whole repo for `require()` edges into `adapters.js` and
+  `tools/build-check.js`, `apps/server/src/public/index.html`, `package.json`, and the full
+  `apps/web/` tree. Grepped the whole repo for `require()` edges into `adapters.js` and
   `agent/domain/*` (evidence tabled in §3). **Ran `node tools/build-check.js` →
   "ok … every src/ module is reachable", 0 orphans.** Confirmed `reasoningClient.js` /
   `anthropicComposer.js` no longer exist; confirmed no Vite/bundler config and no web
@@ -245,9 +245,9 @@ not by this check.
 - **Unproven (not exercised this session):** Did not run `npm test` or the web unit
   tests; did not boot the server and load `localhost:3000` to visually confirm the
   placeholder renders (inferred from `serveStatic` + `public/index.html`). Did not build
-  the `web/` app (no build config exists to run).
+  the `apps/web/` app (no build config exists to run).
 - **Open questions:** (1) Where should the web build output land — overwrite
-  `src/server/public/` or repoint `PUBLIC_DIR`? (2) The unifying shell must supply
+  `apps/server/src/public/` or repoint `PUBLIC_DIR`? (2) The unifying shell must supply
   `viewer`/`businesses` props and reconcile the two duplicated `SessionContext`s — which
   session source is canonical? (3) Should the reachability/build gate be extended to also
   assert the web build produced an entry, given it currently only covers `src/`?

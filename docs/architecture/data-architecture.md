@@ -18,8 +18,8 @@ and writes what's specified here.
 file. Per this app's database capability pack
 ([`docs/architecture/capabilities/database.md`](capabilities/database.md)), all real
 `CREATE TABLE`/`ALTER TABLE`/`CREATE INDEX` statements must live in numbered files under
-`migrations/`, applied by the startup runner — an implementer turns the shapes below into
-`migrations/000N_*.sql`, never pastes this document's SQL directly into application code.
+`db/migrations/`, applied by the startup runner — an implementer turns the shapes below into
+`db/migrations/000N_*.sql`, never pastes this document's SQL directly into application code.
 
 ---
 
@@ -907,7 +907,7 @@ rather than a redesign — this is the payoff of having chosen portable construc
 - **Proven:** Read `docs/architecture/data-model.md`, `docs/product/prd.md`, `docs/specs/functional-spec.md` (both
   pages), `docs/specs/agent-planning-spec.md`, `docs/architecture/capabilities/database.md`, and
   `docs/architecture/capabilities/config.md` in full before writing, plus confirmed the actual state
-  of `migrations/*.sql` (only a placeholder `0001_init.sql` exists — no real schema to
+  of `db/migrations/*.sql` (only a placeholder `0001_init.sql` exists — no real schema to
   reconcile against) and `docs/specs/upstream/product-spec.md` (unrelated AePS-strategy
   artifact, not used). Authored `docs/architecture/data-architecture.md` as the physical-schema
   companion to the existing logical `docs/architecture/data-model.md`, covering every element the

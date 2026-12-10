@@ -9,15 +9,15 @@ import { AppShell } from '../../web/src/app/AppShell';
 //   screen for all logins."
 //
 // The component-level work for this ask already exists and is well-tested in
-// isolation: web/src/shell/{EkoLogo,AppRail,AppFrame}.tsx (web/src/shell/__tests__/*)
-// and web/src/features/auth/LoginPage.tsx (web/src/features/auth/__tests__/LoginPage.test.tsx)
+// isolation: apps/web/src/shell/{EkoLogo,AppRail,AppFrame}.tsx (apps/web/src/shell/__tests__/*)
+// and apps/web/src/features/auth/LoginPage.tsx (apps/web/src/features/auth/__tests__/LoginPage.test.tsx)
 // both render a real <img alt="Eko"> and pass their own suites.
 //
 // This file tests something those suites cannot: whether the REAL, MOUNTED app
-// (web/src/main.tsx -> AppShell, the exact module the browser loads) actually uses
+// (apps/web/src/main.tsx -> AppShell, the exact module the browser loads) actually uses
 // any of that redesigned work. It renders the unmodified `AppShell` export directly
 // (no shell/AppFrame, no features/auth/LoginPage substituted in) exactly the way
-// web/src/app/__tests__/AppShell.test.tsx does, and looks for the same accessible
+// apps/web/src/app/__tests__/AppShell.test.tsx does, and looks for the same accessible
 // "Eko" image the isolated component suites assert on.
 
 vi.mock('../../web/src/app/session', async (importOriginal) => {
@@ -59,8 +59,8 @@ describe('AC1 — real /login screen shows the Eko logo (ask #3)', () => {
     const logo = screen.queryByRole('img', { name: 'Eko' });
     expect(
       logo,
-      'FAIL: the mounted AppShell renders web/src/app/LoginPage.tsx (a blank ' +
-        '`.mark` placeholder square), not the redesigned web/src/features/auth/LoginPage.tsx ' +
+      'FAIL: the mounted AppShell renders apps/web/src/app/LoginPage.tsx (a blank ' +
+        '`.mark` placeholder square), not the redesigned apps/web/src/features/auth/LoginPage.tsx ' +
         'that actually carries the real Eko <img>. The redesigned login screen is built and ' +
         'unit-tested but never wired into the app the browser loads — see test-report.md.',
     ).not.toBeNull();
@@ -79,9 +79,9 @@ describe('AC2 — the Eko logo is pinned top-left of every authenticated screen 
     const logo = screen.queryByRole('img', { name: 'Eko' });
     expect(
       logo,
-      'FAIL: the mounted AuthenticatedShell (web/src/app/AppShell.tsx) still renders the ' +
+      'FAIL: the mounted AuthenticatedShell (apps/web/src/app/AppShell.tsx) still renders the ' +
         'old plain-text `.app-nav` sidebar ("Goal-Based Agent Builder" text, no <img> anywhere). ' +
-        'The redesigned rail (web/src/shell/AppRail.tsx, which does pin a real <EkoLogo> top-left ' +
+        'The redesigned rail (apps/web/src/shell/AppRail.tsx, which does pin a real <EkoLogo> top-left ' +
         'and is unit-tested to do so) is never imported by AppShell.tsx — see test-report.md.',
     ).not.toBeNull();
   });

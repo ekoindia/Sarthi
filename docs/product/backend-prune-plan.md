@@ -2,7 +2,7 @@
 
 **Owner:** Architecture · **Date:** 2026-07-27 · **Baseline:** HEAD `657fca7` (branches from `42a3ec8`)
 **Cites as ground truth:** [`docs/architecture/current-state-map.md`](../architecture/current-state-map.md) §3, §5 · [`docs/architecture/module-wiring.md`](../architecture/module-wiring.md) §2, §3
-**Scope:** the two module sets named by the requirement — `src/server/agent/domain/*` and `src/server/adapters.js`. Backend only. **No frontend concerns are touched here** (compose/serve web/ are separate sub-tasks).
+**Scope:** the two module sets named by the requirement — `apps/server/src/agent/domain/*` and `apps/server/src/adapters.js`. Backend only. **No frontend concerns are touched here** (compose/serve apps/web/ are separate sub-tasks).
 
 ---
 
@@ -18,19 +18,19 @@ This was independently re-verified with tools this session (grep of every `requi
 
 ## 1. Delete / Keep table (the two named sets)
 
-**Verdict rule** (from `module-wiring.md` §3): a file is *dead* only if it is (a) unreachable from `src/server/index.js` **and** (b) code, not a declaration/asset. Every candidate below fails (a) — all are reachable — so all are **KEEP**.
+**Verdict rule** (from `module-wiring.md` §3): a file is *dead* only if it is (a) unreachable from `apps/server/src/index.js` **and** (b) code, not a declaration/asset. Every candidate below fails (a) — all are reachable — so all are **KEEP**.
 
 | # | File | Verdict | Live importer that forces KEEP (non-test, entry-reachable) |
 |---|------|---------|-------------------------------------------------------------|
-| 1 | `src/server/adapters.js` | **KEEP** | `payments.js:8` (`{ paymentProvider }`) and `messaging.js:8` (`{ messageSender }`); both `require`d by `app.js` (payments/messaging seams) |
-| 2 | `src/server/agent/domain/progress.js` | **KEEP** | `agent/index.js:19` (`computeGoalProgress`), `agent/planner.js:11` |
-| 3 | `src/server/agent/domain/enums.js` | **KEEP** | `agent/index.js:21`, `agent/export/assembleDailyPlan.js:12` (`CHANNEL_CONTACT_FIELD`) |
-| 4 | `src/server/agent/domain/dates.js` | **KEEP** | `agent/planner.js:10`, `agent/engine.js:13` |
-| 5 | `src/server/agent/domain/channels.js` | **KEEP** | `agent/planner.js:12` |
-| 6 | `src/server/agent/domain/guardrails.js` | **KEEP** | `agent/planner.js:13` |
-| 7 | `src/server/agent/domain/feedback.js` | **KEEP** | `agent/planner.js:14`, `agent/engine.js:12` |
-| 8 | `src/server/agent/domain/gate.js` | **KEEP** | `agent/planner.js:15` (`evaluateGate`) |
-| 9 | `src/server/agent/domain/escalation.js` | **KEEP** | `agent/planner.js:16` (`computeEscalation`) |
+| 1 | `apps/server/src/adapters.js` | **KEEP** | `payments.js:8` (`{ paymentProvider }`) and `messaging.js:8` (`{ messageSender }`); both `require`d by `app.js` (payments/messaging seams) |
+| 2 | `apps/server/src/agent/domain/progress.js` | **KEEP** | `agent/index.js:19` (`computeGoalProgress`), `agent/planner.js:11` |
+| 3 | `apps/server/src/agent/domain/enums.js` | **KEEP** | `agent/index.js:21`, `agent/export/assembleDailyPlan.js:12` (`CHANNEL_CONTACT_FIELD`) |
+| 4 | `apps/server/src/agent/domain/dates.js` | **KEEP** | `agent/planner.js:10`, `agent/engine.js:13` |
+| 5 | `apps/server/src/agent/domain/channels.js` | **KEEP** | `agent/planner.js:12` |
+| 6 | `apps/server/src/agent/domain/guardrails.js` | **KEEP** | `agent/planner.js:13` |
+| 7 | `apps/server/src/agent/domain/feedback.js` | **KEEP** | `agent/planner.js:14`, `agent/engine.js:12` |
+| 8 | `apps/server/src/agent/domain/gate.js` | **KEEP** | `agent/planner.js:15` (`evaluateGate`) |
+| 9 | `apps/server/src/agent/domain/escalation.js` | **KEEP** | `agent/planner.js:16` (`computeEscalation`) |
 
 **Delete set: ∅ (none).** All 9 named files are KEEP.
 
@@ -51,7 +51,7 @@ These were the genuine "superseded by reasoning/providers" set. The pruning the 
 
 For each named file: who imports it, and confirmation those importers are **live and migrated to (or unrelated to) the reasoning/providers subsystem** — i.e. removal is *not* safe, because a live path depends on it.
 
-### 2.1 `src/server/adapters.js` — KEEP
+### 2.1 `apps/server/src/adapters.js` — KEEP
 
 - **Reverse deps:** `payments.js:8`, `messaging.js:8` (live) + `__tests__/adapters.test.js` (test).
 - **Are the importers dead / migrated away?** No. `payments.js` and `messaging.js` are mounted by `app.js` and serve `/api/checkout`, `/api/refund`, `/api/orders`, `/api/messages`, `/api/outbox` (`module-wiring.md` §2.2). They are on the reachable spine.
@@ -88,7 +88,7 @@ Each conditional task is intentionally tiny (one leaf or one facade) so it fits 
 > **INVARIANT.** After this sub-task, the app must still **run on the subscription engine** (`claude_cli` provider = "Claude Subscription"), and every existing non-dead feature must keep working. Concretely, all of these must remain true after any change made under this plan:
 >
 > 1. `node tools/build-check.js` exits 0 with **0 orphans** (server graph intact).
-> 2. `src/server/index.js → app.js` still composes; all entity, agent, payments, messaging, and settings routers still mount.
+> 2. `apps/server/src/index.js → app.js` still composes; all entity, agent, payments, messaging, and settings routers still mount.
 > 3. Reasoning still routes through the **operator-selected provider** with the **fail-loud** contract (no silent downgrade to `localComposer`); `claude_cli` remains selectable as "Claude Subscription".
 > 4. `npm test` (server + existing web unit tests) is no worse than the pre-change baseline.
 >
@@ -98,7 +98,7 @@ Each conditional task is intentionally tiny (one leaf or one facade) so it fits 
 
 ## 5. Post-prune verification — re-running the reachability check & what "zero orphans" means
 
-**The check (corrected location):** the reachability scan lives **inside `tools/build-check.js`** as `reachabilityOrphans()` (lines 17–67) — **not** the `scripts/reachability-check.js` that `module-wiring.md` §4/§5 proposed (that file does not exist; `build-check.js` folds the scan in). It walks static `require('<string>')` edges from `src/server/index.js`, enumerates every non-test `.js` under `src/` (excluding `__tests__/`, `*.test.js`, and `src/server/public/`), and non-zero-exits listing any file not in the reached set.
+**The check (corrected location):** the reachability scan lives **inside `tools/build-check.js`** as `reachabilityOrphans()` (lines 17–67) — **not** the `scripts/reachability-check.js` that `module-wiring.md` §4/§5 proposed (that file does not exist; `build-check.js` folds the scan in). It walks static `require('<string>')` edges from `apps/server/src/index.js`, enumerates every non-test `.js` under `src/` (excluding `__tests__/`, `*.test.js`, and `apps/server/src/public/`), and non-zero-exits listing any file not in the reached set.
 
 **How to re-run after any prune (or to confirm no-op):**
 
@@ -115,9 +115,9 @@ npm test                             # full suite — proves no live feature reg
 build-check: ok — all server modules load, the app composes, and every src/ module is reachable from the entry
 ```
 
-exit code `0`; **107 non-test `.js` modules under `src/`, all reachable** from `src/server/index.js`; the printed orphan list is **empty**. If any prune ever leaves a file unreferenced, the check flips to `FAIL` with one line per orphan naming the exact file — that file must then either be wired or deleted before the branch merges.
+exit code `0`; **107 non-test `.js` modules under `src/`, all reachable** from `apps/server/src/index.js`; the printed orphan list is **empty**. If any prune ever leaves a file unreferenced, the check flips to `FAIL` with one line per orphan naming the exact file — that file must then either be wired or deleted before the branch merges.
 
-**Scope caveat (matters, state it):** the scan covers **`src/` only**. The `web/` frontend lives at repo root, outside the graph, so it is neither counted nor validated here — "zero orphans" is a statement about the **server module graph**, which is already green. The frontend compose/serve sub-tasks are gated by their own build, not by this check.
+**Scope caveat (matters, state it):** the scan covers **`src/` only**. The `apps/web/` frontend lives at repo root, outside the graph, so it is neither counted nor validated here — "zero orphans" is a statement about the **server module graph**, which is already green. The frontend compose/serve sub-tasks are gated by their own build, not by this check.
 
 ---
 

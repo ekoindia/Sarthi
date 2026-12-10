@@ -5,7 +5,7 @@ on server startup. This makes schema changes safe and prevents the "schema drift
 class of bug (e.g. a query referencing a column the running DB doesn't have).
 
 ## The rules
-1. Every table / column / index lives in a numbered file in `migrations/`:
+1. Every table / column / index lives in a numbered file in `db/migrations/`:
    `0001_init.sql`, `0002_add_orders.sql`, …
 2. On startup, the runner applies pending migrations **in order**, each in a
    transaction, and records them in a `_migrations` table. Already-applied files

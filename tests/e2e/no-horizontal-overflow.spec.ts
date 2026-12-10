@@ -6,7 +6,7 @@ import { loginAsBusinessAdmin } from './helpers'
 // box-sizing: border-box reset the browser's content-box default made the shell render
 // wider than the viewport on every route, clipping right-edge content (the "Nudge the
 // Agent" button, status labels, due dates) behind the fold. Fixed in
-// web/src/app/app-shell.css (commit 82f8dd2); this spec keeps it fixed.
+// apps/web/src/app/app-shell.css (commit 82f8dd2); this spec keeps it fixed.
 
 const VIEWPORTS = [
   { width: 1440, height: 900, label: 'laptop' },

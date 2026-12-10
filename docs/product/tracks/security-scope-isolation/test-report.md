@@ -1,15 +1,15 @@
 # Test Report — Deny-by-Default Business Scoping (Agent Router)
 
 **Track:** `track/it2_security-scope-isolation`
-**Scope tested:** `src/server/agent/router.js` (`resolveScopeBusinessId`, `hydrateStore`,
+**Scope tested:** `apps/server/src/agent/router.js` (`resolveScopeBusinessId`, `hydrateStore`,
 and the `plan` / `sweep` / `daily-export` handlers). Spec: `docs/architecture/security-scope-isolation.md`.
 **Test type:** Unit / integration only, against a real SQLite engine (`node:sqlite`, via
-`src/server/db.js#openDb` on a temp file with migrations applied) and a real Node
+`apps/server/src/db.js#openDb` on a temp file with migrations applied) and a real Node
 `http.Server` driven with `fetch()`. **No app server was started in this worktree** — per
 task instructions this isolated worktree doesn't run the assembled app; e2e/browser tests
 were neither written nor run for this change (the fix and its acceptance criteria are
 fully exercisable at the router/unit level; no new UI surface was added).
-**Test file:** `src/server/agent/__tests__/router-scope.test.js` — already present on
+**Test file:** `apps/server/src/agent/__tests__/router-scope.test.js` — already present on
 this branch (commit `79dba95`), written alongside the implementation. Reviewed line-by-line
 against `docs/architecture/security-scope-isolation.md` §5 (T1–T5) and independently re-run as the
 Tester pass; the mapping to the mandated test matrix is exact and no gaps were found, so
@@ -19,8 +19,8 @@ no duplicate test file was added. Confirmed it is a real test (drives a live `ht
 ## How the tests run
 
 ```
-node --test src/server/agent/__tests__/router-scope.test.js   # this track's tests only
-node --test "src/server/agent/__tests__/*.test.js"            # full agent suite (regression)
+node --test apps/server/src/agent/__tests__/router-scope.test.js   # this track's tests only
+node --test "apps/server/src/agent/__tests__/*.test.js"            # full agent suite (regression)
 npm test                                                        # full server + migrations suite
 ```
 
@@ -37,10 +37,10 @@ npm test                                                        # full server + 
 ## Results
 
 ```
-node --test src/server/agent/__tests__/router-scope.test.js
+node --test apps/server/src/agent/__tests__/router-scope.test.js
   tests 5, pass 5, fail 0
 
-node --test "src/server/agent/__tests__/*.test.js"   (full agent-engine suite, regression check)
+node --test "apps/server/src/agent/__tests__/*.test.js"   (full agent-engine suite, regression check)
   tests 70, pass 70, fail 0
 
 npm test   (full src/server + migrations suite, regression check)

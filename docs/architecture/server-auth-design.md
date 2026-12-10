@@ -8,7 +8,7 @@ the existing `scopeBusinessId` check, session-invalidation semantics, the requir
 cross-tenant regression test, and the cross-tenant leak surfaces this change opens or closes.
 
 **Scope guardrail (unchanged from the contract):** this design does **not** modify
-`resolveScopeBusinessId` (`src/server/agent/router.js:103`) or any `entities/*/auth.js` /
+`resolveScopeBusinessId` (`apps/server/src/agent/router.js:103`) or any `entities/*/auth.js` /
 `authScope.js` scope rule. Those are already deny-by-default (`docs/architecture/security-scope-isolation.md`).
 This track only makes a **real, credential-verified** session populate the actor they already
 read. Every task below is sized for one ~15-min session, with explicit `dependsOn`.
@@ -19,16 +19,16 @@ read. Every task below is sized for one ~15-min session, with explicit `dependsO
 
 | Fact | Where |
 |---|---|
-| Session mint/verify/attach already exists and is reused: `createSession`, `resolveActor`, `attachAuth`, `COOKIE_NAME`, `ROLES` | `src/server/auth.js:27-78` |
-| `createSession` signs `{ role, businessId, userId }` with **no `iat`/`exp`** — a copied cookie is valid forever (only `Max-Age`, a client hint, bounds it) | `src/server/auth.js:30-33` |
-| Current `/api/login` mints a session from **caller-supplied** `body.role`/`body.businessId`/`body.userId` — **no credential check.** This is the core defect. | `src/server/app.js:107-121` |
-| Current `/api/logout` (clears cookie) and `/api/me` (`{actor: req.auth || null}`) — unversioned | `src/server/app.js:122-132` |
-| No `user`/credential table exists | `migrations/0001…0005` (grepped: no `password`/`user`) |
-| The scope check reads **exactly** `actor.role` + `actor.businessId`; controllers additionally require `actor.userId` present (audit only, never a scope input) | `src/server/agent/router.js:103-118`; `entities/goals/controller.js:31-36` |
-| scrypt hashing precedent (no new dependency) | `src/server/settings/secrets.js:29-31` (`crypto.scryptSync`) |
-| Migration runner: numbered `migrations/*.sql`, applied in sorted order, `IF NOT EXISTS` idempotent | `src/server/db.js:17-41` |
-| `SESSION_SECRET` read only via `config.js`; dev fallback baked in | `src/server/config.js:28-35` |
-| Existing scope test to mirror: real handler over `http.createServer`, temp migrated SQLite, `x-test-auth` injection | `src/server/agent/__tests__/router-scope.test.js` |
+| Session mint/verify/attach already exists and is reused: `createSession`, `resolveActor`, `attachAuth`, `COOKIE_NAME`, `ROLES` | `apps/server/src/auth.js:27-78` |
+| `createSession` signs `{ role, businessId, userId }` with **no `iat`/`exp`** — a copied cookie is valid forever (only `Max-Age`, a client hint, bounds it) | `apps/server/src/auth.js:30-33` |
+| Current `/api/login` mints a session from **caller-supplied** `body.role`/`body.businessId`/`body.userId` — **no credential check.** This is the core defect. | `apps/server/src/app.js:107-121` |
+| Current `/api/logout` (clears cookie) and `/api/me` (`{actor: req.auth || null}`) — unversioned | `apps/server/src/app.js:122-132` |
+| No `user`/credential table exists | `db/migrations/0001…0005` (grepped: no `password`/`user`) |
+| The scope check reads **exactly** `actor.role` + `actor.businessId`; controllers additionally require `actor.userId` present (audit only, never a scope input) | `apps/server/src/agent/router.js:103-118`; `entities/goals/controller.js:31-36` |
+| scrypt hashing precedent (no new dependency) | `apps/server/src/settings/secrets.js:29-31` (`crypto.scryptSync`) |
+| Migration runner: numbered `db/migrations/*.sql`, applied in sorted order, `IF NOT EXISTS` idempotent | `apps/server/src/db.js:17-41` |
+| `SESSION_SECRET` read only via `config.js`; dev fallback baked in | `apps/server/src/config.js:28-35` |
+| Existing scope test to mirror: real handler over `http.createServer`, temp migrated SQLite, `x-test-auth` injection | `apps/server/src/agent/__tests__/router-scope.test.js` |
 
 **The one actor shape (pin it — everything else derives):**
 ```
@@ -59,7 +59,7 @@ Six small tasks. T-AUTH-00 and T-AUTH-01 are independent and can run in parallel
 signed payload forever — a leaked cookie never expires server-side, and `POST /logout` only
 clears the *client* copy. This is a real gap; close it here as a self-contained task.
 
-**Files:** `src/server/auth.js` (only); new/extended `src/server/__tests__/auth.test.js`.
+**Files:** `apps/server/src/auth.js` (only); new/extended `apps/server/src/__tests__/auth.test.js`.
 
 **Change (surgical, no signature change to callers):**
 - In `createSession`, add to the payload: `iat = Date.now()`, `exp = iat + 7*24*3600*1000`
@@ -80,10 +80,10 @@ resolves to `null`; a tampered signature still resolves to `null` (regression).
 ## 3. T-AUTH-01 — `user` credential table + password hashing helper
 
 **Files:**
-- new `migrations/0006_users.sql`
-- new `src/server/auth/password.js`
+- new `db/migrations/0006_users.sql`
+- new `apps/server/src/auth/password.js`
 
-**`migrations/0006_users.sql`** (snake_case, audit columns, matches existing table style):
+**`db/migrations/0006_users.sql`** (snake_case, audit columns, matches existing table style):
 ```sql
 CREATE TABLE IF NOT EXISTS user (
   id            TEXT PRIMARY KEY,
@@ -105,7 +105,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_user_email ON user(lower(email));
   invariant is enforced at mint time by `createSession` (`auth.js:29` throws), not by a CHECK
   constraint — a bad seed row is a 500, not a silent widened scope (contract §2 last para).
 
-**`src/server/auth/password.js`** — `node:crypto` scrypt, no new dependency, mirroring
+**`apps/server/src/auth/password.js`** — `node:crypto` scrypt, no new dependency, mirroring
 `settings/secrets.js`'s derivation style:
 ```
 hash(plain)   -> 'scrypt$16384$<saltB64>$<hashB64>'   (random 16-byte salt per password)
@@ -126,8 +126,8 @@ input (salted); the test greps its own stored value to assert plaintext absence.
 ## 4. T-AUTH-02 — `POST /api/v1/login` (credential verification + mint)
 
 **Files:**
-- `src/server/app.js` — replace the client-trusting block at `app.js:107-121`
-- new `src/server/entities/users/repository.js` — `findByEmail(db, email)` returning the row
+- `apps/server/src/app.js` — replace the client-trusting block at `app.js:107-121`
+- new `apps/server/src/entities/users/repository.js` — `findByEmail(db, email)` returning the row
   (`{ id, business_id, role, email, password_hash }`) or `undefined`
 - reuses `auth.createSession` (via T-AUTH-00, unchanged signature) and `auth/password.verify`
 
@@ -149,7 +149,7 @@ input (salted); the test greps its own stored value to assert plaintext absence.
    degrade to a null/widened scope.
 
 **dependsOn:** T-AUTH-01 (needs the table + `password.js`); benefits from T-AUTH-00 but not blocked by it.
-**Done-check:** `src/server/entities/users/__tests__/loginRoute.test.js` — (a) correct
+**Done-check:** `apps/server/src/entities/users/__tests__/loginRoute.test.js` — (a) correct
 email+password → `200` + `Set-Cookie`, and the returned `actor.role`/`actor.businessId` equal
 the **stored row's** values even when the request body *also* sends a different `role`/`businessId`
 (proves body is ignored); (b) unknown email and wrong password each → `401 invalid_credentials`
@@ -159,7 +159,7 @@ with **no** `Set-Cookie`, identical bodies; (c) missing field → `400`.
 
 ## 5. T-AUTH-03 — `GET /api/v1/session` + `POST /api/v1/logout` (and remove old routes)
 
-**Files:** `src/server/app.js` only.
+**Files:** `apps/server/src/app.js` only.
 
 **Add:**
 - `GET /api/v1/session` → always `200`. `{ actor: req.auth || null }`. `req.auth` is already
@@ -271,8 +271,8 @@ neutralizes it operationally (don't seed the account) and surfaces it for a real
 synthetic `req.auth` injection. `router-scope.test.js` already proves the *resolver* via
 injected `x-test-auth`; this proves the login path is not a bypass of it.
 
-**Location:** new `src/server/__tests__/loginTenancy.test.js` (server-level integration test,
-picked up by `npm test`'s `src/server/**/*.test.js` glob). It self-seeds its own users so it
+**Location:** new `apps/server/src/__tests__/loginTenancy.test.js` (server-level integration test,
+picked up by `npm test`'s `apps/server/src/**/*.test.js` glob). It self-seeds its own users so it
 does **not** depend on the seed script (isolation, mirroring `router-scope.test.js`).
 
 **Setup:**
@@ -316,19 +316,19 @@ This is the single canary for PRD §5.
 
 `resolveScopeBusinessId`, `hydrateStore`, every `entities/*/auth.js` + `authScope.js`, the
 signing HMAC format, `config.js`'s `SESSION_SECRET` plumbing, and the provider/LLM path. The
-only new artifacts: `0006_users.sql`, `src/server/auth/password.js`,
-`src/server/entities/users/repository.js`, two edited handler blocks in `app.js`, the
+only new artifacts: `0006_users.sql`, `apps/server/src/auth/password.js`,
+`apps/server/src/entities/users/repository.js`, two edited handler blocks in `app.js`, the
 `iat`/`exp` lines in `auth.js`, and three tests.
 
 ---
 
 **STATUS**
 - **Proven:** none — this is a design document; no code was written or run. Every current-state
-  claim in §0/§8 was read from live source this session: `src/server/auth.js` (full),
-  `src/server/app.js:107-192`, `src/server/agent/router.js:61-118`,
-  `src/server/entities/goals/auth.js` + `controller.js:31-36`, `src/server/settings/secrets.js:29-31`,
-  `src/server/db.js:17-52`, `src/server/config.js`, `tools/setup.js`, `.env.example`,
-  `migrations/0001…0005`, and `src/server/agent/__tests__/router-scope.test.js`.
+  claim in §0/§8 was read from live source this session: `apps/server/src/auth.js` (full),
+  `apps/server/src/app.js:107-192`, `apps/server/src/agent/router.js:61-118`,
+  `apps/server/src/entities/goals/auth.js` + `controller.js:31-36`, `apps/server/src/settings/secrets.js:29-31`,
+  `apps/server/src/db.js:17-52`, `apps/server/src/config.js`, `tools/setup.js`, `.env.example`,
+  `db/migrations/0001…0005`, and `apps/server/src/agent/__tests__/router-scope.test.js`.
 - **Unproven:** no route, migration, hashing helper, or test in this design exists yet — these
   are the specs the six tasks implement. Nothing here was exercised against a running server.
   The §8 operator/goals divergence is asserted from reading `entities/goals/auth.js:47-61` but

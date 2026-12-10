@@ -4,6 +4,10 @@ Newest first. One line per release: what people will notice. Format: `vYYYY.MM.D
 
 ## Unreleased
 
+## v2026.12.10-3
+- Restructure steps 2+3: src/server -> apps/server/src, web -> apps/web, senders -> apps/senders/jobs (+ requirements.txt), migrations -> db/migrations, Dockerfile and compose -> infra/. See docs/architecture/REPO_LAYOUT.md.
+- 1997 server/tools tests and 297 web tests pass; the web build and the sender compile check pass. No change to how the live TARA runs.
+
 ## v2026.12.10-2
 - Restructure step 1: docs sorted into architecture/ product/ specs/ runbooks/ generated/ (links fixed); scripts/ and ops/ merged into tools/ and infra/ops/; three duplicate copies of backup.sh and export_scheme_snapshot.py removed; mail_server moved to apps/senders/.
 - tools/__tests__ (build-check, coverage-check) now run in npm test.

@@ -3,12 +3,12 @@
 _Reviewer: automated security audit · Date: 2026-08-01 · Branch: `docs/privacy-dpdp-review`_
 
 **Scope:** the Context Refresh feature set and its wiring — the job track
-(`src/server/jobs/contextRefresh/**`), its assembly seam (`src/server/contextRefreshScheduler.js`,
-`src/server/agent/contextRefreshJob.js`), the new agent HTTP routes (`src/server/agent/router.js`),
-the per-Business store additions (`src/server/agent/ports/sqliteDataStore.js`), the migration
-(`migrations/0009_context_refresh.sql`), the context-grounded prompt surface
-(`src/server/agent/reasoning/providers/**`, `prompt.js`), and the new context UI
-(`web/src/components/context/**`, `web/src/app/ContextPanel.tsx`). The LLM secret store
+(`apps/server/src/jobs/contextRefresh/**`), its assembly seam (`apps/server/src/contextRefreshScheduler.js`,
+`apps/server/src/agent/contextRefreshJob.js`), the new agent HTTP routes (`apps/server/src/agent/router.js`),
+the per-Business store additions (`apps/server/src/agent/ports/sqliteDataStore.js`), the migration
+(`db/migrations/0009_context_refresh.sql`), the context-grounded prompt surface
+(`apps/server/src/agent/reasoning/providers/**`, `prompt.js`), and the new context UI
+(`apps/web/src/components/context/**`, `apps/web/src/app/ContextPanel.tsx`). The LLM secret store
 (`settings/secrets.js`) and session auth (`auth.js`, `config.js`) were re-read as the trust
 context the feature depends on. **Method:** source read of the changed server/TS files plus a
 repo-wide scan for hardcoded secrets, unsafe sinks (`eval`, `Function`, `innerHTML`,
@@ -28,14 +28,14 @@ Most consequential first — what a reviewer should judge from a phone:
   and `failed_me_ids` aggregate **every tenant**, so a business_admin of Business A sees
   other businesses' micro-entrepreneur IDs and platform-wide refresh volume. **Why it matters:
   a per-business audit card leaks cross-tenant identifiers and activity counts.**
-- **Schema tier — additive and well-constrained.** `migrations/0009_context_refresh.sql` adds
+- **Schema tier — additive and well-constrained.** `db/migrations/0009_context_refresh.sql` adds
   `me_context_snapshot` + `context_refresh_run` and `ALTER ... ADD COLUMN` on `agent_plan`/`nudge`.
   Foreign keys to `business`/`micro_entrepreneur`, `CHECK` constraints on every enum/date column,
   no destructive change. **Why it matters: the new tables can't hold malformed status/date/trend
   values, and business_id is FK-anchored for the isolation the query layer relies on.**
 - **Auth / payments / secrets logic tier — none touched.** No change to `auth.js`, session
   minting, password handling, or any payment/KYC path. The ranked list filed
-  `web/src/styles/tokens.css` under this tier, but it is **CSS design tokens only** — no logic.
+  `apps/web/src/styles/tokens.css` under this tier, but it is **CSS design tokens only** — no logic.
   **Why it matters: the feature adds surface but does not alter how callers are authenticated or
   how money/PII flows.**
 - **New outbound calls only to expected LLM hosts.** The context-grounded prompt reuses the
@@ -54,8 +54,8 @@ Most consequential first — what a reviewer should judge from a phone:
 ## Findings
 
 ### 1. MEDIUM — Cross-tenant disclosure of platform-run counts and ME IDs via `/context-refresh/runs`
-- **Location:** `src/server/agent/ports/sqliteDataStore.js` — `listContextRefreshRuns()`
-  (`WHERE (scope = 'platform' OR business_id = ?)`); exposed by `src/server/agent/router.js`
+- **Location:** `apps/server/src/agent/ports/sqliteDataStore.js` — `listContextRefreshRuns()`
+  (`WHERE (scope = 'platform' OR business_id = ?)`); exposed by `apps/server/src/agent/router.js`
   `GET ${BASE}/context-refresh/runs`, which returns `store.listContextRefreshRuns({ limit })`
   directly in the response body.
 - **Issue:** Platform-scoped runs have `business_id = NULL` and carry `refreshed_count` /
@@ -74,7 +74,7 @@ Most consequential first — what a reviewer should judge from a phone:
   raw aggregate. Add a test asserting a business_admin never sees another business's ME id.
 
 ### 2. LOW–MEDIUM — LLM API-key encryption key is not separated from the session secret
-- **Location:** `src/server/settings/secrets.js` — `resolveMasterSecret()` =
+- **Location:** `apps/server/src/settings/secrets.js` — `resolveMasterSecret()` =
   `opts.masterSecret || APP_SECRET || SESSION_SECRET || DEV_FALLBACK_SECRET`.
 - **Issue:** In a deployment that sets only `SESSION_SECRET` (the one `config.js` enforces in
   production) and leaves `APP_SECRET` unset, the AES-256-GCM key that protects stored provider
@@ -87,7 +87,7 @@ Most consequential first — what a reviewer should judge from a phone:
   material for at-rest encryption is separated from cookie signing.
 
 ### 3. LOW — Any authenticated business member can trigger a business-wide refresh + re-plan
-- **Location:** `src/server/agent/router.js` — `POST ${BASE}/context-refresh` (and `/sweep`,
+- **Location:** `apps/server/src/agent/router.js` — `POST ${BASE}/context-refresh` (and `/sweep`,
   `/daily-export`) gate only on `resolveScopeBusinessId`, i.e. membership, not role.
 - **Issue:** A `standard_user` can trigger a synchronous business-wide snapshot refresh and a
   re-plan `drain`, which fans out LLM provider calls (cost / resource amplification) and takes
@@ -98,7 +98,7 @@ Most consequential first — what a reviewer should judge from a phone:
   incur provider spend.
 
 ### 4. LOW / INFO — Operator-configurable `claude` CLI path is spawned
-- **Location:** `src/server/agent/reasoning/providers/claudeCli.js` — `cliPath =
+- **Location:** `apps/server/src/agent/reasoning/providers/claudeCli.js` — `cliPath =
   settings.get('llm.claude_cli.path') || DEFAULT_CLI`, passed to `spawn(cliPath, args, {shell:false})`.
 - **Issue:** The spawned binary path comes from an `app_setting`. It is **not** writable through
   the validated Settings API (`settings/validation.js` accepts only `provider`, `openrouterModel`,
@@ -108,7 +108,7 @@ Most consequential first — what a reviewer should judge from a phone:
   executable) or drop the setting and pin `DEFAULT_CLI`.
 
 ### 5. INFO — Raw internal error text persisted and returned to clients
-- **Location:** `src/server/jobs/contextRefresh/runContextRefresh.js` —
+- **Location:** `apps/server/src/jobs/contextRefresh/runContextRefresh.js` —
   `context_refresh_error: String((err && err.message) || err)`, surfaced via `/context-refresh/runs`.
 - **Issue:** The scheduled/platform refresh is snapshot-only over pure functions (no provider,
   no secrets in scope), so today this text cannot carry credentials; still, echoing raw error
@@ -134,7 +134,7 @@ Most consequential first — what a reviewer should judge from a phone:
   never logged or placed in error messages. Repo scan found no committed secrets, `.env`, or keys.
 - **Session auth:** HMAC-SHA256 signed cookie, `timingSafeEqual` compare, server-side `exp`
   enforcement, live `user`-row revocation on every request; `SESSION_SECRET` fail-closed in
-  production. No `eval`/`new Function`/`innerHTML`/`dangerouslySetInnerHTML` in `web/src`.
+  production. No `eval`/`new Function`/`innerHTML`/`dangerouslySetInnerHTML` in `apps/web/src`.
 - **Schema:** `0009` is additive with FKs and `CHECK` constraints on all enum/date columns.
 - **Dependencies:** no new runtime dependency added by this track (`node:*` built-ins only).
 

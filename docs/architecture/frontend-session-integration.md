@@ -11,7 +11,7 @@ contract for the three endpoints), [`docs/architecture/frontend-composition.md`]
 (the shell/adapter structure this modifies).
 
 > **Non-goal — do not redesign the UI, do not touch feature code.** The four feature islands
-> (`web/src/features/**`), their `SessionContext`s, and the three prop adapters
+> (`apps/web/src/features/**`), their `SessionContext`s, and the three prop adapters
 > (`toEntitiesSession`/`toSettingsViewer`/`toPlansViewer`, `session.ts:39-56`) are unchanged.
 > The *only* thing that changes is **where the session comes from** (a real fetch, not a
 > constant) and the **three new wiring pieces** around it: a login screen, an auth gate, and a
@@ -22,7 +22,7 @@ contract for the three endpoints), [`docs/architecture/frontend-composition.md`]
 
 ## 0. The one thing that's wrong today
 
-`web/src/app/session.ts:26-36`:
+`apps/web/src/app/session.ts:26-36`:
 
 ```ts
 const DEFAULT_SESSION: ShellSession = {
@@ -82,15 +82,15 @@ plain branch, not an error path.
 
 | Piece | File | New / Modify | Responsibility |
 |---|---|---|---|
-| **`useShellSession()`** | `web/src/app/session.ts` | **Modify** | Was: return a constant. Now: a stateful hook returning `{ status: 'bootstrapping' \| 'authed' \| 'anon', session?: ShellSession }`. On mount, fetch `GET /api/v1/session` once; subscribe to the auth channel (§4) so a logout or a 401 flips it to `anon`. The three adapters below it are **unchanged**. |
-| **`auth.ts` (new)** | `web/src/app/auth.ts` | **New** | The thin, redirect-aware auth client: `login(email,password)`, `logout()`, `fetchSession()` → all `credentials:'include'` against `/api/v1/*`; plus the `authChannel` (a tiny `EventTarget`/subscribe fn) that broadcasts "session ended" so the hook can react. ~50 lines. |
-| **`LoginPage`** | `web/src/app/LoginPage.tsx` (+ optional `login.css`) | **New** | The designed screen (§3). Owns its own form state + inline error + loading; on `200` calls `onSuccess(actor)`. Ported from `prototype/login.html` screen 1. |
-| **`AuthGate` / `Root`** | `web/src/app/AppShell.tsx` (or a new small wrapper) | **New wrapper, Modify AppShell** | The guard (§4). Reads `useShellSession()` and renders boot splash / login-only / full shell per state. `AppShell` proper becomes the **authenticated** shell only. |
-| **Sign-out control** | `web/src/app/AppShell.tsx` header (`AppShell.tsx:32-50`) | **Modify** | A visible button (`data-testid="sign-out"`) calling `auth.logout()` → flips to anon → lands on `/login`. |
-| **Global 401 interceptor** | `web/src/main.tsx` | **Modify** | Install a `window.fetch` wrapper **once, before render**, that broadcasts on the auth channel when any `/api/v1/*` call (except `/login`,`/session`,`/logout`) returns `401` (§4). This is the "no feature edits" trick — it catches every feature's fetch without touching the three per-feature API clients. |
-| **`main.tsx` route root** | `web/src/main.tsx` | **Modify** | Render `<AuthGate/>` (which internally routes) inside the existing `<BrowserRouter>`. |
+| **`useShellSession()`** | `apps/web/src/app/session.ts` | **Modify** | Was: return a constant. Now: a stateful hook returning `{ status: 'bootstrapping' \| 'authed' \| 'anon', session?: ShellSession }`. On mount, fetch `GET /api/v1/session` once; subscribe to the auth channel (§4) so a logout or a 401 flips it to `anon`. The three adapters below it are **unchanged**. |
+| **`auth.ts` (new)** | `apps/web/src/app/auth.ts` | **New** | The thin, redirect-aware auth client: `login(email,password)`, `logout()`, `fetchSession()` → all `credentials:'include'` against `/api/v1/*`; plus the `authChannel` (a tiny `EventTarget`/subscribe fn) that broadcasts "session ended" so the hook can react. ~50 lines. |
+| **`LoginPage`** | `apps/web/src/app/LoginPage.tsx` (+ optional `login.css`) | **New** | The designed screen (§3). Owns its own form state + inline error + loading; on `200` calls `onSuccess(actor)`. Ported from `prototype/login.html` screen 1. |
+| **`AuthGate` / `Root`** | `apps/web/src/app/AppShell.tsx` (or a new small wrapper) | **New wrapper, Modify AppShell** | The guard (§4). Reads `useShellSession()` and renders boot splash / login-only / full shell per state. `AppShell` proper becomes the **authenticated** shell only. |
+| **Sign-out control** | `apps/web/src/app/AppShell.tsx` header (`AppShell.tsx:32-50`) | **Modify** | A visible button (`data-testid="sign-out"`) calling `auth.logout()` → flips to anon → lands on `/login`. |
+| **Global 401 interceptor** | `apps/web/src/main.tsx` | **Modify** | Install a `window.fetch` wrapper **once, before render**, that broadcasts on the auth channel when any `/api/v1/*` call (except `/login`,`/session`,`/logout`) returns `401` (§4). This is the "no feature edits" trick — it catches every feature's fetch without touching the three per-feature API clients. |
+| **`main.tsx` route root** | `apps/web/src/main.tsx` | **Modify** | Render `<AuthGate/>` (which internally routes) inside the existing `<BrowserRouter>`. |
 
-**Explicitly NOT touched:** `web/src/features/**` (all four islands, both duplicate
+**Explicitly NOT touched:** `apps/web/src/features/**` (all four islands, both duplicate
 `SessionContext`s, all three per-feature `apiFetch` clients), the adapters in
 `session.ts:39-56`, and `useBusinessRefs.ts` (reused as-is, see §6).
 
@@ -261,14 +261,14 @@ it.
 
 | # | File | New/Mod | Change |
 |---|---|---|---|
-| 1 | `web/src/app/auth.ts` | **New** | `login()`, `logout()`, `fetchSession()`, `mapActorToSession()`, and the `authChannel`. ~60 lines. |
-| 2 | `web/src/app/LoginPage.tsx` (+ optional `login.css`) | **New** | The §3 screen ported from `prototype/login.html`. |
-| 3 | `web/src/app/session.ts` | **Modify** | Rewrite `useShellSession` → stateful `{status,session}` hook (fetch on mount + `authChannel` subscription). **Adapters `toEntitiesSession`/`toSettingsViewer`/`toPlansViewer` unchanged.** `DEFAULT_SESSION` deleted from the shipped path. |
-| 4 | `web/src/app/AppShell.tsx` | **Modify** | Add `AuthGate` (or a sibling wrapper); `AppShell` takes `session` as a prop; add the `sign-out` button. Route table + adapter calls otherwise unchanged. |
-| 5 | `web/src/main.tsx` | **Modify** | Install the global 401 `fetch` interceptor before render; render `<AuthGate/>` inside `<BrowserRouter>`. |
-| 6 | `web/src/app/__tests__/LoginPage.test.tsx` | **New** | mocked `200` → `onSuccess`; mocked `401` → inline `login-error`, `onSuccess` **not** called; fields carry the testids. |
-| 7 | `web/src/app/__tests__/session.test.ts` | **Modify** | Mock fetch: `{actor:{...}}` → `authed` with the mapped session; `{actor:null}` and a fetch **error** → `anon` (never `Platform Operator`). |
-| 8 | `web/src/app/__tests__/AppShell.test.tsx` | **Modify** | These currently rely on the hard-coded operator default rendering every route. They must now mock `useShellSession` → `authed(operator)` to exercise the shell, plus add: unauthenticated (`anon`) → redirects to `/login`; `sign-out` calls logout and lands on `/login`. |
+| 1 | `apps/web/src/app/auth.ts` | **New** | `login()`, `logout()`, `fetchSession()`, `mapActorToSession()`, and the `authChannel`. ~60 lines. |
+| 2 | `apps/web/src/app/LoginPage.tsx` (+ optional `login.css`) | **New** | The §3 screen ported from `prototype/login.html`. |
+| 3 | `apps/web/src/app/session.ts` | **Modify** | Rewrite `useShellSession` → stateful `{status,session}` hook (fetch on mount + `authChannel` subscription). **Adapters `toEntitiesSession`/`toSettingsViewer`/`toPlansViewer` unchanged.** `DEFAULT_SESSION` deleted from the shipped path. |
+| 4 | `apps/web/src/app/AppShell.tsx` | **Modify** | Add `AuthGate` (or a sibling wrapper); `AppShell` takes `session` as a prop; add the `sign-out` button. Route table + adapter calls otherwise unchanged. |
+| 5 | `apps/web/src/main.tsx` | **Modify** | Install the global 401 `fetch` interceptor before render; render `<AuthGate/>` inside `<BrowserRouter>`. |
+| 6 | `apps/web/src/app/__tests__/LoginPage.test.tsx` | **New** | mocked `200` → `onSuccess`; mocked `401` → inline `login-error`, `onSuccess` **not** called; fields carry the testids. |
+| 7 | `apps/web/src/app/__tests__/session.test.ts` | **Modify** | Mock fetch: `{actor:{...}}` → `authed` with the mapped session; `{actor:null}` and a fetch **error** → `anon` (never `Platform Operator`). |
+| 8 | `apps/web/src/app/__tests__/AppShell.test.tsx` | **Modify** | These currently rely on the hard-coded operator default rendering every route. They must now mock `useShellSession` → `authed(operator)` to exercise the shell, plus add: unauthenticated (`anon`) → redirects to `/login`; `sign-out` calls logout and lands on `/login`. |
 
 **Note on test churn:** items 7–8 are *required* edits, not optional — the existing shell tests
 assert behavior that only held under the constant. They flip from "default operator renders" to
@@ -304,8 +304,8 @@ mocks the hook and needs only a shape tweak (`{status:'authed', session:{...}}`)
       re-login required until the cookie expires.
 - [ ] **No silent fallback** — a `/session` fetch error resolves to `anon`, never to the old
       `Platform Operator` shape; `DEFAULT_SESSION` is unreachable from the shipped path.
-- [ ] **No feature edits** — `git diff` touches only `web/src/app/**` and `web/src/main.tsx`;
-      nothing under `web/src/features/**`.
+- [ ] **No feature edits** — `git diff` touches only `apps/web/src/app/**` and `apps/web/src/main.tsx`;
+      nothing under `apps/web/src/features/**`.
 
 ---
 
@@ -313,7 +313,7 @@ mocks the hook and needs only a shape tweak (`{status:'authed', session:{...}}`)
 
 - **Proven (read with tools this session):** `docs/architecture/auth-session-architecture.md` and
   `docs/specs/auth-api-contract.md` (the `{actor:{role,businessId,userId}}` contract, `200 {actor:null}`
-  for the session read, the login/logout wire shapes); `web/src/app/AppShell.tsx`,
+  for the session read, the login/logout wire shapes); `apps/web/src/app/AppShell.tsx`,
   `session.ts` (the hard-coded `DEFAULT_SESSION` at 26-36), `main.tsx`, `useBusinessRefs.ts`,
   both existing AppShell tests; the three per-feature API clients (`plans/api.ts`,
   `settings/api/settingsApi.ts`, `entities/api/http.ts` — all `credentials:'include'`, all

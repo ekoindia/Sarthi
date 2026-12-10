@@ -24,15 +24,15 @@
 > **Rolling-doc note.** This file previously held the (now **shipped**) three-panel /
 > Apple-calm / Eko-logo redesign — see git history (`f77b0a6`, `38e6e19`). That work is
 > merged and is now part of the baseline audited in §1; this revision replaces the doc with
-> the *next* design change. The `--efd-*` token sheet in `web/src/styles/tokens.css` remains
+> the *next* design change. The `--efd-*` token sheet in `apps/web/src/styles/tokens.css` remains
 > the true source of truth for tokens regardless of this doc's section numbers.
 
 ---
 
 ## 1. The design canon as it exists today (audited from the code, not invented)
 
-Stack: **React 18 + Vite + react-router-dom** (`web/`). Entry `web/src/main.tsx` → `AppShell`
-(`web/src/app/AppShell.tsx`), which imports the three stylesheets that make up the system:
+Stack: **React 18 + Vite + react-router-dom** (`apps/web/`). Entry `apps/web/src/main.tsx` → `AppShell`
+(`apps/web/src/app/AppShell.tsx`), which imports the three stylesheets that make up the system:
 `features/entities/design-tokens.css` (legacy `--efd-*`), `styles/tokens.css` (the v2
 "Apple-calm" `--efd-*` sheet — **the source of truth**, imported last so it wins the cascade),
 and `app/app-shell.css`. Each feature then ships its own CSS (`plans.css`, `dashboard.css`,
@@ -40,7 +40,7 @@ and `app/app-shell.css`. Each feature then ships its own CSS (`plans.css`, `dash
 
 ### 1.1 Tokens — the source of truth
 
-`web/src/styles/tokens.css` — a `:root` block of `--efd-*` variables ("Eko Factory Design v2 —
+`apps/web/src/styles/tokens.css` — a `:root` block of `--efd-*` variables ("Eko Factory Design v2 —
 Apple-calm over Eko-warm"), plus a `[data-theme='dark']` mirror.
 
 | Group | Tokens (abridged) | Values |
@@ -98,7 +98,7 @@ Class vocabulary reused verbatim below: `.eko-btn(--primary/--danger/--sm)`, `.e
   **Performance / achievement / award context is NOT a first-class profile field today** — it
   lives in `Achievement`/`ProgressEvent` rows and is rolled up per goal. Item 1 makes the
   *latest* rollup a refreshed, timestamped part of the profile the planner reads.
-- The **park/proceed gate** exists in code: `src/server/agent/domain/gate.js` runs BEFORE any
+- The **park/proceed gate** exists in code: `apps/server/src/agent/domain/gate.js` runs BEFORE any
   model call, first-true-wins, emitting `decision: skip|park|fail|proceed` with a
   `withheldReason` (`fatigue_cap`, `no_consent`, `quiet_hours`, `goal_already_achieved`,
   `operator_suppressed`, `missing_contact`). Item 3 adds **one new pre-model branch** to this
@@ -153,7 +153,7 @@ accent or the primary button.
 
 ---
 
-## 4. Tokens — new & changed (single source of truth: `web/src/styles/tokens.css`)
+## 4. Tokens — new & changed (single source of truth: `apps/web/src/styles/tokens.css`)
 
 **No new colour ramps.** New meanings alias existing status ramps so contrast pairings stay
 proven. Only genuinely-new primitives get new tokens:

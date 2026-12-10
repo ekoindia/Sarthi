@@ -826,7 +826,7 @@ what/how/why/CTA plus routing): `goal_ref`, `plan_status` (enum PlanStatus), `ch
 
 **STATUS**
 - **Proven:** Read `docs/product/prd.md` in full plus the six `docs/architecture/capabilities/*.md`, the
-  `migrations/*.sql` (found to be placeholder/scaffold only, no prior schema to conflict
+  `db/migrations/*.sql` (found to be placeholder/scaffold only, no prior schema to conflict
   with), `data/`, and `docs/specs/upstream/` before writing. Authored `docs/architecture/data-model.md`
   covering all five deliverables the brief asked for: (1) entity list with typed
   attributes for every named entity, (2) ER narrative + Mermaid `erDiagram`, (3)

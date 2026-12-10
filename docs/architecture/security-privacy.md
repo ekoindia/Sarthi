@@ -24,12 +24,12 @@ security property it must uphold**, rather than redefining it.
 
 **Scope & honesty note:** This is a **design and controls specification**, not an
 implemented security posture. Nothing here has been built or verified — the repository's
-`migrations/` are placeholders and no application code exists yet. Several controls below
+`db/migrations/` are placeholders and no application code exists yet. Several controls below
 (a consent-event ledger, a DLT template registry, a PII access-audit log, field-level
 encryption) require **new numbered migrations and code that do not yet exist**; they are
 called out as **RECOMMENDED (new work)** wherever that is the case, versus properties the
 existing designs already provide. All schema changes must land as new numbered files under
-`migrations/` per the database capability pack — never as inline DDL. All secrets are read
+`db/migrations/` per the database capability pack — never as inline DDL. All secrets are read
 through the single `config` module and injected from the Factory vault (§6).
 
 ---
@@ -714,7 +714,7 @@ bundle, or the `.md`.
   ends in a concrete threat-scenario table rather than a generic checklist.
 - **Unproven (NOT done — design only):** No control here is implemented or verified. No code,
   migration, table, encryption, audit log, consent ledger, DLT registry, or route guard was
-  written or run — the repo's `migrations/` remain placeholders and no application code exists.
+  written or run — the repo's `db/migrations/` remain placeholders and no application code exists.
   Everything marked **RECOMMENDED (new work)** (SQLCipher/field encryption, `consent_event`,
   `dlt_registration`, `access_audit_log`, config-change/authorization-decision logging,
   crypto-shred erasure, staging/export retention purge, the added env vars) requires new

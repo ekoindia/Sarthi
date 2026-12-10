@@ -12,9 +12,9 @@ the design against the code it will attach to, and flags what the build must get
 [`docs/product/audit-trail-prd.md`](../product/audit-trail-prd.md) (PRD, FR1–FR11 / AC1–AC13 / §8 open
 questions), [`docs/architecture/audit-data-model.md`](audit-data-model.md) (schema + migration
 `0008`/`0009`), [`docs/specs/audit-api-contract.md`](../specs/audit-api-contract.md) (`GET
-/api/v1/audit-log`). **Code read:** `src/server/auth.js`,
-`src/server/entities/users/{adminController,adminAuth,repository,http}.js`,
-`src/server/settings/auth.js`, `src/server/app.js` (mount points), `migrations/` listing.
+/api/v1/audit-log`). **Code read:** `apps/server/src/auth.js`,
+`apps/server/src/entities/users/{adminController,adminAuth,repository,http}.js`,
+`apps/server/src/settings/auth.js`, `apps/server/src/app.js` (mount points), `db/migrations/` listing.
 **Prior posture aligned to:** [`docs/architecture/privacy-review.md`](privacy-review.md) (DPDP lens:
 Eko = Data Fiduciary, staff/users = Data Principals; findings F-1, F-4).
 
@@ -54,10 +54,10 @@ Everything else is sound or nice-to-have. Details below; prioritised list in §7
 
 - **Reuses the proven stack, not an ad-hoc check.** `audit-api-contract.md` §2.2 defines a
   dedicated `entities/audit/auth.js` (`isAuditReader`, `isOperator`, `scopeBusinessId`)
-  mirroring `entities/users/adminAuth.js` and `src/server/settings/auth.js:12`. Enforcement
+  mirroring `entities/users/adminAuth.js` and `apps/server/src/settings/auth.js:12`. Enforcement
   is at the controller/action layer, never UI-only — consistent with
   `prd-user-access-management.md` §4.5 and every existing `*/auth.js` gate.
-- **Fails closed upstream.** `src/server/auth.js#attachAuth` (auth.js:102–118) sets
+- **Fails closed upstream.** `apps/server/src/auth.js#attachAuth` (auth.js:102–118) sets
   `req.auth` only for a valid signed cookie **and** re-reads the backing `user` row on every
   request, dropping the session if the row is missing or `status !== 'active'`
   (auth.js:110). So a deactivated admin's cookie stops resolving on the next request — the
@@ -294,7 +294,7 @@ while still achieving atomicity for the M1 admin path.
 ### 5.4 Adjacent, out-of-scope note
 
 There is a **separate, pre-existing** un-built gap: denied *Business* mutations are not
-logged (`src/server/entities/businesses/__tests__/auditLog.test.js`, tracked as COV-01,
+logged (`apps/server/src/entities/businesses/__tests__/auditLog.test.js`, tracked as COV-01,
 referencing a `progress_event_correction_log` ledger pattern). This PRD covers **successful
 user/role/permission changes only** and does **not** close COV-01 — flagged so no one
 assumes "the audit trail" now covers permission *denials*. It does not.
@@ -311,7 +311,7 @@ assumes "the audit trail" now covers permission *denials*. It does not.
   a `409 last_admin` refusal (FR3/AC4) — because the refusal returns *before* the `UPDATE`,
   the §5.2 in-transaction capture naturally never fires. Confirm this in the build's tests.
 - Migration discipline: `0008` is genuinely the next unclaimed number
-  (`migrations/` head = `0007_user_roles_status.sql`); runner-test file-list must be extended
+  (`db/migrations/` head = `0007_user_roles_status.sql`); runner-test file-list must be extended
   (already flagged in `audit-data-model.md` §3.3).
 
 ---
@@ -322,8 +322,8 @@ assumes "the audit trail" now covers permission *denials*. It does not.
 
 | # | Finding | Affects (doc/file) |
 |---|---|---|
-| **MF-1** | **Capture location vs. atomicity contradiction** — audit write must execute *inside* the mutation transaction (`repository.js:91–119` for M2/M3; wrap the bare `INSERT` at `repository.js:39–50` for M1), not in the controller post-commit. §5.2 | `audit-api-contract.md` §8; build in `src/server/entities/users/repository.js` |
-| **MF-2** | **Seed path would emit forbidden audit rows** once capture is in `repository.create`; make capture opt-in per call so the seed (no `req.auth`) writes none. Prevents FR5 violation + `business_id NOT NULL` crash. §5.3 | build in `src/server/entities/users/repository.js`; `tools/setup.js`; note in `audit-trail-prd.md` §4.1 FR5 |
+| **MF-1** | **Capture location vs. atomicity contradiction** — audit write must execute *inside* the mutation transaction (`repository.js:91–119` for M2/M3; wrap the bare `INSERT` at `repository.js:39–50` for M1), not in the controller post-commit. §5.2 | `audit-api-contract.md` §8; build in `apps/server/src/entities/users/repository.js` |
+| **MF-2** | **Seed path would emit forbidden audit rows** once capture is in `repository.create`; make capture opt-in per call so the seed (no `req.auth`) writes none. Prevents FR5 violation + `business_id NOT NULL` crash. §5.3 | build in `apps/server/src/entities/users/repository.js`; `tools/setup.js`; note in `audit-trail-prd.md` §4.1 FR5 |
 | **MF-3** | **Retention/erasure undefined for a new personal-data store** — document a bounded retention basis + a sanctioned (trigger-drop → prune → restore) purge path; decide erasure-linkage of `actor_user_id`/`target_entity_id`. Extends F-4. §4.2 | `audit-trail-prd.md` §2.2/§8; `audit-data-model.md` §4; `docs/architecture/privacy-review.md` F-4 / DPIA |
 | **MF-4** | **`business_id` defined as actor-business in one doc, target-business in another** — pick one (recommend target-business). No live bypass today; latent for PRD §3.4 paths. §1.2 | `audit-data-model.md` §1.2 vs `audit-api-contract.md` §2.4/§4.2 |
 | **MF-5** | **Write the forward PII rule** — broaden FR4/AC5 beyond passwords: never store raw email/phone/contact old→new values in `changes`; if a field is PII, capture a redacted marker/hash unless a lawful basis is documented. Land before §3.4 endpoints. §3.2 | `audit-trail-prd.md` §4.1 FR4 / §3.4; `audit-data-model.md` §1.2 |
@@ -342,14 +342,14 @@ assumes "the audit trail" now covers permission *denials*. It does not.
 ## STATUS
 
 - **Proven (read/confirmed live on 2026-07-30):** the three audit design docs in full;
-  `src/server/auth.js` (fail-closed session, per-request active-row re-derivation at
-  `auth.js:110`); `src/server/entities/users/{adminController,adminAuth,repository,http}.js`
+  `apps/server/src/auth.js` (fail-closed session, per-request active-row re-derivation at
+  `auth.js:110`); `apps/server/src/entities/users/{adminController,adminAuth,repository,http}.js`
   — confirmed via grep that the **only** writes to `user` are the `INSERT` at
   `repository.js:45` and the `UPDATE` at `repository.js:116`, that `changeStatus` commits
   its transaction internally (`repository.js:91`/`:119`), that `repository.create` has no
   transaction, and that `adminController.js:189` exports exactly `{ list, create, patch }`
-  (so capture coverage M1–M3 is complete against the code); `src/server/settings/auth.js`
-  and `src/server/app.js` mount points; `migrations/` head = `0007`;
+  (so capture coverage M1–M3 is complete against the code); `apps/server/src/settings/auth.js`
+  and `apps/server/src/app.js` mount points; `db/migrations/` head = `0007`;
   `businesses/__tests__/auditLog.test.js` (pre-existing COV-01 denial-logging gap, out of
   scope here). Cross-checked against `docs/architecture/privacy-review.md` (DPDP posture, F-4).
 - **Unproven:** No code was written or executed and **no tests were run** in this task — the

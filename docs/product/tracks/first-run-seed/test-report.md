@@ -4,7 +4,7 @@
 users repository/password helper it depends on, against the numbered acceptance criteria in
 `docs/specs/goal-agents-acceptance-coverage.md` §3 (AC-C1..AC-C6). Tests only — no server was
 started; all runs are unit/integration tests against `:memory:`/temp SQLite databases via
-`src/server/db.js#openDb`.
+`apps/server/src/db.js#openDb`.
 
 **Test files:**
 - `tools/__tests__/seedData.test.js` — pre-existing, written by the seed implementation
@@ -34,20 +34,20 @@ tools/__tests__/seedAcceptance.test.js` — **12/12 pass**.
 
 ## Findings outside this track's scope (reported, not fixed)
 
-1. **`src/server/app.js` does not mount `entities/users`** — `POST/GET /api/v1/{login,session,logout}`
-   are unreachable through the assembled app (`src/server/index.js` → `createApp(db)`); only
+1. **`apps/server/src/app.js` does not mount `entities/users`** — `POST/GET /api/v1/{login,session,logout}`
+   are unreachable through the assembled app (`apps/server/src/index.js` → `createApp(db)`); only
    the entity's own hand-rolled test server (as used by its own `loginRoute.test.js` and by
    this track's `seedAcceptance.test.js`) can reach it today. This is **not** a first-run-seed
    defect — the seed only guarantees a valid row exists in `user`; wiring the routes into the
    app is the app-bootstrap/auth track's job. It is also **already failing independently of
    this change**: `npm test`'s baseline (before any edit in this session) has 2 pre-existing
-   failures from `src/server/agent/__tests__/pruneOrphans.test.js`'s reachability guard
+   failures from `apps/server/src/agent/__tests__/pruneOrphans.test.js`'s reachability guard
    (`tools/build-check.js` reports `entities/users/{controller,http,index,password,repository}.js`
    as unreachable). Confirmed via `git stash`-free baseline run — unchanged by this track's
    work. Flagging here because it means AC-C1 currently only holds when `entities/users` is
    exercised directly (as this report's tests do), not yet through the real running server —
    this is the concrete gap the requirement's "Close the coverage gaps" task should close.
-2. **`package.json`'s `test` script glob (`"src/server/**/*.test.js" "migrations/**/*.test.js"`)
+2. **`package.json`'s `test` script glob (`"apps/server/src/**/*.test.js" "db/migrations/**/*.test.js"`)
    does not include `scripts/**/*.test.js`** — so neither the pre-existing
    `tools/__tests__/{build-check,coverage-check,seedData}.test.js` nor this run's new
    `seedAcceptance.test.js` execute under plain `npm test`; they must be run explicitly

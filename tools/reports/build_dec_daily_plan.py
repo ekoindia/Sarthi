@@ -537,14 +537,14 @@ tr.off td {{ background: #f1f1f1; color: #666; }} tr.quiet td {{ background: #ff
 
 
 def write_json():
-    """the plan as data, so TARA can compare each day's result with it (src/server/reports/plans/2026-12.json)"""
+    """the plan as data, so TARA can compare each day's result with it (apps/server/src/reports/plans/2026-12.json)"""
     out = {'month': '2026-12', 'goal_lakh': 100.0, 'days': []}
     for r in ROWS:
         c = r['calls']
         out['days'].append({
             'date': r['d'].isoformat(), 'kind': r['kind'], 'label': r['label'] or '', 'txns': r['txns'], 'pmjdy': r['pmjdy'], 'apy': r['apy'], 'pmjjby': r['pmjjby'], 'pmsby': r['pmsby'],
             'earned_cum_lakh': round(r['earned'], 2), 'calls': ({**c, 'loan_line': loan_focus(r['d'])[0]} if c else None), 'note': r['note']})
-    path = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'server', 'reports', 'plans', '2026-12.json')
+    path = os.path.join(os.path.dirname(__file__), '..', '..', 'apps', 'server', 'src', 'reports', 'plans', '2026-12.json')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(out, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return path

@@ -1,7 +1,7 @@
 # Test Report — Achievements / Progress Events (C2) CRUD Endpoints
 
 **Track:** `track/it1_entities-achievements`
-**Scope tested:** `src/server/entities/achievements/**` (auth.js, controller.js, db.js,
+**Scope tested:** `apps/server/src/entities/achievements/**` (auth.js, controller.js, db.js,
 enums.js, http.js, index.js, repository.js, rollup.js, server.js, validation.js).
 **Test type:** Unit / integration only, against a real SQLite engine (Node's built-in
 `node:sqlite`, in-memory or a temp file) and, for `http.test.js`, a real Node
@@ -10,7 +10,7 @@ this isolated worktree has no shared app bootstrap, so nothing beyond this modul
 self-contained dev server (`server.js`, unused by tests) exists to run. No e2e/browser
 tests were run (none exist for this module yet — see "Out of scope").
 
-**Test files** (all under `src/server/entities/achievements/__tests__/`):
+**Test files** (all under `apps/server/src/entities/achievements/__tests__/`):
 - `repository.test.js`, `rollup.test.js`, `testFixtures.js` — committed by the
   implementer alongside the feature (commit `5e14c63`). Re-run unmodified.
 - `controller.test.js`, `http.test.js` — present but **uncommitted** at the start of
@@ -25,7 +25,7 @@ four entity tracks), so the suite uses Node 22's built-in `node:sqlite` and `nod
 zero install required:
 
 ```
-node --test "src/server/entities/achievements/__tests__/*.test.js"
+node --test "apps/server/src/entities/achievements/__tests__/*.test.js"
 ```
 
 ## Result summary
@@ -77,7 +77,7 @@ note ("every valid row goes through the same upsert-or-supersede logic as a sing
 | AC1 | Recording an Achievement for an Active Monthly Goal immediately updates that Goal's visible progress % and pace status, synchronously. | **PASS** | `controller.test.js` "AC1" — `POST /achievements` for a Goal with `target_value=1000` and a new Achievement `value=400` returns `201` and the Goal row's `progress_value=400`, `progress_pct=40`, `pace_status` is one of the valid enum values, read back in the same call/transaction (no polling/delay). |
 | AC2 (analogue) | Re-submitting the same natural key (`goal_id`/`goal_code`, `as_of_date`) with a different value overwrites in place; no duplicate record. | **PASS** (single-record path) | `controller.test.js` "AC2 analogue" — `POST` then re-`POST` with the same `(goal_id, occurred_on)` returns `201` then `200` with the same `id` and the new value; `SELECT COUNT(*)` confirms exactly one row. Also independently verified at the repository layer (`repository.test.js` "upsert: re-posting the same (goal_id, occurred_on) updates in place, does not sum") and over real HTTP (`http.test.js`). The CSV-specific half of AC2 (pre-commit diff preview) is bulk-upload UI/pipeline territory, out of scope here. |
 | AC3 (analogue) | A value lower than an existing later-dated record for the same Goal is not silently committed — flagged with a visible warning. | **PASS** (single-record path, non-blocking warning) | `controller.test.js` "AC3" (fixed, see above) — `POST` still returns `201` (this module treats it as a non-blocking warning, matching "requires explicit confirmation in the **bulk pre-commit** step" being a bulk-only UX; the single-record API surfaces the same signal via a `warning` field on the response body instead) whose text matches `/progress appears to have gone backward/`, naming the conflicting later date/value. Confirmed at the repository layer too (`repository.test.js` "findLaterLowerValue surfaces a backward-progress warning candidate"). |
-| AC4 (analogue) | Attempting to record an Achievement for a Goal in a terminal/non-open status (Achieved/Expired/Cancelled) is rejected with a clear error, not silently ignored. | **PASS** (single-record path) | `controller.test.js` "AC4 analogue" — `POST` against a Goal with `status: 'achieved'` returns `422 validation_error` naming the Goal's status. The bulk-upload variant of this same rule is independently covered in `src/server/bulk/__tests__/progressEvent.test.js` "AC4: bulk-uploading an Achievement for a terminal Goal is rejected, not silently ignored" (a different track/module, confirmed present, not re-tested here). |
+| AC4 (analogue) | Attempting to record an Achievement for a Goal in a terminal/non-open status (Achieved/Expired/Cancelled) is rejected with a clear error, not silently ignored. | **PASS** (single-record path) | `controller.test.js` "AC4 analogue" — `POST` against a Goal with `status: 'achieved'` returns `422 validation_error` naming the Goal's status. The bulk-upload variant of this same rule is independently covered in `apps/server/src/bulk/__tests__/progressEvent.test.js` "AC4: bulk-uploading an Achievement for a terminal Goal is rejected, not silently ignored" (a different track/module, confirmed present, not re-tested here). |
 | AC5 | A Business Admin cannot invoke the Historical Correction path; only a Platform Operator can, and every correction is separately audit-logged with a mandatory reason. | **PASS** | `controller.test.js` "AC5" and `http.test.js` "…corrections is operator-only…" — a `business_admin` (including one scoped to the record's own Business) gets `403` on `POST /achievements/{id}/corrections`; an `operator` call succeeds (`201`), returns `superseded_event`/`new_event`/`correction_log_id`, and the original row is marked `superseded_at` (never overwritten in place — confirmed by a follow-up `GET` in `http.test.js`). `repository.test.js` "correct: supersedes the old row, inserts a new corrected row, and writes an audit log entry" confirms the `progress_event_correction_log` row itself, including the mandatory `reason`. `validation.validateCorrection` rejects a missing `reason` (exercised transitively — `correct()` calls it before writing). |
 | AC6 | The Goal's "why" context (most recently recorded Achievement, including corrections) is always current. | **PASS** | `rollup.test.js` "recomputeGoalRollup: end-to-end against a real goal row" and "…only aggregates live (non-superseded) events in the current period" — every write recomputes the Goal's rollup columns synchronously in the same transaction, and superseded (pre-correction) rows are excluded from the live aggregate, so a `GET`/rollup read always reflects the latest live/corrected value, never a stale or double-counted one. |
 
@@ -98,13 +98,13 @@ note ("every valid row goes through the same upsert-or-supersede logic as a sing
 ## Out of scope for this track (by design, not a hidden gap)
 
 Per the requirement that split this work into 5 parallel per-entity tracks, this track
-owns **only** `src/server/entities/achievements/`. The following are consequently
+owns **only** `apps/server/src/entities/achievements/`. The following are consequently
 untestable or not re-tested here:
 
 - **Bulk upload** (`POST /achievements/bulk-upload`, the CSV-specific halves of AC2/AC3/AC4)
-  — owned by `src/server/bulk/` (a separate track, already merged). Confirmed present via
-  `src/server/bulk/domain/entities/progressEvent.js` and
-  `src/server/bulk/__tests__/progressEvent.test.js`, which independently covers the
+  — owned by `apps/server/src/bulk/` (a separate track, already merged). Confirmed present via
+  `apps/server/src/bulk/domain/entities/progressEvent.js` and
+  `apps/server/src/bulk/__tests__/progressEvent.test.js`, which independently covers the
   per-row upsert/warning/rejection rules at the CSV layer; not duplicated here.
 - **Agent planning "why" consumption** — this module guarantees the Goal rollup and
   latest-Achievement data is correct and current (AC6); whether the planning engine

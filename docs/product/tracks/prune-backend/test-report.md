@@ -1,18 +1,18 @@
 # Test report — Delete superseded agent/domain + adapters modules (prune-backend)
 
-**Scope tested:** `src/server/agent/domain/*`, `src/server/adapters.js`, `src/server/adapters.d.ts`.
+**Scope tested:** `apps/server/src/agent/domain/*`, `apps/server/src/adapters.js`, `apps/server/src/adapters.d.ts`.
 **Environment:** isolated worktree, server NOT started. Unit/integration tests only, run
 with `node --test`. No e2e/browser test was needed — this track's requirement is a
 deletion/wiring decision, not new HTTP-visible behavior.
-**Test added:** `src/server/agent/domain/__tests__/pruneBackend.test.js` (5 tests, AC1–AC5
+**Test added:** `apps/server/src/agent/domain/__tests__/pruneBackend.test.js` (5 tests, AC1–AC5
 below) — a combined check of both named module sets together, complementing the
-already-merged single-set suites (`src/server/agent/__tests__/pruneOrphans.test.js`,
-`src/server/__tests__/adapters.test.js`, `src/server/__tests__/appAdaptersWiring.test.js`).
+already-merged single-set suites (`apps/server/src/agent/__tests__/pruneOrphans.test.js`,
+`apps/server/src/__tests__/adapters.test.js`, `apps/server/src/__tests__/appAdaptersWiring.test.js`).
 
 ## Requirement under test
 
-> "Prune the dead backend: delete the `src/server/agent/domain/*` modules and
-> `src/server/adapters.js` that the newer reasoning/providers subsystem superseded (keep
+> "Prune the dead backend: delete the `apps/server/src/agent/domain/*` modules and
+> `apps/server/src/adapters.js` that the newer reasoning/providers subsystem superseded (keep
 > anything still imported)."
 
 ## What the code in this worktree actually does
@@ -43,16 +43,16 @@ this worktree from earlier tracks:
 
 | Prior suite | Covers |
 |---|---|
-| `src/server/agent/__tests__/pruneOrphans.test.js` (6 tests) | `agent/domain/*` retained + reachable; `reasoningClient.js`/`anthropicComposer.js` deleted; `agent/index.js` public surface; build-check 0 orphans |
-| `src/server/__tests__/adapters.test.js` (10 tests) | `adapters.js`'s own exports (`mockProvider`, `paymentProvider`, `outboxSender`, `messageSender`, `render`, `TEMPLATES`) behave correctly in isolation |
-| `src/server/__tests__/appAdaptersWiring.test.js` (8 tests) | `app.js → payments.js/messaging.js → adapters.js` is live and reachable; full HTTP round-trip through `/api/checkout`, `/api/refund`, `/api/orders`, `/api/messages`, `/api/outbox` |
+| `apps/server/src/agent/__tests__/pruneOrphans.test.js` (6 tests) | `agent/domain/*` retained + reachable; `reasoningClient.js`/`anthropicComposer.js` deleted; `agent/index.js` public surface; build-check 0 orphans |
+| `apps/server/src/__tests__/adapters.test.js` (10 tests) | `adapters.js`'s own exports (`mockProvider`, `paymentProvider`, `outboxSender`, `messageSender`, `render`, `TEMPLATES`) behave correctly in isolation |
+| `apps/server/src/__tests__/appAdaptersWiring.test.js` (8 tests) | `app.js → payments.js/messaging.js → adapters.js` is live and reachable; full HTTP round-trip through `/api/checkout`, `/api/refund`, `/api/orders`, `/api/messages`, `/api/outbox` |
 
 All three were re-run in this session (see below) and still pass — confirming the
 combined verdict isn't just a fresh assertion but holds across the whole existing suite.
 
 ## Regression check
 
-- `npm test` (`node --test "src/server/**/*.test.js" "migrations/**/*.test.js"`) —
+- `npm test` (`node --test "apps/server/src/**/*.test.js" "db/migrations/**/*.test.js"`) —
   **502/502 pass** (497 pre-existing + 5 new in `pruneBackend.test.js`), 0 fail.
 - `node tools/build-check.js` — `build-check: ok — all server modules load, the app
   composes, and every src/ module is reachable from the entry`, exit 0, 0 orphans.
@@ -73,6 +73,6 @@ combined verdict isn't just a fresh assertion but holds across the whole existin
 
 ## STATUS
 
-- **Proven (ran in this session):** `node --test src/server/agent/domain/__tests__/pruneBackend.test.js` → 5/5 pass, verifying AC1–AC5 above. Full suite `npm test` → 502/502 pass, 0 fail. `node tools/build-check.js` → 0 orphans, exit 0. No code changes were needed — the existing "keep everything named, both sets" decision holds under direct test.
+- **Proven (ran in this session):** `node --test apps/server/src/agent/domain/__tests__/pruneBackend.test.js` → 5/5 pass, verifying AC1–AC5 above. Full suite `npm test` → 502/502 pass, 0 fail. `node tools/build-check.js` → 0 orphans, exit 0. No code changes were needed — the existing "keep everything named, both sets" decision holds under direct test.
 - **Unproven:** No server was booted and no browser/e2e check ran in this worktree (out of scope per instructions); frontend compose/serve sub-tasks are untested here.
 - **Open questions:** None blocking this track. Whether/when the frontend-compose and serve-frontend sub-tasks land (making `agent/domain/*` and `adapters.js` reachability visible end-to-end at `localhost:3000`) is tracked separately and outside this track's scope.
